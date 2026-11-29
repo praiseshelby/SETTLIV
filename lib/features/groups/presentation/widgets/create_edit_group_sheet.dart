@@ -167,7 +167,7 @@ class _CreateEditGroupSheetState extends ConsumerState<CreateEditGroupSheet> {
   void _onSave() {
     final rawName = _nameController.text.trim();
     if (rawName.isEmpty) {
-      setState(() => _nameError = 'Group name cannot be empty');
+      setState(() => _nameError = 'Group name is required');
       return;
     }
     final normalizedName = NameNormalizer.normalize(rawName);
@@ -370,7 +370,13 @@ class _CreateEditGroupSheetState extends ConsumerState<CreateEditGroupSheet> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('MEMBERS (${_memberIds.length})', style: AppTypography.sectionLabel.copyWith(color: theme.secondary, letterSpacing: 0.8, fontSize: 11)),
+              Expanded(
+                child: Text(
+                  'MEMBERS (${_memberIds.length})',
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.sectionLabel.copyWith(color: theme.secondary, letterSpacing: 0.8, fontSize: 11),
+                ),
+              ),
               if (!_isAddingMember)
                 InkWell(
                   onTap: () => setState(() => _isAddingMember = true),

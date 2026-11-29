@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/widgets/adaptive_presenter.dart';
+import '../../../core/widgets/form_sheet_scaffold.dart';
 import '../../../core/widgets/person_avatar.dart';
 import '../../../core/widgets/undo_snackbar.dart';
 import '../../../data/engine/person_balance_engine.dart';
@@ -286,10 +287,37 @@ class _MarkReceivedSheetState extends ConsumerState<MarkReceivedSheet>
                 ? 'In ${widget.summary!.lines.first.groupName}'
                 : 'Group balance'));
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
+    return FormSheetScaffold(
+      bodyPadding: EdgeInsets.zero,
+      bottomPadding: const EdgeInsets.only(top: 12),
+      bottomBar: SizedBox(
+        height: 48,
+        child: ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: theme.emerald,
+            foregroundColor: theme.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+            elevation: 0,
+          ),
+          onPressed: _onSubmit,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              'Mark ${CurrencyFormatter.formatPaise(displayPaise, absolute: true)} received',
+              style: const TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 14.5,
+              ),
+            ),
+          ),
+        ),
+      ),
+      body: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
         // Payer header row
         Row(
           children: [
@@ -460,34 +488,8 @@ class _MarkReceivedSheetState extends ConsumerState<MarkReceivedSheet>
             fontSize: 11.5,
           ),
         ),
-        const SizedBox(height: 14),
-
-        // Primary button (always tappable)
-        SizedBox(
-          height: 48,
-          child: ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: theme.emerald,
-              foregroundColor: theme.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-              elevation: 0,
-            ),
-            onPressed: _onSubmit,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                'Mark ${CurrencyFormatter.formatPaise(displayPaise, absolute: true)} received',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14.5,
-                ),
-              ),
-            ),
-          ),
-        ),
       ],
+      ),
     );
   }
 }

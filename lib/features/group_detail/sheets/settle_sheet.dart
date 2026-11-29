@@ -9,6 +9,7 @@ import '../../../core/auth/guest_limits.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/currency_formatter.dart';
+import '../../../core/widgets/form_sheet_scaffold.dart';
 import '../../../core/widgets/glass_sheet_scaffold.dart';
 import '../../../core/widgets/glass_surface.dart';
 import '../../../core/widgets/person_avatar.dart';
@@ -328,11 +329,37 @@ class _SettleSheetState extends ConsumerState<SettleSheet>
     final maxOwed = _maxOwedPaise;
     final maxFormatted = CurrencyFormatter.formatPaise(maxOwed, absolute: true);
 
-    return Column(
+    return FormSheetScaffold(
       key: const ValueKey('amount_step'),
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
+      bodyPadding: EdgeInsets.zero,
+      bottomPadding: const EdgeInsets.only(top: 12),
+      bottomBar: Row(
+        children: [
+          Expanded(
+            child: _buildMethodCard(
+              title: 'Pay with UPI',
+              subtitle: 'GPay, PhonePe, Paytm',
+              icon: Icons.qr_code_rounded,
+              isPrimary: true,
+              onTap: _isAmountValid ? _onPayViaUpi : null,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: _buildMethodCard(
+              title: 'Paid in Cash',
+              subtitle: 'Record without UPI',
+              icon: Icons.payments_rounded,
+              isPrimary: false,
+              onTap: _isAmountValid ? _onMarkPaidInCash : null,
+            ),
+          ),
+        ],
+      ),
+      body: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
         // Payee Card
         if (_payee != null) ...[
           GlassSurface(
@@ -450,32 +477,8 @@ class _SettleSheetState extends ConsumerState<SettleSheet>
         ] else ...[
           const SizedBox(height: 8),
         ],
-
-        // 2 Primary Choice Cards: "Pay with UPI" & "Mark as Cash"
-        Row(
-          children: [
-            Expanded(
-              child: _buildMethodCard(
-                title: 'Pay with UPI',
-                subtitle: 'GPay, PhonePe, Paytm',
-                icon: Icons.qr_code_rounded,
-                isPrimary: true,
-                onTap: _isAmountValid ? _onPayViaUpi : null,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _buildMethodCard(
-                title: 'Paid in Cash',
-                subtitle: 'Record without UPI',
-                icon: Icons.payments_rounded,
-                isPrimary: false,
-                onTap: _isAmountValid ? _onMarkPaidInCash : null,
-              ),
-            ),
-          ],
-        ),
       ],
+      ),
     );
   }
 

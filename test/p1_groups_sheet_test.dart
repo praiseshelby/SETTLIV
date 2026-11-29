@@ -122,11 +122,15 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      await tester.ensureVisible(find.text('+ Add member'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('+ Add member'));
       await tester.pumpAndSettle();
 
+      await tester.ensureVisible(find.widgetWithText(TextField, 'Member name (Required)'));
       await tester.enterText(find.widgetWithText(TextField, 'Member name (Required)'), 'Vikram');
       await tester.enterText(find.widgetWithText(TextField, 'UPI ID (optional)'), 'invalid-upi');
+      await tester.ensureVisible(find.text('Add'));
       await tester.tap(find.text('Add'));
       await tester.pumpAndSettle();
 

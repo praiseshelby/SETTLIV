@@ -9,6 +9,7 @@ import '../../../core/auth/guest_limits.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/currency_formatter.dart';
+import '../../../core/widgets/form_sheet_scaffold.dart';
 import '../../../core/widgets/screen_header.dart';
 import '../../../core/widgets/screen_scaffold.dart';
 import '../../../core/widgets/section_card.dart';
@@ -106,109 +107,106 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (ctx) {
-        return Padding(
-          padding: EdgeInsets.only(
-            left: 20,
-            right: 20,
-            top: 24,
-            bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
+        return FormSheetScaffold(
+          bodyPadding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+          bottomBar: SizedBox(
+            height: 48,
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: theme.primaryButtonBg,
+                foregroundColor: theme.primaryButtonText,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              ),
+              onPressed: () {
+                final outcome = GuestWriteGuard.checkAndRecord(context, ref);
+                if (outcome == GuestLimitOutcome.hardBlocked) return;
+                final newOverall = (int.tryParse(overallController.text) ?? 50000) * 100;
+                final Map<ExpenseCategory, int> newCatLimits = {};
+                catControllers.forEach((cat, controller) {
+                  newCatLimits[cat] = (int.tryParse(controller.text) ?? 0) * 100;
+                });
+
+                setState(() {
+                  _monthlyBudgetPaise = newOverall;
+                  _categoryLimits = newCatLimits;
+                });
+                _saveBudgets();
+                Navigator.pop(ctx);
+                GuestWriteGuard.showPromptIfNeeded(context, outcome);
+              },
+              child: const Text('Save budgets', style: TextStyle(fontWeight: FontWeight.w700)),
+            ),
           ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
+          body: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
                       'Edit monthly budgets',
+                      overflow: TextOverflow.ellipsis,
                       style: AppTypography.titleLarge.copyWith(color: theme.ink, fontSize: 20),
                     ),
-                    IconButton(
-                      icon: Icon(Icons.close_rounded, color: theme.muted),
-                      onPressed: () => Navigator.pop(ctx),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'Overall Monthly Budget (₹)',
-                  style: AppTypography.caption.copyWith(color: theme.muted),
-                ),
-                const SizedBox(height: 6),
-                TextField(
-                  controller: overallController,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: InputDecoration(
-                    prefixText: '₹ ',
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
                   ),
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  'Category Limits',
-                  style: AppTypography.eyebrow.copyWith(color: theme.muted),
-                ),
-                const SizedBox(height: 12),
-                for (final cat in _categoryLimits.keys) ...[
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            cat.displayName,
-                            style: AppTypography.bodySemiBold.copyWith(color: theme.ink, fontSize: 14),
-                          ),
-                        ),
-                        SizedBox(
-                          width: 140,
-                          child: TextField(
-                            controller: catControllers[cat],
-                            keyboardType: TextInputType.number,
-                            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                            decoration: InputDecoration(
-                              prefixText: '₹ ',
-                              isDense: true,
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                  IconButton(
+                    icon: Icon(Icons.close_rounded, color: theme.muted),
+                    onPressed: () => Navigator.pop(ctx),
                   ),
                 ],
-                const SizedBox(height: 20),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: theme.primaryButtonBg,
-                    foregroundColor: theme.primaryButtonText,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Overall Monthly Budget (₹)',
+                style: AppTypography.caption.copyWith(color: theme.muted),
+              ),
+              const SizedBox(height: 6),
+              TextField(
+                controller: overallController,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: InputDecoration(
+                  prefixText: '₹ ',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                'Category Limits',
+                style: AppTypography.eyebrow.copyWith(color: theme.muted),
+              ),
+              const SizedBox(height: 12),
+              for (final cat in _categoryLimits.keys) ...[
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          cat.displayName,
+                          style: AppTypography.bodySemiBold.copyWith(color: theme.ink, fontSize: 14),
+                        ),
+                      ),
+                      SizedBox(
+                        width: 140,
+                        child: TextField(
+                          controller: catControllers[cat],
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                          decoration: InputDecoration(
+                            prefixText: '₹ ',
+                            isDense: true,
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  onPressed: () {
-                    final outcome = GuestWriteGuard.checkAndRecord(context, ref);
-                    if (outcome == GuestLimitOutcome.hardBlocked) return;
-                    final newOverall = (int.tryParse(overallController.text) ?? 50000) * 100;
-                    final Map<ExpenseCategory, int> newCatLimits = {};
-                    catControllers.forEach((cat, controller) {
-                      newCatLimits[cat] = (int.tryParse(controller.text) ?? 0) * 100;
-                    });
-
-                    setState(() {
-                      _monthlyBudgetPaise = newOverall;
-                      _categoryLimits = newCatLimits;
-                    });
-                    _saveBudgets();
-                    Navigator.pop(ctx);
-                    GuestWriteGuard.showPromptIfNeeded(context, outcome);
-                  },
-                  child: const Text('Save budgets', style: TextStyle(fontWeight: FontWeight.w700)),
                 ),
               ],
-            ),
+            ],
           ),
         );
       },

@@ -6,6 +6,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/widgets/adaptive_presenter.dart';
+import '../../../../core/widgets/form_sheet_scaffold.dart';
 import '../../../../core/widgets/glass_surface.dart';
 import '../../../../data/models/savings_goal.dart';
 import '../../../../data/repositories/in_memory_app_repository.dart';
@@ -25,9 +26,52 @@ class SavingsGoalsSection extends ConsumerWidget {
       context: context,
       title: 'New savings goal',
       child: StatefulBuilder(
-        builder: (dialogCtx, setDialogState) => SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-          child: Column(
+        builder: (dialogCtx, setDialogState) => FormSheetScaffold(
+          bodyPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          bottomBar: SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: ElevatedButton(
+              onPressed: () {
+                final name = nameController.text.trim();
+                if (name.isEmpty) {
+                  setDialogState(() => errorText = 'Please enter a goal name');
+                  return;
+                }
+                final targetRupees = double.tryParse(targetController.text.replaceAll(',', ''));
+                if (targetRupees == null || targetRupees <= 0) {
+                  setDialogState(() => errorText = 'Please enter a valid target amount');
+                  return;
+                }
+                final initialRupees = double.tryParse(initialController.text.replaceAll(',', '')) ?? 0.0;
+                final targetPaise = (targetRupees * 100).round();
+                final initialPaise = (initialRupees * 100).round();
+
+                final outcome = GuestWriteGuard.checkAndRecord(context, ref);
+                if (outcome == GuestLimitOutcome.hardBlocked) return;
+
+                final goal = SavingsGoal(
+                  id: 'goal_${DateTime.now().millisecondsSinceEpoch}',
+                  name: name,
+                  targetPaise: targetPaise,
+                  savedPaise: initialPaise,
+                  targetDate: selectedDate,
+                  createdAt: DateTime.now(),
+                );
+
+                ref.read(appStateProvider.notifier).addSavingsGoal(goal);
+                Navigator.of(dialogCtx).pop();
+                GuestWriteGuard.showPromptIfNeeded(context, outcome);
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: theme.primaryButtonBg,
+                foregroundColor: theme.primaryButtonText,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              child: const Text('Create Goal', style: TextStyle(fontWeight: FontWeight.w600)),
+            ),
+          ),
+          body: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -139,50 +183,6 @@ class SavingsGoalsSection extends ConsumerWidget {
                 const SizedBox(height: 12),
                 Text(errorText!, style: TextStyle(color: theme.textCoral, fontSize: 13)),
               ],
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: ElevatedButton(
-                  onPressed: () {
-                    final name = nameController.text.trim();
-                    if (name.isEmpty) {
-                      setDialogState(() => errorText = 'Please enter a goal name');
-                      return;
-                    }
-                    final targetRupees = double.tryParse(targetController.text.replaceAll(',', ''));
-                    if (targetRupees == null || targetRupees <= 0) {
-                      setDialogState(() => errorText = 'Please enter a valid target amount');
-                      return;
-                    }
-                    final initialRupees = double.tryParse(initialController.text.replaceAll(',', '')) ?? 0.0;
-                    final targetPaise = (targetRupees * 100).round();
-                    final initialPaise = (initialRupees * 100).round();
-
-                    final outcome = GuestWriteGuard.checkAndRecord(context, ref);
-                    if (outcome == GuestLimitOutcome.hardBlocked) return;
-
-                    final goal = SavingsGoal(
-                      id: 'goal_${DateTime.now().millisecondsSinceEpoch}',
-                      name: name,
-                      targetPaise: targetPaise,
-                      savedPaise: initialPaise,
-                      targetDate: selectedDate,
-                      createdAt: DateTime.now(),
-                    );
-
-                    ref.read(appStateProvider.notifier).addSavingsGoal(goal);
-                    Navigator.of(dialogCtx).pop();
-                    GuestWriteGuard.showPromptIfNeeded(context, outcome);
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: theme.primaryButtonBg,
-                    foregroundColor: theme.primaryButtonText,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                  child: const Text('Create Goal', style: TextStyle(fontWeight: FontWeight.w600)),
-                ),
-              ),
             ],
           ),
         ),
@@ -199,9 +199,45 @@ class SavingsGoalsSection extends ConsumerWidget {
       context: context,
       title: isDeposit ? 'Add to ${goal.name}' : 'Withdraw from ${goal.name}',
       child: StatefulBuilder(
-        builder: (dialogCtx, setDialogState) => SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-          child: Column(
+        builder: (dialogCtx, setDialogState) => FormSheetScaffold(
+          bodyPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          bottomBar: SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: ElevatedButton(
+              onPressed: () {
+                final amountRupees = double.tryParse(controller.text.replaceAll(',', ''));
+                if (amountRupees == null || amountRupees <= 0) {
+                  setDialogState(() => errorText = 'Enter a valid amount');
+                  return;
+                }
+                final amountPaise = (amountRupees * 100).round();
+                if (!isDeposit && amountPaise > goal.savedPaise) {
+                  setDialogState(() => errorText = 'Cannot withdraw more than saved amount');
+                  return;
+                }
+
+                final outcome = GuestWriteGuard.checkAndRecord(context, ref);
+                if (outcome == GuestLimitOutcome.hardBlocked) return;
+
+                if (isDeposit) {
+                  ref.read(appStateProvider.notifier).contributeToSavingsGoal(goal.id, amountPaise);
+                } else {
+                  ref.read(appStateProvider.notifier).withdrawFromSavingsGoal(goal.id, amountPaise);
+                }
+                Navigator.of(dialogCtx).pop();
+                GuestWriteGuard.showPromptIfNeeded(context, outcome);
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: theme.primaryButtonBg,
+                foregroundColor: theme.primaryButtonText,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              child: Text(isDeposit ? 'Add Contribution' : 'Confirm Withdrawal',
+                  style: const TextStyle(fontWeight: FontWeight.w600)),
+            ),
+          ),
+          body: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -254,43 +290,6 @@ class SavingsGoalsSection extends ConsumerWidget {
                 const SizedBox(height: 12),
                 Text(errorText!, style: TextStyle(color: theme.textCoral, fontSize: 13)),
               ],
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: ElevatedButton(
-                  onPressed: () {
-                    final amountRupees = double.tryParse(controller.text.replaceAll(',', ''));
-                    if (amountRupees == null || amountRupees <= 0) {
-                      setDialogState(() => errorText = 'Enter a valid amount');
-                      return;
-                    }
-                    final amountPaise = (amountRupees * 100).round();
-                    if (!isDeposit && amountPaise > goal.savedPaise) {
-                      setDialogState(() => errorText = 'Cannot withdraw more than saved amount');
-                      return;
-                    }
-
-                    final outcome = GuestWriteGuard.checkAndRecord(context, ref);
-                    if (outcome == GuestLimitOutcome.hardBlocked) return;
-
-                    if (isDeposit) {
-                      ref.read(appStateProvider.notifier).contributeToSavingsGoal(goal.id, amountPaise);
-                    } else {
-                      ref.read(appStateProvider.notifier).withdrawFromSavingsGoal(goal.id, amountPaise);
-                    }
-                    Navigator.of(dialogCtx).pop();
-                    GuestWriteGuard.showPromptIfNeeded(context, outcome);
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: theme.primaryButtonBg,
-                    foregroundColor: theme.primaryButtonText,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                  child: Text(isDeposit ? 'Add Contribution' : 'Confirm Withdrawal',
-                      style: const TextStyle(fontWeight: FontWeight.w600)),
-                ),
-              ),
             ],
           ),
         ),
