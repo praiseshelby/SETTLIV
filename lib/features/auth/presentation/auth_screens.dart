@@ -14,7 +14,6 @@ import '../../../core/widgets/aurora_background.dart';
 import '../../../core/widgets/glass_segmented.dart';
 import '../../../core/widgets/glass_surface.dart';
 import '../../../core/widgets/settliv_wordmark.dart';
-import '../../../data/repositories/in_memory_app_repository.dart';
 import '../../../supabase_config.dart';
 
 enum AuthFormMode { signIn, signUp }
@@ -324,15 +323,16 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
     await ref.read(authStateProvider.notifier).enterGuestMode();
     if (mounted) {
+      final router = GoRouter.maybeOf(context);
       final dest = widget.fromLocation;
       if (dest != null &&
           dest.startsWith('/') &&
           !dest.startsWith('/welcome') &&
           !dest.startsWith('/signin') &&
           !dest.startsWith('/signup')) {
-        context.go(dest);
+        router?.go(dest);
       } else {
-        context.go('/');
+        router?.go('/');
       }
     }
   }

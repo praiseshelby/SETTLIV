@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../auth/auth_provider.dart';
+import '../auth/auth_repository.dart';
+import '../auth/display_name_prompt_sheet.dart';
 import '../profile/experience_mode.dart';
 import '../theme/motion_tokens.dart';
 import 'adaptive_web_shell.dart';
@@ -23,6 +26,7 @@ class _ExperienceShellState extends ConsumerState<ExperienceShell>
   late final AnimationController _controller;
   late final Animation<double> _fadeAnimation;
   EffectiveExperience? _previousExperience;
+  final Set<String> _promptedNameUserIds = {};
 
   @override
   void initState() {
@@ -35,6 +39,24 @@ class _ExperienceShellState extends ConsumerState<ExperienceShell>
       parent: _controller,
       curve: MotionTokens.curveStandard,
     );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _maybePromptDisplayName(ref.read(authStateProvider));
+    });
+  }
+
+  void _maybePromptDisplayName(AuthStatus status) {
+    if (!mounted) return;
+    if (status is! AuthSignedIn) return;
+    if (status.user.displayName.trim().isNotEmpty) return;
+    if (ref.read(onboardingPendingProvider)) return;
+    if (_promptedNameUserIds.contains(status.user.id)) return;
+    final prefs = ref.read(sharedPreferencesProvider);
+    if (prefs?.getBool(DisplayNamePromptSheet.dismissedPrefKey(status.user.id)) ==
+        true) {
+      return;
+    }
+    _promptedNameUserIds.add(status.user.id);
+    DisplayNamePromptSheet.show(context, status.user.id);
   }
 
   @override
@@ -45,6 +67,11 @@ class _ExperienceShellState extends ConsumerState<ExperienceShell>
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<AuthStatus>(authStateProvider, (_, next) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _maybePromptDisplayName(next);
+      });
+    });
     final effective = ref.watch(effectiveExperienceProvider);
     final profile = ref.watch(deviceProfileProvider);
     final isLite = MotionTokens.isLiteEffects(context, profile);

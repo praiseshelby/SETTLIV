@@ -6,7 +6,6 @@ import '../../core/auth/auth_repository.dart';
 import '../../supabase_config.dart';
 import '../models/expense.dart';
 import '../models/group.dart';
-import '../models/person.dart';
 import '../models/settlement.dart';
 import '../models/sharing_models.dart';
 import 'app_repository.dart';

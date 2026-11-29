@@ -22,7 +22,6 @@ import '../features/auth/presentation/privacy_policy_screen.dart';
 import '../features/onboarding/presentation/onboarding_tour_screen.dart';
 import '../core/auth/auth_repository.dart';
 import '../core/widgets/experience_shell.dart';
-import '../core/theme/app_typography.dart';
 import '../core/theme/app_theme.dart';
 import '../data/models/expense.dart';
 
@@ -51,7 +50,7 @@ GoRouter createAppRouter({
     final pendingOAuth = hasPendingOAuthCode?.call() ??
         (Uri.base.queryParameters['code']?.isNotEmpty == true);
 
-    if (status is AuthLoading || (status is AuthSignedOut && pendingOAuth && !isAuthRoute)) {
+    if (status is AuthLoading || (status is AuthSignedOut && pendingOAuth)) {
       if (isLoadingRoute) return null;
       if (fullUri == '/' || fullUri.isEmpty || isAuthRoute) {
         return '/auth-loading';

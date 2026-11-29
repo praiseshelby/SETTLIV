@@ -170,8 +170,8 @@ class _SettleOrbitGlyphPainter extends CustomPainter {
     canvas.drawCircle(center, innerR, innerPaint);
 
     // Emerald & coral orbit nodes
-    final emeraldAngle = -math.pi / 4;
-    final coralAngle = (3 * math.pi) / 4;
+    const emeraldAngle = -math.pi / 4;
+    const coralAngle = (3 * math.pi) / 4;
 
     canvas.drawCircle(
       Offset(

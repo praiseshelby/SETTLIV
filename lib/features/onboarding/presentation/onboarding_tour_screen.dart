@@ -435,6 +435,10 @@ class _OnboardingTourScreenState extends ConsumerState<OnboardingTourScreen> {
               appStateProvider.overrideWith(
                 () => _SandboxAppStateNotifier(_sandbox),
               ),
+              appRepositoryProvider.overrideWith((ref) {
+                ref.watch(appStateProvider);
+                return _sandbox;
+              }),
             ],
             child: TourScope(
               homeHeroKey: _homeHeroKey,
@@ -797,6 +801,31 @@ class _SpotlightOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (targetRect == null) {
+      return Stack(
+        children: [
+          Positioned.fill(
+            child: IgnorePointer(
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: _SpotlightScrimPainter(
+                    targetRect: null,
+                    scrimColor: scrimColor,
+                    ringColor: ringColor,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {},
+            ),
+          ),
+        ],
+      );
+    }
     return TweenAnimationBuilder<Rect?>(
       tween: RectTween(begin: targetRect, end: targetRect),
       duration: disableAnimations

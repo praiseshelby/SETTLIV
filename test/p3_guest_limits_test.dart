@@ -131,7 +131,7 @@ void main() {
     SharedPreferences.setMockInitialValues({GuestLimits.prefsKey: 12});
     final prefs = await SharedPreferences.getInstance();
 
-    final signedInUser = AuthSignedIn(
+    const signedInUser = AuthSignedIn(
       AuthUser(
         id: 'user_1',
         displayName: 'Asha',

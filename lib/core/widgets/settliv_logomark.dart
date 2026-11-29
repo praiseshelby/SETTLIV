@@ -53,7 +53,7 @@ class _LogomarkPainter extends CustomPainter {
 
     // Ribbon: a diagonal band (parallelogram) from top-left to bottom-right
     final halfBand = size.width * 0.085;
-    final angle = math.pi / 4; // 45°
+    const angle = math.pi / 4; // 45°
     final cosA = math.cos(angle);
     final sinA = math.sin(angle);
     // Normal to the ribbon direction is perpendicular to the diagonal

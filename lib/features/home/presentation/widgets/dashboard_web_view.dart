@@ -126,15 +126,6 @@ class _DashboardWebViewState extends ConsumerState<DashboardWebView> {
       }
     }
 
-    final int diffSpend = thisMonthYourSpend - lastMonthYourSpend;
-    final bool showAbsolute = lastMonthYourSpend < 100000 || // baseline under ₹1,000
-        lastMonthYourSpend == 0 ||
-        (diffSpend.abs() / lastMonthYourSpend) > 3.0; // change exceeds 300%
-
-    final double spendChangePercent = lastMonthYourSpend > 0
-        ? (diffSpend / lastMonthYourSpend) * 100.0
-        : 0.0;
-
     // Recent Activity
     final recentResult = RecentActivityEngine.computeRecentActivity(
       expenses: allExpenses,

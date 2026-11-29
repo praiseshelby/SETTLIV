@@ -5,7 +5,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:settliv/core/auth/device_auth.dart';
 import 'package:settliv/core/auth/device_auth_fake.dart';
-import 'package:settliv/core/auth/lock_screen.dart';
 import 'package:settliv/core/auth/screen_lock_provider.dart';
 import 'package:settliv/core/config/app_config.dart';
 import 'package:settliv/core/profile/experience_mode.dart';
@@ -14,11 +13,8 @@ import 'package:settliv/data/models/feedback_report.dart';
 import 'package:settliv/data/models/savings_goal.dart';
 import 'package:settliv/data/repositories/in_memory_app_repository.dart';
 import 'package:settliv/features/insights/presentation/insights_screen.dart';
-import 'package:settliv/features/insights/presentation/widgets/month_recap_card.dart';
-import 'package:settliv/features/insights/presentation/widgets/spending_calendar.dart';
 import 'package:settliv/features/plan/presentation/plan_screen.dart';
 import 'package:settliv/features/settings/presentation/settings_screen.dart';
-import 'package:settliv/main.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

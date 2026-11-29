@@ -293,95 +293,140 @@ class AppStateNotifier extends Notifier<int> {
 final appStateProvider =
     NotifierProvider<AppStateNotifier, int>(AppStateNotifier.new);
 
-final appRepositoryProvider = Provider<AppRepository>((ref) {
-  final notifier = ref.watch(appStateProvider.notifier);
-  // Listen to version changes so consumers of repo-derived providers recompute
-  ref.watch(appStateProvider);
-  return notifier.repository;
-});
+final appRepositoryProvider = Provider<AppRepository>(
+  (ref) {
+    final notifier = ref.watch(appStateProvider.notifier);
+    // Listen to version changes so consumers of repo-derived providers recompute
+    ref.watch(appStateProvider);
+    return notifier.repository;
+  },
+  dependencies: [appStateProvider],
+);
 
-final userOverallBalanceProvider = Provider<UserOverallBalance>((ref) {
-  ref.watch(appStateProvider);
-  final repo = ref.watch(appRepositoryProvider);
-  return repo.getUserOverallBalance();
-});
+final userOverallBalanceProvider = Provider<UserOverallBalance>(
+  (ref) {
+    ref.watch(appStateProvider);
+    final repo = ref.watch(appRepositoryProvider);
+    return repo.getUserOverallBalance();
+  },
+  dependencies: [appStateProvider, appRepositoryProvider],
+);
 
-final currentUserProvider = Provider<Person?>((ref) {
-  ref.watch(appStateProvider);
-  final repo = ref.watch(appRepositoryProvider);
-  return repo.currentUser;
-});
+final currentUserProvider = Provider<Person?>(
+  (ref) {
+    ref.watch(appStateProvider);
+    final repo = ref.watch(appRepositoryProvider);
+    return repo.currentUser;
+  },
+  dependencies: [appStateProvider, appRepositoryProvider],
+);
 
-final allGroupsProvider = Provider<List<Group>>((ref) {
-  ref.watch(appStateProvider);
-  final repo = ref.watch(appRepositoryProvider);
-  return List.unmodifiable(repo.getGroups());
-});
+final allGroupsProvider = Provider<List<Group>>(
+  (ref) {
+    ref.watch(appStateProvider);
+    final repo = ref.watch(appRepositoryProvider);
+    return List.unmodifiable(repo.getGroups());
+  },
+  dependencies: [appStateProvider, appRepositoryProvider],
+);
 
-final groupProvider = Provider.family<Group?, String>((ref, groupId) {
-  ref.watch(appStateProvider);
-  final repo = ref.watch(appRepositoryProvider);
-  return repo.getGroup(groupId);
-});
+final groupProvider = Provider.family<Group?, String>(
+  (ref, groupId) {
+    ref.watch(appStateProvider);
+    final repo = ref.watch(appRepositoryProvider);
+    return repo.getGroup(groupId);
+  },
+  dependencies: [appStateProvider, appRepositoryProvider],
+);
 
 final groupSummaryProvider =
-    Provider.family<GroupBalanceSummary, String>((ref, groupId) {
-  ref.watch(appStateProvider);
-  final repo = ref.watch(appRepositoryProvider);
-  return repo.getGroupSummary(groupId);
-});
+    Provider.family<GroupBalanceSummary, String>(
+  (ref, groupId) {
+    ref.watch(appStateProvider);
+    final repo = ref.watch(appRepositoryProvider);
+    return repo.getGroupSummary(groupId);
+  },
+  dependencies: [appStateProvider, appRepositoryProvider],
+);
 
-final allExpensesProvider = Provider<List<Expense>>((ref) {
-  ref.watch(appStateProvider);
-  final repo = ref.watch(appRepositoryProvider);
-  return List.unmodifiable(repo.getAllExpenses());
-});
+final allExpensesProvider = Provider<List<Expense>>(
+  (ref) {
+    ref.watch(appStateProvider);
+    final repo = ref.watch(appRepositoryProvider);
+    return List.unmodifiable(repo.getAllExpenses());
+  },
+  dependencies: [appStateProvider, appRepositoryProvider],
+);
 
-final allSettlementsProvider = Provider<List<Settlement>>((ref) {
-  ref.watch(appStateProvider);
-  final repo = ref.watch(appRepositoryProvider);
-  return List.unmodifiable(repo.getAllSettlements());
-});
+final allSettlementsProvider = Provider<List<Settlement>>(
+  (ref) {
+    ref.watch(appStateProvider);
+    final repo = ref.watch(appRepositoryProvider);
+    return List.unmodifiable(repo.getAllSettlements());
+  },
+  dependencies: [appStateProvider, appRepositoryProvider],
+);
 
 final groupExpensesProvider =
-    Provider.family<List<Expense>, String>((ref, groupId) {
-  ref.watch(appStateProvider);
-  final repo = ref.watch(appRepositoryProvider);
-  return List.unmodifiable(repo.getExpensesForGroup(groupId));
-});
+    Provider.family<List<Expense>, String>(
+  (ref, groupId) {
+    ref.watch(appStateProvider);
+    final repo = ref.watch(appRepositoryProvider);
+    return List.unmodifiable(repo.getExpensesForGroup(groupId));
+  },
+  dependencies: [appStateProvider, appRepositoryProvider],
+);
 
-final allPeopleProvider = Provider<List<Person>>((ref) {
-  ref.watch(appStateProvider);
-  final repo = ref.watch(appRepositoryProvider);
-  return List.unmodifiable(repo.getPeople());
-});
+final allPeopleProvider = Provider<List<Person>>(
+  (ref) {
+    ref.watch(appStateProvider);
+    final repo = ref.watch(appRepositoryProvider);
+    return List.unmodifiable(repo.getPeople());
+  },
+  dependencies: [appStateProvider, appRepositoryProvider],
+);
 
-final personProvider = Provider.family<Person?, String>((ref, personId) {
-  ref.watch(appStateProvider);
-  final repo = ref.watch(appRepositoryProvider);
-  return repo.getPerson(personId);
-});
+final personProvider = Provider.family<Person?, String>(
+  (ref, personId) {
+    ref.watch(appStateProvider);
+    final repo = ref.watch(appRepositoryProvider);
+    return repo.getPerson(personId);
+  },
+  dependencies: [appStateProvider, appRepositoryProvider],
+);
 
-final allRecurringTemplatesProvider = Provider<List<RecurringTemplate>>((ref) {
-  ref.watch(appStateProvider);
-  final repo = ref.watch(appRepositoryProvider);
-  return List.unmodifiable(repo.getRecurringTemplates());
-});
+final allRecurringTemplatesProvider = Provider<List<RecurringTemplate>>(
+  (ref) {
+    ref.watch(appStateProvider);
+    final repo = ref.watch(appRepositoryProvider);
+    return List.unmodifiable(repo.getRecurringTemplates());
+  },
+  dependencies: [appStateProvider, appRepositoryProvider],
+);
 
-final allIouNotesProvider = Provider<List<IouNote>>((ref) {
-  ref.watch(appStateProvider);
-  final repo = ref.watch(appRepositoryProvider);
-  return List.unmodifiable(repo.getAllIouNotes());
-});
+final allIouNotesProvider = Provider<List<IouNote>>(
+  (ref) {
+    ref.watch(appStateProvider);
+    final repo = ref.watch(appRepositoryProvider);
+    return List.unmodifiable(repo.getAllIouNotes());
+  },
+  dependencies: [appStateProvider, appRepositoryProvider],
+);
 
-final allSavingsGoalsProvider = Provider<List<SavingsGoal>>((ref) {
-  ref.watch(appStateProvider);
-  final repo = ref.watch(appRepositoryProvider);
-  return List.unmodifiable(repo.getSavingsGoals());
-});
+final allSavingsGoalsProvider = Provider<List<SavingsGoal>>(
+  (ref) {
+    ref.watch(appStateProvider);
+    final repo = ref.watch(appRepositoryProvider);
+    return List.unmodifiable(repo.getSavingsGoals());
+  },
+  dependencies: [appStateProvider, appRepositoryProvider],
+);
 
-final allFeedbackReportsProvider = Provider<List<FeedbackReport>>((ref) {
-  ref.watch(appStateProvider);
-  final repo = ref.watch(appRepositoryProvider);
-  return List.unmodifiable(repo.getFeedbackReports());
-});
+final allFeedbackReportsProvider = Provider<List<FeedbackReport>>(
+  (ref) {
+    ref.watch(appStateProvider);
+    final repo = ref.watch(appRepositoryProvider);
+    return List.unmodifiable(repo.getFeedbackReports());
+  },
+  dependencies: [appStateProvider, appRepositoryProvider],
+);

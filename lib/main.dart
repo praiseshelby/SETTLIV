@@ -28,7 +28,7 @@ const String kBuildMarker = 'p8-final-qa';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  print(kBuildMarker);
+  debugPrint(kBuildMarker);
   SharedPreferences? prefs;
   try {
     prefs = await SharedPreferences.getInstance();

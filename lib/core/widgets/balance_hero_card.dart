@@ -365,24 +365,31 @@ class _BalanceHeroCardState extends State<BalanceHeroCard>
                                 )
                               else
                                 const SizedBox.shrink(),
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    'View breakdown',
-                                    style: AppTypography.caption.copyWith(
-                                      color: primaryTextColor.withValues(alpha: 0.85),
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 12,
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        'View breakdown',
+                                        overflow: TextOverflow.ellipsis,
+                                        maxLines: 1,
+                                        style: AppTypography.caption.copyWith(
+                                          color: primaryTextColor.withValues(alpha: 0.85),
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 12,
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 2),
-                                  Icon(
-                                    Icons.chevron_right_rounded,
-                                    size: 16,
-                                    color: primaryTextColor.withValues(alpha: 0.85),
-                                  ),
-                                ],
+                                    const SizedBox(width: 2),
+                                    Icon(
+                                      Icons.chevron_right_rounded,
+                                      size: 16,
+                                      color: primaryTextColor.withValues(alpha: 0.85),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ],
                           ),

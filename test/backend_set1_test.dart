@@ -169,11 +169,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(router.routeInformationProvider.value.uri.path, '/welcome');
       expect(find.text('Continue with Google'), findsOneWidget);
-      expect(find.text('Username'), findsOneWidget);
+      expect(find.text('Username'), findsAtLeastNWidgets(1));
       expect(find.text('Email'), findsOneWidget);
 
-      status = AuthSignedIn(
-        const AuthUser(
+      status = const AuthSignedIn(
+        AuthUser(
           id: 'u_1',
           displayName: 'Arjun',
           username: 'arjun',

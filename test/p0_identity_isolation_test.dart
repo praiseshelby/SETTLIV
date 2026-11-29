@@ -1,8 +1,12 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:settliv/core/auth/auth_provider.dart';
+import 'package:settliv/core/auth/auth_repository.dart';
+import 'package:settliv/core/auth/display_name_prompt_sheet.dart';
 import 'package:settliv/core/auth/fake_auth_repository.dart';
+import 'package:settliv/core/theme/app_theme.dart';
 import 'package:settliv/data/repositories/in_memory_app_repository.dart';
 import 'package:settliv/data/seed/seed_data.dart';
 
@@ -83,6 +87,51 @@ void main() {
 
       expect(container.read(currentUserProvider)?.name, 'Priya Nair');
       expect((fakeAuth.currentStatus as dynamic).user.displayName, 'Priya Nair');
+    });
+
+    testWidgets('DisplayNamePromptSheet saves name and is skippable', (tester) async {
+      final prefs = await SharedPreferences.getInstance();
+      final fakeAuth = FakeAuthRepository();
+      await fakeAuth.signUpWithEmail(
+        fullName: '',
+        email: 'alex@example.com',
+        password: 'password123',
+        layout: 'app',
+      );
+      final uid = (fakeAuth.currentStatus as AuthSignedIn).user.id;
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            authRepositoryProvider.overrideWithValue(fakeAuth),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => ElevatedButton(
+                  onPressed: () => DisplayNamePromptSheet.show(context, uid),
+                  child: const Text('Open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      expect(find.text('What should we call you?'), findsOneWidget);
+      expect(find.text('Skip'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'Alex Rivera');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('What should we call you?'), findsNothing);
+      expect((fakeAuth.currentStatus as AuthSignedIn).user.displayName, 'Alex Rivera');
+      expect(prefs.getBool(DisplayNamePromptSheet.dismissedPrefKey(uid)), isTrue);
     });
   });
 }

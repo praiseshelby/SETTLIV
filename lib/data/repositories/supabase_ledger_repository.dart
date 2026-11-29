@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/expense.dart';
 import '../models/group.dart';
@@ -63,18 +62,15 @@ class SupabaseLedgerRepository extends PersistentAppRepository {
   SupabaseLedgerRepository({
     required SupabaseClient client,
     required this.uid,
-    Person? initialUser,
-    SharedPreferences? prefs,
-    DateTime Function()? clock,
+    super.initialUser,
+    super.prefs,
+    super.clock,
     this.onRemoteChange,
     this.onSyncStateChanged,
   })  : _client = client,
         super(
-          prefs: prefs,
-          clock: clock,
           storageKey: 'settliv_ledger_uid_$uid',
           startEmpty: true,
-          initialUser: initialUser,
         );
 
   LedgerSyncState get syncState => _syncState;
@@ -175,77 +171,6 @@ class SupabaseLedgerRepository extends PersistentAppRepository {
       'updated_at_ms': nowMs,
     });
     onRemoteChange?.call();
-  }
-
-  Future<void> _seedNewAccount() async {
-    final nowMs = DateTime.now().millisecondsSinceEpoch;
-    final peopleRows = getPeople()
-        .map((p) => {
-              'user_id': uid,
-              'id': p.id,
-              'name': p.name,
-              'upi_id': p.upiId,
-              'phone': p.phone,
-              'is_current_user': p.id == currentUserId,
-              'schema_version': PersistentAppRepository.schemaVersion,
-              'updated_at_ms': nowMs,
-            })
-        .toList();
-
-    final groupRows = getGroups()
-        .map((g) => {
-              'user_id': uid,
-              'id': g.id,
-              'name': g.name,
-              'type': g.type.name,
-              'cover_type': g.coverType.name,
-              'member_ids': g.memberIds,
-              'is_personal': g.isPersonal,
-              'is_pinned': g.isPinned,
-              'is_archived': g.isArchived,
-              'default_split_mode': g.defaultSplitMode,
-              'trip_start_ms': g.startDate?.millisecondsSinceEpoch,
-              'trip_end_ms': g.endDate?.millisecondsSinceEpoch,
-              'schema_version': PersistentAppRepository.schemaVersion,
-              'updated_at_ms': nowMs,
-            })
-        .toList();
-
-    final expenseRows = getAllExpenses()
-        .map((e) => _expenseToRow(e, nowMs))
-        .toList();
-
-    final settlementRows = getAllSettlements()
-        .map((s) => _settlementToRow(s, nowMs))
-        .toList();
-
-    final goalRows = getSavingsGoals()
-        .map((g) => {
-              'user_id': uid,
-              'id': g.id,
-              'name': g.name,
-              'target_paise': g.targetPaise,
-              'saved_paise': g.savedPaise,
-              'target_date_ms': g.targetDate?.millisecondsSinceEpoch,
-              'created_at_ms': g.createdAt.millisecondsSinceEpoch,
-              'schema_version': PersistentAppRepository.schemaVersion,
-              'updated_at_ms': nowMs,
-            })
-        .toList();
-
-    await _upsertChunked('people', peopleRows);
-    await _upsertChunked('groups', groupRows);
-    await _upsertChunked('expenses', expenseRows);
-    await _upsertChunked('settlements', settlementRows);
-    await _upsertChunked('goals', goalRows);
-
-    await _client.from('user_settings').upsert({
-      'user_id': uid,
-      'seeded_at_ms': nowMs,
-      'seed_version': PersistentAppRepository.seedVersion,
-      'schema_version': PersistentAppRepository.schemaVersion,
-      'updated_at_ms': nowMs,
-    });
   }
 
   Future<void> _upsertChunked(

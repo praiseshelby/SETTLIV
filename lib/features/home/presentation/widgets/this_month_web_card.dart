@@ -102,31 +102,37 @@ class _ThisMonthWebCardState extends State<ThisMonthWebCard> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'This month',
-                    style: TextStyle(
-                      fontFamily: AppTypography.fontBrand,
-                      fontFamilyFallback: AppTypography.brandFallback,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                      color: theme.ink,
-                      letterSpacing: -0.3,
+              Expanded(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'This month',
+                      style: TextStyle(
+                        fontFamily: AppTypography.fontBrand,
+                        fontFamilyFallback: AppTypography.brandFallback,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: theme.ink,
+                        letterSpacing: -0.3,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    monthName,
-                    style: AppTypography.caption.copyWith(
-                      color: theme.muted,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        monthName,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.caption.copyWith(
+                          color: theme.muted,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
+              const SizedBox(width: 6),
               Icon(Icons.arrow_forward_rounded, size: 16, color: theme.muted),
             ],
           ),

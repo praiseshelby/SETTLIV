@@ -416,9 +416,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'Recent groups',
-                    style: AppTypography.sectionTitle.copyWith(color: theme.ink),
+                  Expanded(
+                    child: Text(
+                      'Recent groups',
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.sectionTitle.copyWith(color: theme.ink),
+                    ),
                   ),
                 ],
               ),

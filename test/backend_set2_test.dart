@@ -169,13 +169,13 @@ void main() {
           ],
           child: MaterialApp(
             theme: AppTheme.light(),
-            home: PhoneFrame(
+            home: const PhoneFrame(
               child: MediaQuery(
-                data: const MediaQueryData(
+                data: MediaQueryData(
                   size: Size(320, 740),
                   textScaler: TextScaler.linear(1.3),
                 ),
-                child: const Scaffold(
+                child: Scaffold(
                   body: SingleChildScrollView(
                     padding: EdgeInsets.all(16),
                     child: AccountSettingsSection(),
@@ -242,6 +242,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      await tester.ensureVisible(find.text('Delete account and data'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Delete account and data'));
       await tester.pumpAndSettle();
 
@@ -297,6 +299,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      await tester.ensureVisible(find.text('Sign out'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Sign out'));
       await tester.pumpAndSettle();
 
