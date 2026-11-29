@@ -23,6 +23,7 @@ import '../../../core/widgets/member_chip.dart';
 import '../../../core/widgets/person_avatar.dart';
 import '../../../core/widgets/screen_header.dart';
 import '../../../core/widgets/undo_snackbar.dart';
+import '../logic/bank_sms_parser.dart';
 import '../../../data/engine/repeat_suggestion_engine.dart';
 import '../../../data/engine/split_calculator.dart';
 import '../../../data/models/expense.dart';
@@ -337,10 +338,48 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
   Future<void> _pasteFromClipboard() async {
     try {
       final data = await Clipboard.getData(Clipboard.kTextPlain);
-      if (data?.text != null && data!.text!.trim().isNotEmpty) {
+      final raw = data?.text?.trim() ?? '';
+      if (raw.isEmpty) return;
+      final parsed = BankSmsParser.parse(raw);
+      if (!mounted) return;
+      if (parsed.hasAnyParsedField) {
         setState(() {
-          _quickTextController.text = data.text!.trim();
+          if (parsed.amountPaise != null) {
+            final rupeePart = parsed.amountPaise! ~/ 100;
+            final frac = parsed.amountPaise! % 100;
+            _amountController.text = frac > 0
+                ? '$rupeePart.${frac.toString().padLeft(2, '0')}'
+                : rupeePart.toString();
+          }
+          if (parsed.merchant != null && parsed.merchant!.isNotEmpty) {
+            _descriptionController.text = parsed.merchant!;
+          }
+          _selectedCategory = parsed.category;
+          _selectedDate = parsed.date;
+          _selectedTab = 1;
         });
+        final lowNotes = <String>[
+          if (parsed.dateConfidence == SmsConfidence.low) 'date',
+          if (parsed.merchantConfidence == SmsConfidence.low) 'merchant',
+        ];
+        final msg = lowNotes.isEmpty
+            ? 'Prefilled from SMS — review & edit below'
+            : 'Prefilled from SMS — check ${lowNotes.join(' & ')}';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(msg), duration: const Duration(seconds: 3)),
+        );
+      } else {
+        setState(() {
+          _selectedTab = 1;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'No transaction found in that message. Enter details manually.',
+            ),
+            duration: Duration(seconds: 3),
+          ),
+        );
       }
     } catch (_) {}
   }

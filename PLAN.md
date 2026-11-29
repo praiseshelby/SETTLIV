@@ -894,3 +894,11 @@ Project root: C:\Users\shelb\Downloads\SETTLIV-X. Never read, write or run anyth
 
 ## P8: Final QA & Release Verification (`p8-final-qa`)
 - **Final Marker & Parity Check**: Verified imports and wiring across P0–P8 modules (`guest_limits`, `sharing_repository`, `GroupSharingSheet`, `JoinGroupSheet`, `InvitesInboxSheet`, `AvatarPickerSheet`, `FormSheetScaffold`, `ScreenScaffold` refresh), set `kBuildMarker = 'p8-final-qa'` in `lib/main.dart`, and prepared final PowerShell verification commands for local execution.
+
+
+---
+
+## Prompt 14 — Phase 1: Paste-SMS Parser (`p14-phase1`)
+- **Scored SMS Extractor**: Added `BankSmsParser` (`lib/features/add_expense/logic/bank_sms_parser.dart`) with boilerplate stripping, currency-tagged amount scoring (debit/credit boosts, balance/negative penalties, 10+ digit phone/OTP/plate/mask exclusion), merchant extraction with Title Case & UPI handle cleanup, date+time parsing with today fallback, keyword category inference, and source extraction.
+- **Non-blocking UI Prefill**: Updated `_pasteFromClipboard()` in `lib/features/add_expense/presentation/add_expense_screen.dart` to prefill Manual fields when any field parses (noting low-confidence fallback fields) or show a calm fallback message without blocking when nothing parses.
+- **Tests**: Added 14 unit test fixtures in `test/bank_sms_parser_test.dart`.
