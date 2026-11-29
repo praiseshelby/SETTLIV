@@ -70,7 +70,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField), 'GOA23456');
-    await tester.tap(find.text('Join group'));
+    await tester.tap(find.text('Join group').last);
     await tester.pumpAndSettle();
 
     expect(find.text("I'm already listed as..."), findsOneWidget);

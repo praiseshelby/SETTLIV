@@ -558,66 +558,81 @@ class GroupDetailWebView extends ConsumerWidget {
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: theme.hairline),
                   ),
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      PersonAvatar(person: fromPerson, size: 28),
-                      const SizedBox(width: 8),
-                      Icon(Icons.arrow_forward_rounded, size: 14, color: theme.muted),
-                      const SizedBox(width: 8),
-                      PersonAvatar(person: toPerson, size: 28),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          '${isCurrentUserDebtor ? 'You owe' : '${fromPerson.name} owes'} ${isCurrentUserCreditor ? 'you' : toPerson.name}',
-                          style: AppTypography.caption.copyWith(
-                            color: theme.ink,
-                            fontWeight: FontWeight.w600,
+                      Row(
+                        children: [
+                          PersonAvatar(person: fromPerson, size: 28),
+                          const SizedBox(width: 8),
+                          Icon(Icons.arrow_forward_rounded, size: 14, color: theme.muted),
+                          const SizedBox(width: 8),
+                          PersonAvatar(person: toPerson, size: 28),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              '${isCurrentUserDebtor ? 'You owe' : '${fromPerson.name} owes'} ${isCurrentUserCreditor ? 'you' : toPerson.name}',
+                              style: AppTypography.caption.copyWith(
+                                color: theme.ink,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      Text(
-                        CurrencyFormatter.formatPaise(debt.amount),
-                        style: TextStyle(
-                          fontFamily: AppTypography.fontFamily,
-                          fontWeight: FontWeight.w700,
-                          color: isCurrentUserCreditor ? theme.textEmerald : (isCurrentUserDebtor ? theme.textCoral : theme.ink),
-                        ),
+                          const SizedBox(width: 8),
+                          Text(
+                            CurrencyFormatter.formatPaise(debt.amount),
+                            style: TextStyle(
+                              fontFamily: AppTypography.fontFamily,
+                              fontWeight: FontWeight.w700,
+                              color: isCurrentUserCreditor ? theme.textEmerald : (isCurrentUserDebtor ? theme.textCoral : theme.ink),
+                            ),
+                          ),
+                        ],
                       ),
                       if (isCurrentUserCreditor) ...[
-                        const SizedBox(width: 8),
-                        TextButton(
-                          onPressed: () => NudgeSheet.show(
-                            context: context,
-                            group: group,
-                            debt: debt,
-                            debtor: fromPerson,
-                            amountPaise: debt.amount,
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            alignment: WrapAlignment.end,
+                            children: [
+                              TextButton(
+                                onPressed: () => NudgeSheet.show(
+                                  context: context,
+                                  group: group,
+                                  debt: debt,
+                                  debtor: fromPerson,
+                                  amountPaise: debt.amount,
+                                ),
+                                style: TextButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                                  minimumSize: const Size(48, 36),
+                                ),
+                                child: Text('Nudge', style: TextStyle(color: theme.ink, fontWeight: FontWeight.w600, fontSize: 12)),
+                              ),
+                              ElevatedButton(
+                                onPressed: () => MarkReceivedSheet.show(
+                                  context: context,
+                                  payer: fromPerson,
+                                  group: group,
+                                  maxAmountPaise: debt.amount,
+                                ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: theme.emerald,
+                                  foregroundColor: theme.white,
+                                  elevation: 0,
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                  minimumSize: const Size(48, 36),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                ),
+                                child: const Text('Mark received', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                              ),
+                            ],
                           ),
-                          style: TextButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                            minimumSize: const Size(48, 36),
-                          ),
-                          child: Text('Nudge', style: TextStyle(color: theme.ink, fontWeight: FontWeight.w600, fontSize: 12)),
-                        ),
-                        const SizedBox(width: 4),
-                        ElevatedButton(
-                          onPressed: () => MarkReceivedSheet.show(
-                            context: context,
-                            payer: fromPerson,
-                            group: group,
-                            maxAmountPaise: debt.amount,
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: theme.emerald,
-                            foregroundColor: theme.white,
-                            elevation: 0,
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                            minimumSize: const Size(48, 36),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                          ),
-                          child: const Text('Mark received', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                         ),
                       ],
                     ],

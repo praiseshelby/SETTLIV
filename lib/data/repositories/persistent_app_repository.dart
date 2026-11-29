@@ -267,6 +267,7 @@ class PersistentAppRepository implements AppRepository {
   }
 
   void _scheduleSave() {
+    if (_prefs == null) return;
     _debounceTimer?.cancel();
     _debounceTimer = Timer(const Duration(milliseconds: 250), () {
       _saveNow();

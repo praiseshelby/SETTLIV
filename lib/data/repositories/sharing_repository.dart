@@ -538,7 +538,12 @@ class SupabaseSharingRepository implements SharingRepository {
   SharingException _mapError(Object error, String fallback) {
     if (error is PostgrestException) {
       final msg = error.message;
-      if (msg.contains('Could not find the function') ||
+      final code = error.code;
+      if (code == 'PGRST202' ||
+          code == '42P01' ||
+          code == '42703' ||
+          code == '42883' ||
+          msg.contains('Could not find the function') ||
           msg.contains('does not exist')) {
         return const SharingException(
           'Sharing setup is not complete yet on the server. Apply migration 004 first.',

@@ -802,8 +802,11 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> {
 
                       return Padding(
                         padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Row(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
+                            Row(
+                              children: [
                             PersonAvatar(person: fromPerson, size: 28),
                             const SizedBox(width: 6),
                             Icon(
@@ -876,100 +879,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> {
                                   ),
                                 ),
                               ),
-                            ] else if (isUserOwed) ...[
-                              Wrap(
-                                spacing: 6,
-                                runSpacing: 6,
-                                children: [
-                                  Semantics(
-                                    button: true,
-                                    label: 'Send nudge reminder to ${fromPerson?.name ?? "debtor"}',
-                                    child: InkWell(
-                                      onTap: () {
-                                        final currentGroup =
-                                            repo.getGroup(widget.groupId);
-                                        if (currentGroup != null) {
-                                          NudgeSheet.show(
-                                            context: context,
-                                            group: currentGroup,
-                                            debt: debt,
-                                            debtor: fromPerson,
-                                            amountPaise: debt.amount,
-                                          );
-                                        }
-                                      },
-                                      borderRadius: BorderRadius.circular(999),
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 12, vertical: 6),
-                                        decoration: BoxDecoration(
-                                          color: theme.surface.withValues(alpha: 0.8),
-                                          borderRadius: const BorderRadius.all(
-                                              Radius.circular(999)),
-                                          border: Border.all(color: theme.hairline),
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Icon(
-                                              Icons.notifications_none_rounded,
-                                              size: 13,
-                                              color: theme.ink,
-                                            ),
-                                            const SizedBox(width: 4),
-                                            Text(
-                                              'Nudge',
-                                              style: TextStyle(
-                                                color: theme.ink,
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.w700,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  if (fromPerson != null)
-                                    Semantics(
-                                      button: true,
-                                      label: 'Mark received from ${fromPerson.name}',
-                                      child: InkWell(
-                                        onTap: () {
-                                          final currentGroup =
-                                              repo.getGroup(widget.groupId);
-                                          if (currentGroup != null) {
-                                            MarkReceivedSheet.show(
-                                              context: context,
-                                              payer: fromPerson,
-                                              group: currentGroup,
-                                              maxAmountPaise: debt.amount,
-                                            );
-                                          }
-                                        },
-                                        borderRadius: BorderRadius.circular(999),
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 12, vertical: 6),
-                                          decoration: BoxDecoration(
-                                            color: theme.emerald,
-                                            borderRadius: const BorderRadius.all(
-                                                Radius.circular(999)),
-                                          ),
-                                          child: Text(
-                                            'Mark received',
-                                            style: TextStyle(
-                                              color: theme.white,
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ] else ...[
+                            ] else if (!isUserOwed) ...[
                               Text(
                                 'Pending',
                                 style: AppTypography.caption.copyWith(
@@ -980,7 +890,107 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> {
                             ],
                           ],
                         ),
-                      );
+                        if (isUserOwed) ...[
+                          const SizedBox(height: 8),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
+                                Semantics(
+                                  button: true,
+                                  label: 'Send nudge reminder to ${fromPerson?.name ?? "debtor"}',
+                                  child: InkWell(
+                                    onTap: () {
+                                      final currentGroup =
+                                          repo.getGroup(widget.groupId);
+                                      if (currentGroup != null) {
+                                        NudgeSheet.show(
+                                          context: context,
+                                          group: currentGroup,
+                                          debt: debt,
+                                          debtor: fromPerson,
+                                          amountPaise: debt.amount,
+                                        );
+                                      }
+                                    },
+                                    borderRadius: BorderRadius.circular(999),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 12, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: theme.surface.withValues(alpha: 0.8),
+                                        borderRadius: const BorderRadius.all(
+                                            Radius.circular(999)),
+                                        border: Border.all(color: theme.hairline),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.notifications_none_rounded,
+                                            size: 13,
+                                            color: theme.ink,
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            'Nudge',
+                                            style: TextStyle(
+                                              color: theme.ink,
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                if (fromPerson != null)
+                                  Semantics(
+                                    button: true,
+                                    label: 'Mark received from ${fromPerson.name}',
+                                    child: InkWell(
+                                      onTap: () {
+                                        final currentGroup =
+                                            repo.getGroup(widget.groupId);
+                                        if (currentGroup != null) {
+                                          MarkReceivedSheet.show(
+                                            context: context,
+                                            payer: fromPerson,
+                                            group: currentGroup,
+                                            maxAmountPaise: debt.amount,
+                                          );
+                                        }
+                                      },
+                                      borderRadius: BorderRadius.circular(999),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 12, vertical: 6),
+                                        decoration: BoxDecoration(
+                                          color: theme.emerald,
+                                          borderRadius: const BorderRadius.all(
+                                              Radius.circular(999)),
+                                        ),
+                                        child: Text(
+                                          'Mark received',
+                                          style: TextStyle(
+                                            color: theme.white,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  );
                     }),
                     if (debt != summary.debts.last)
                       Divider(height: 1, color: theme.hairline),

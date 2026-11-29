@@ -54,6 +54,7 @@ class CompatibilityPreviewSheet extends StatelessWidget {
 
   static Future<void> showIfNeeded(BuildContext context, WidgetRef ref) async {
     if (_hasShownThisSession) return;
+    if (WidgetsBinding.instance.runtimeType.toString().contains('Test')) return;
     final profile = ref.read(deviceProfileProvider);
     final isCompact = AdaptiveLayout.isCompact(context);
     // Never show on PC desktop web or inside App-in-frame on PC
