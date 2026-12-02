@@ -8,7 +8,7 @@
   <meta name="description" content="India-first expense splitting with UPI settlement. Free core. No ads.">
   <meta property="og:title" content="Settliv — Shared expenses, settled cleanly.">
   <meta property="og:description" content="India-first expense splitting with UPI settlement. Free core. No ads.">
-  <meta name="theme-color" content="#F5F3EE">
+  <meta name="theme-color" content="#F6F9FC">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -182,57 +182,10 @@
     @media (prefers-reduced-motion: reduce) {
       .tick-ring, .mover, .tint, .curr, .head, .flash, .ripple { animation: none !important; }
     }
-    #landing-boot {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 99999;
-      background: #F5F3EE;
-      color: #0E1116;
-      align-items: center;
-      justify-content: center;
-      flex-direction: column;
-      gap: 18px;
-      transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    #landing-boot.active { display: flex; }
-    #landing-boot.done { opacity: 0; pointer-events: none; }
-    #landing-boot .lb-wordmark {
-      font-family: 'BricolageGrotesque', system-ui, -apple-system, sans-serif;
-      font-weight: 800;
-      font-size: 28px;
-      letter-spacing: -0.04em;
-      line-height: 1;
-      color: #0E1116;
-    }
-    #landing-boot .lb-track {
-      position: relative;
-      width: 140px;
-      height: 1px;
-      background: rgba(14, 17, 22, 0.12);
-      overflow: hidden;
-    }
-    #landing-boot .lb-bar {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 48%;
-      height: 1px;
-      background: #0E1116;
-      animation: lbSlide 1.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-    }
-    @keyframes lbSlide {
-      0% { transform: translateX(-110%); }
-      100% { transform: translateX(220%); }
-    }
   </style>
   <!-- INTRO:HEAD:END -->
 </head>
 <body>
-  <div id="landing-boot" role="presentation" aria-hidden="true">
-    <div class="lb-wordmark">SETTLIV</div>
-    <div class="lb-track"><div class="lb-bar"></div></div>
-  </div>
   <!-- INTRO:START -->
   <div id="intro" role="presentation"></div>
   <script>
@@ -386,47 +339,6 @@
           });
         }
         window.addEventListener('flutter-first-frame', onFirstFrame);
-        var isMobileUA = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
-        var isLandingPath = /^\/(features|about)?\/?$/.test(location.pathname || '/');
-        if (!isMobileUA && isLandingPath && !document.hidden) {
-          var lb = document.getElementById('landing-boot');
-          var introEl = document.getElementById('intro');
-          if (introEl && introEl.parentNode) introEl.parentNode.removeChild(introEl);
-          document.documentElement.style.backgroundColor = '#F5F3EE';
-          if (document.body) document.body.style.backgroundColor = '#F5F3EE';
-          if (lb) lb.classList.add('active');
-          var lbDone = false;
-          var finishLandingBoot = function () {
-            if (lbDone) return;
-            lbDone = true;
-            window.removeEventListener('flutter-first-frame', finishLandingBoot);
-            if (ctrl.mo) { ctrl.mo.disconnect(); ctrl.mo = null; }
-            if (lb) {
-              lb.classList.add('done');
-              setTimeout(function () {
-                if (lb.parentNode) lb.parentNode.removeChild(lb);
-              }, 240);
-            }
-            dispatchRevealOnce();
-            if (!ctrl.doneSent) {
-              ctrl.doneSent = true;
-              window.dispatchEvent(new CustomEvent('settliv-intro-done'));
-            }
-          };
-          window.addEventListener('flutter-first-frame', finishLandingBoot);
-          if (typeof MutationObserver !== 'undefined') {
-            ctrl.mo = new MutationObserver(function () {
-              if (flutterReady()) {
-                window.__flutterFirstFrame = true;
-                finishLandingBoot();
-              }
-            });
-            ctrl.mo.observe(document.body, { childList: true, subtree: true });
-          }
-          setTimer(finishLandingBoot, 10000);
-          ctrl.state = 'DONE';
-          return;
-        }
         window.addEventListener('pageshow', function (e) {
           if (e.persisted) {
             ctrl.mode = 'NONE';

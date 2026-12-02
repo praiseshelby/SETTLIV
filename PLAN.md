@@ -926,14 +926,19 @@ Project root: C:\Users\shelb\Downloads\SETTLIV-X. Never read, write or run anyth
 
 ---
 
-## Prompt 15 — Desktop-Web Landing Spec (Source of Truth)
-- **Theme**: LIGHT ONLY ("Pearl"). Background `#F5F3EE`; ink `#0E1116` (secondary `#4A5160`, tertiary `#7A8090`); hairline = ink at 8%; glass fill = white at 70%; emerald `#0E9F6E` (owed to you); coral `#E5533D` (you owe), never colour alone. Primary buttons: solid ink with white text. NO purple, NO blue, NO teal/green backgrounds. Soft washes allowed only as radial light at emerald <=8% / coral <=6% alpha on the pearl background.
-- **Type**: Bricolage Grotesque for display (tight tracking), Plus Jakarta Sans for UI, Sora for numerals. 8pt spacing, max content width 1200, section padding 120-160px, radii 20/28.
+## Prompt 15 / 15R — Desktop-Web Landing Spec (Source of Truth)
+- **Theme (Cool White + Azure/Cyan — `LandingColors`)**: LIGHT ONLY. All landing, Explore, footer, and Prompts 16–17 code MUST read colours from `LandingColors` (`lib/features/landing/presentation/landing_colors.dart`), not from any hardcoded hex values.
+  - Background `#F6F9FC` (cool white); surface `#FFFFFF`; tints: azure `#E3EEFF`, mint `#DDF6EC`
+  - Ink `#0B1B33`; ink2 `#4B5B73`; ink3 `#8493A8`; hairline = ink at 8% (`#140B1B33`); grid hairline = ink at 5% (`#0D0B1B33`)
+  - Primary azure `#1F6FEB` (pressed `#1553C7`); cyan `#19C3E6`
+  - Emerald `#12B886` (owed to you); coral `#FF6B57` (you owe), never colour alone
+  - Allowed gradient: azure to cyan only. NO purple, NO dark-green/teal fills, NO warm/beige values.
+- **Type & Grid**: Bricolage Grotesque for display (tight tracking), Plus Jakarta Sans for UI, Sora for numerals. 8pt spacing, max content width 1280, full-bleed 64px nav bar with 1280px inner container, radii 12/14/20/28.
 - **Banned**: neon, glow spam, heavy shadows, emoji, decorative pills/capsules, stock photos, generic gradient blobs, bank/UPI brand logos, the word "AI", the term "machine learning".
 - **Truth rules**: no invented people, names, rupee amounts, testimonials, user counts or fake stats. Illustrations use abstract shapes, real feature labels and the rupee glyph only. Smart features are "on-device intelligence" (rule-based, local), nothing more.
-- **Draw quality**: 1px and 1.5px hairlines only, geometry snapped to a grid, soft shadows (blur >=24, alpha <=10%), max 3 hues per scene, easing `cubic(0.22, 1, 0.36, 1)`, durations 400-900ms, calm loops with no bounce or overshoot, labels use real app terms.
-- **Motion/performance**: one `AnimationController` per effect; each animated region in its own `RepaintBoundary`; scroll state in a `ValueNotifier` read by `AnimatedBuilder`; reveal-once on entering view; NO scroll-jacking or snap-scrolling; animate only what is on screen; honour `MediaQuery.disableAnimations`; max ONE `BackdropFilter` on the page (the nav).
+- **Draw quality**: 1px and 1.5px hairlines only, geometry snapped to a grid, soft shadows (blur >=40, alpha <=12%), max 3 hues per scene, easing `cubic(0.22, 1, 0.36, 1)`, durations 400-900ms, calm loops with no bounce or overshoot, labels use real app terms.
+- **Motion/performance**: one `AnimationController` per effect; each animated region in its own `RepaintBoundary`; scroll state in a `ValueNotifier` read by `AnimatedBuilder`; reveal-once on entering view (working at scroll offset 0); NO scroll-jacking or snap-scrolling; animate only what is on screen; honour `MediaQuery.disableAnimations`; max ONE `BackdropFilter` on the page (the nav).
 - **Copy (verbatim)**: Hero H1 `"Shared expenses, settled cleanly."` Sub `"India-first expense splitting with UPI settlement. Free core. No ads."` Buttons `"Create account"` and `"Explore features"`. Explore section: `"Explore without an account"` and `"Demo data stays on this device."` plus `"Groups and invites need an account."`
 
-### Phase A (`p15-A`)
-- Added Pearl landing tokens (`landing_theme.dart`), scroll `ValueNotifier` + 60-frame rolling `SchedulerBinding` quality governor + `?perf=1` readout (`landing_controller.dart`), floating glass `LandingShell` (`landing_shell.dart`), `/`, `/features`, `/about` shells (`landing_pages.dart`), desktop-web-only `/` gating in `app_router.dart`, lightweight Pearl boot splash + OG meta tags in `web/index.html`, and `test/p15_phase_a_landing_foundation_test.dart`.
+### Phase R1 (`p15r-1`)
+- Restored `web/index.html` intro animation cleanly to `pre-landing` (keeping only static `<title>`, description, `og:title`, `og:description`, and `theme-color: #F6F9FC`), created `LandingColors` (`landing_colors.dart`), removed all warm/beige colours from landing files, converted nav to full-bleed 64px glass bar with 1280px centred inner container and single-baseline alignment, and diagnosed the missing hero content (Phase B had not been implemented yet).

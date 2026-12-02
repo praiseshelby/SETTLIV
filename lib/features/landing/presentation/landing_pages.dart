@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_typography.dart';
+import 'landing_colors.dart';
 import 'landing_shell.dart';
 import 'landing_theme.dart';
 
@@ -41,14 +42,14 @@ class LandingHomePage extends StatelessWidget {
                           fontFamilyFallback: AppTypography.brandFallback,
                           fontSize: 48,
                           fontWeight: FontWeight.w700,
-                          color: LandingPalette.ink,
+                          color: LandingColors.ink,
                           letterSpacing: -1.2,
                           height: 1.08,
                         ),
                       ),
                     ),
                   ),
-                  const Divider(height: 1, color: LandingPalette.hairline),
+                  const Divider(height: 1, color: LandingColors.hairline),
                   // Phase A Explore shell
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 120),
@@ -59,18 +60,18 @@ class LandingHomePage extends StatelessWidget {
                         fontFamilyFallback: AppTypography.brandFallback,
                         fontSize: 32,
                         fontWeight: FontWeight.w700,
-                        color: LandingPalette.ink,
+                        color: LandingColors.ink,
                       ),
                     ),
                   ),
-                  const Divider(height: 1, color: LandingPalette.hairline),
+                  const Divider(height: 1, color: LandingColors.hairline),
                   // Phase A Footer shell
                   Padding(
                     padding: const EdgeInsets.only(top: 80, bottom: 24),
                     child: Text(
                       '© 2026 Settliv',
                       style: AppTypography.caption.copyWith(
-                        color: LandingPalette.tertiaryInk,
+                        color: LandingColors.ink3,
                       ),
                     ),
                   ),
@@ -115,7 +116,7 @@ class LandingFeaturesPage extends StatelessWidget {
                       fontFamilyFallback: AppTypography.brandFallback,
                       fontSize: 40,
                       fontWeight: FontWeight.w700,
-                      color: LandingPalette.ink,
+                      color: LandingColors.ink,
                       letterSpacing: -1.0,
                     ),
                   ),
@@ -123,7 +124,7 @@ class LandingFeaturesPage extends StatelessWidget {
                   Text(
                     'Built for shared groups, UPI settlement, and clear personal tracking.',
                     style: AppTypography.body.copyWith(
-                      color: LandingPalette.secondaryInk,
+                      color: LandingColors.ink2,
                       fontSize: 16,
                     ),
                   ),
@@ -168,7 +169,7 @@ class LandingAboutPage extends StatelessWidget {
                       fontFamilyFallback: AppTypography.brandFallback,
                       fontSize: 40,
                       fontWeight: FontWeight.w700,
-                      color: LandingPalette.ink,
+                      color: LandingColors.ink,
                       letterSpacing: -1.0,
                     ),
                   ),
@@ -176,7 +177,7 @@ class LandingAboutPage extends StatelessWidget {
                   Text(
                     'India-first expense splitting with exact paise math and on-device intelligence.',
                     style: AppTypography.body.copyWith(
-                      color: LandingPalette.secondaryInk,
+                      color: LandingColors.ink2,
                       fontSize: 16,
                     ),
                   ),

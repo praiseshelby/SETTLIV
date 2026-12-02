@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_typography.dart';
+import 'landing_colors.dart';
 import 'landing_controller.dart';
 import 'landing_theme.dart';
 
@@ -102,12 +103,19 @@ class _LandingShellState extends State<LandingShell> {
                       context.go('/signup');
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: LandingPalette.ink,
-                      foregroundColor: LandingPalette.white,
+                      backgroundColor: LandingColors.azure,
+                      foregroundColor: LandingColors.surface,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(12),
                       ),
+                    ).copyWith(
+                      backgroundColor: WidgetStateProperty.resolveWith((states) {
+                        if (states.contains(WidgetState.pressed)) {
+                          return LandingColors.azurePressed;
+                        }
+                        return LandingColors.azure;
+                      }),
                     ),
                     child: const Text(
                       'Create account',
@@ -139,33 +147,26 @@ class _LandingShellState extends State<LandingShell> {
             ),
           ),
           Positioned(
-            top: 12,
-            left: 12,
-            right: 12,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: LandingPalette.maxContentWidth,
-                ),
-                child: ValueListenableBuilder<double>(
-                  valueListenable: _controller.scrollOffset,
-                  builder: (context, offset, _) {
-                    final condensed = offset > 40.0;
-                    return ValueListenableBuilder<bool>(
-                      valueListenable: _controller.isLiteMode,
-                      builder: (context, isLite, _) {
-                        return _FloatingNavBar(
-                          activePath: widget.activePath,
-                          condensed: condensed,
-                          isLite: isLite,
-                          isNarrow: isNarrow,
-                          onMenuTap: () => _openMobileMenu(context),
-                        );
-                      },
+            top: 0,
+            left: 0,
+            right: 0,
+            child: ValueListenableBuilder<double>(
+              valueListenable: _controller.scrollOffset,
+              builder: (context, offset, _) {
+                final condensed = offset > 40.0;
+                return ValueListenableBuilder<bool>(
+                  valueListenable: _controller.isLiteMode,
+                  builder: (context, isLite, _) {
+                    return _FullBleedNavBar(
+                      activePath: widget.activePath,
+                      condensed: condensed,
+                      isLite: isLite,
+                      isNarrow: isNarrow,
+                      onMenuTap: () => _openMobileMenu(context),
                     );
                   },
-                ),
-              ),
+                );
+              },
             ),
           ),
           if (widget.showPerf)
@@ -180,14 +181,14 @@ class _LandingShellState extends State<LandingShell> {
   }
 }
 
-class _FloatingNavBar extends StatelessWidget {
+class _FullBleedNavBar extends StatelessWidget {
   final String activePath;
   final bool condensed;
   final bool isLite;
   final bool isNarrow;
   final VoidCallback onMenuTap;
 
-  const _FloatingNavBar({
+  const _FullBleedNavBar({
     required this.activePath,
     required this.condensed,
     required this.isLite,
@@ -201,82 +202,103 @@ class _FloatingNavBar extends StatelessWidget {
       duration: const Duration(milliseconds: 220),
       curve: LandingPalette.ease,
       height: condensed ? 56 : 64,
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+      width: double.infinity,
       decoration: BoxDecoration(
-        color: isLite ? LandingPalette.solidFill : LandingPalette.glassFill,
-        borderRadius: BorderRadius.circular(LandingPalette.radiusCard),
-        border: Border.all(color: LandingPalette.hairline, width: 1),
+        color: isLite ? LandingColors.navSolid : LandingColors.navGlass,
+        border: const Border(
+          bottom: BorderSide(color: LandingColors.hairline, width: 1),
+        ),
       ),
-      child: Row(
-        children: [
-          InkWell(
-            onTap: () => context.go('/'),
-            borderRadius: BorderRadius.circular(8),
-            child: const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-              child: Text(
-                'SETTLIV',
-                style: TextStyle(
-                  fontFamily: AppTypography.fontBrand,
-                  fontFamilyFallback: AppTypography.brandFallback,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: LandingPalette.ink,
-                  letterSpacing: 1.2,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: LandingPalette.maxContentWidth,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                InkWell(
+                  onTap: () => context.go('/'),
+                  borderRadius: BorderRadius.circular(8),
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+                    child: Text(
+                      'SETTLIV',
+                      style: TextStyle(
+                        fontFamily: AppTypography.fontBrand,
+                        fontFamilyFallback: AppTypography.brandFallback,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: LandingColors.ink,
+                        letterSpacing: 1.2,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+                const Spacer(),
+                if (isNarrow)
+                  IconButton(
+                    onPressed: onMenuTap,
+                    icon: const Icon(Icons.menu_rounded, color: LandingColors.ink),
+                    tooltip: 'Menu',
+                  )
+                else ...[
+                  _NavLink(
+                    label: 'Features',
+                    isActive: activePath == '/features',
+                    onTap: () => context.go('/features'),
+                  ),
+                  const SizedBox(width: 8),
+                  _NavLink(
+                    label: 'About',
+                    isActive: activePath == '/about',
+                    onTap: () => context.go('/about'),
+                  ),
+                  const SizedBox(width: 16),
+                  TextButton(
+                    onPressed: () => context.go('/signin'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: LandingColors.ink,
+                      minimumSize: const Size(0, 40),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                    ),
+                    child: const Text(
+                      'Sign in',
+                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  ElevatedButton(
+                    onPressed: () => context.go('/signup'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: LandingColors.azure,
+                      foregroundColor: LandingColors.surface,
+                      elevation: 0,
+                      minimumSize: const Size(0, 40),
+                      padding: const EdgeInsets.symmetric(horizontal: 18),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ).copyWith(
+                      backgroundColor: WidgetStateProperty.resolveWith((states) {
+                        if (states.contains(WidgetState.pressed)) {
+                          return LandingColors.azurePressed;
+                        }
+                        return LandingColors.azure;
+                      }),
+                    ),
+                    child: const Text(
+                      'Create account',
+                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
-          const Spacer(),
-          if (isNarrow)
-            IconButton(
-              onPressed: onMenuTap,
-              icon: const Icon(Icons.menu_rounded, color: LandingPalette.ink),
-              tooltip: 'Menu',
-            )
-          else ...[
-            _NavLink(
-              label: 'Features',
-              isActive: activePath == '/features',
-              onTap: () => context.go('/features'),
-            ),
-            const SizedBox(width: 8),
-            _NavLink(
-              label: 'About',
-              isActive: activePath == '/about',
-              onTap: () => context.go('/about'),
-            ),
-            const SizedBox(width: 16),
-            TextButton(
-              onPressed: () => context.go('/signin'),
-              style: TextButton.styleFrom(
-                foregroundColor: LandingPalette.ink,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              ),
-              child: const Text(
-                'Sign in',
-                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-              ),
-            ),
-            const SizedBox(width: 8),
-            ElevatedButton(
-              onPressed: () => context.go('/signup'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: LandingPalette.ink,
-                foregroundColor: LandingPalette.white,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              child: const Text(
-                'Create account',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
-              ),
-            ),
-          ],
-        ],
+        ),
       ),
     );
 
@@ -284,8 +306,7 @@ class _FloatingNavBar extends StatelessWidget {
       return bar;
     }
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(LandingPalette.radiusCard),
+    return ClipRect(
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
         child: bar,
@@ -310,31 +331,35 @@ class _NavLink extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(10),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+      child: SizedBox(
+        height: 40,
+        child: Stack(
+          alignment: Alignment.center,
           children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontFamily: AppTypography.fontBody,
-                fontSize: 14,
-                fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
-                color: isActive
-                    ? LandingPalette.ink
-                    : LandingPalette.secondaryInk,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontFamily: AppTypography.fontBody,
+                  fontSize: 14,
+                  fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                  color: isActive ? LandingColors.ink : LandingColors.ink2,
+                ),
               ),
             ),
-            const SizedBox(height: 2),
-            Container(
-              height: 2,
-              width: isActive ? 18 : 0,
-              decoration: BoxDecoration(
-                color: LandingPalette.ink,
-                borderRadius: BorderRadius.circular(1),
+            if (isActive)
+              Positioned(
+                bottom: 4,
+                child: Container(
+                  height: 2,
+                  width: 18,
+                  decoration: BoxDecoration(
+                    color: LandingColors.azure,
+                    borderRadius: BorderRadius.circular(1),
+                  ),
+                ),
               ),
-            ),
           ],
         ),
       ),
