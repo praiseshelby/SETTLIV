@@ -19,6 +19,7 @@ import '../features/settings/presentation/settings_screen.dart';
 import '../features/settings/presentation/recurring_expenses_screen.dart';
 import '../features/auth/presentation/auth_screens.dart';
 import '../features/auth/presentation/privacy_policy_screen.dart';
+import '../features/landing/presentation/landing_pages.dart';
 import '../features/onboarding/presentation/onboarding_tour_screen.dart';
 import '../core/auth/auth_repository.dart';
 import '../core/widgets/experience_shell.dart';
@@ -27,12 +28,18 @@ import '../data/models/expense.dart';
 
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 
+bool _defaultLandingEligible() =>
+    kIsWeb &&
+    defaultTargetPlatform != TargetPlatform.android &&
+    defaultTargetPlatform != TargetPlatform.iOS;
+
 GoRouter createAppRouter({
   String initialLocation = '/',
   AuthStatus Function()? readAuthStatus,
   Listenable? refreshListenable,
   bool Function()? hasPendingOAuthCode,
   bool Function()? isOnboardingPending,
+  bool Function()? isDesktopWebLandingEligible,
 }) => GoRouter(
   navigatorKey: rootNavigatorKey,
   initialLocation: initialLocation,
@@ -46,9 +53,18 @@ GoRouter createAppRouter({
         loc == '/welcome' || loc == '/signin' || loc == '/signup';
     final isLoadingRoute = loc == '/auth-loading';
     final isTourRoute = loc == '/tour';
-    final isPublicRoute = isAuthRoute || loc == '/privacy';
+    final landingEligible =
+        (isDesktopWebLandingEligible ?? _defaultLandingEligible)();
     final pendingOAuth = hasPendingOAuthCode?.call() ??
         (Uri.base.queryParameters['code']?.isNotEmpty == true);
+    final isLandingRoute =
+        loc == '/' || loc == '/features' || loc == '/about';
+    final isPublicRoute = isAuthRoute ||
+        loc == '/privacy' ||
+        (landingEligible &&
+            isLandingRoute &&
+            status is AuthSignedOut &&
+            !pendingOAuth);
 
     if (status is AuthLoading || (status is AuthSignedOut && pendingOAuth)) {
       if (isLoadingRoute) return null;
@@ -135,17 +151,34 @@ GoRouter createAppRouter({
     // 4-Tab Navigation Shell: Home, Groups, Records, Insights (+ is centre button)
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) {
+        final showLanding =
+            (isDesktopWebLandingEligible ?? _defaultLandingEligible)() &&
+                readAuthStatus?.call() is AuthSignedOut &&
+                state.uri.path == '/';
+        if (showLanding) {
+          return navigationShell;
+        }
         return ExperienceShell(
           navigationShell: navigationShell,
         );
       },
       branches: [
-        // Tab 0: Home
+        // Tab 0: Home / Desktop-web Landing
         StatefulShellBranch(
           routes: [
             GoRoute(
               path: '/',
-              builder: (context, state) => const HomeScreen(),
+              builder: (context, state) {
+                final showLanding =
+                    (isDesktopWebLandingEligible ?? _defaultLandingEligible)() &&
+                        readAuthStatus?.call() is AuthSignedOut;
+                if (showLanding) {
+                  return LandingHomePage(
+                    showPerf: state.uri.queryParameters['perf'] == '1',
+                  );
+                }
+                return const HomeScreen();
+              },
             ),
           ],
         ),
@@ -304,6 +337,20 @@ GoRouter createAppRouter({
       parentNavigatorKey: rootNavigatorKey,
       path: '/tour',
       builder: (context, state) => const OnboardingTourScreen(),
+    ),
+    GoRoute(
+      parentNavigatorKey: rootNavigatorKey,
+      path: '/features',
+      builder: (context, state) => LandingFeaturesPage(
+        showPerf: state.uri.queryParameters['perf'] == '1',
+      ),
+    ),
+    GoRoute(
+      parentNavigatorKey: rootNavigatorKey,
+      path: '/about',
+      builder: (context, state) => LandingAboutPage(
+        showPerf: state.uri.queryParameters['perf'] == '1',
+      ),
     ),
     GoRoute(
       parentNavigatorKey: rootNavigatorKey,
