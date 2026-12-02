@@ -942,3 +942,6 @@ Project root: C:\Users\shelb\Downloads\SETTLIV-X. Never read, write or run anyth
 
 ### Phase R1 (`p15r-1`)
 - Restored `web/index.html` intro animation cleanly to `pre-landing` (keeping only static `<title>`, description, `og:title`, `og:description`, and `theme-color: #F6F9FC`), created `LandingColors` (`landing_colors.dart`), removed all warm/beige colours from landing files, converted nav to full-bleed 64px glass bar with 1280px centred inner container and single-baseline alignment, and diagnosed the missing hero content (Phase B had not been implemented yet).
+
+### Phase R2 (`p15r-2`)
+- Implemented the full desktop-web hero in `landing_hero.dart` and `landing_stage_scenes.dart`: cool-white `#F6F9FC` backdrop with radial 64px hairline grid and azure/mint light fields, 5-column copy (`Bricolage 700` H1 with 4px emerald underline drawn once, 20px sub-line, 52px `Create account` + `Explore features` buttons), 7-column vivid azure-to-cyan 560px stage with `Matrix4` perspective browser/phone glass frames, idle float, stage-only hover tilt (disabled in lite/reduced-motion), 6 auto-cycling scenes (`01 Groups`..`06 Insights`), and keyboard-focusable far-right rail (`Explore all features` -> `/features`, horizontal <1100px, stacked <900px).

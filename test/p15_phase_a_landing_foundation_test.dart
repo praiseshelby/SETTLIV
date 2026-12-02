@@ -31,7 +31,8 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 800));
 
     expect(find.byType(LandingHomePage), findsOneWidget);
     expect(find.byType(LandingShell), findsOneWidget);
@@ -40,7 +41,19 @@ void main() {
     expect(find.text('Features'), findsOneWidget);
     expect(find.text('About'), findsOneWidget);
     expect(find.text('Sign in'), findsOneWidget);
-    expect(find.text('Create account'), findsOneWidget);
+    expect(find.text('Create account'), findsNWidgets(2));
+    expect(find.text('Shared expenses,'), findsOneWidget);
+    expect(find.text('settled cleanly.'), findsOneWidget);
+    expect(
+      find.text(
+        'India-first expense splitting with UPI settlement. Free core. No ads.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Explore features'), findsOneWidget);
+    expect(find.text('Explore all features'), findsOneWidget);
+    expect(find.text('Groups'), findsOneWidget);
+    expect(find.text('Insights'), findsOneWidget);
   });
 
   testWidgets('android signed-out "/" redirects to existing WelcomeAuthScreen',

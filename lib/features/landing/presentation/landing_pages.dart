@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_typography.dart';
 import 'landing_colors.dart';
+import 'landing_hero.dart';
 import 'landing_shell.dart';
 import 'landing_theme.dart';
 
@@ -18,67 +19,52 @@ class LandingHomePage extends StatelessWidget {
       activePath: '/',
       showPerf: showPerf,
       builder: (context, controller) {
-        final minHeroHeight =
-            (MediaQuery.sizeOf(context).height - 88).clamp(540.0, 960.0);
-        return Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: LandingPalette.maxContentWidth,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 108, 24, 96),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Phase A Hero shell
-                  ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: minHeroHeight),
-                    child: const Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        'Shared expenses, settled cleanly.',
-                        style: TextStyle(
-                          fontFamily: AppTypography.fontBrand,
-                          fontFamilyFallback: AppTypography.brandFallback,
-                          fontSize: 48,
-                          fontWeight: FontWeight.w700,
-                          color: LandingColors.ink,
-                          letterSpacing: -1.2,
-                          height: 1.08,
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            LandingHeroSection(controller: controller),
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: LandingPalette.maxContentWidth,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Divider(height: 1, color: LandingColors.hairline),
+                      // Phase R3 Explore shell
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 120),
+                        child: Text(
+                          'Explore without an account',
+                          style: TextStyle(
+                            fontFamily: AppTypography.fontBrand,
+                            fontFamilyFallback: AppTypography.brandFallback,
+                            fontSize: 32,
+                            fontWeight: FontWeight.w700,
+                            color: LandingColors.ink,
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                  const Divider(height: 1, color: LandingColors.hairline),
-                  // Phase A Explore shell
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 120),
-                    child: Text(
-                      'Explore without an account',
-                      style: TextStyle(
-                        fontFamily: AppTypography.fontBrand,
-                        fontFamilyFallback: AppTypography.brandFallback,
-                        fontSize: 32,
-                        fontWeight: FontWeight.w700,
-                        color: LandingColors.ink,
+                      const Divider(height: 1, color: LandingColors.hairline),
+                      // Phase R3 Footer shell
+                      Padding(
+                        padding: const EdgeInsets.only(top: 80, bottom: 24),
+                        child: Text(
+                          '© 2026 Settliv',
+                          style: AppTypography.caption.copyWith(
+                            color: LandingColors.ink3,
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
-                  const Divider(height: 1, color: LandingColors.hairline),
-                  // Phase A Footer shell
-                  Padding(
-                    padding: const EdgeInsets.only(top: 80, bottom: 24),
-                    child: Text(
-                      '© 2026 Settliv',
-                      style: AppTypography.caption.copyWith(
-                        color: LandingColors.ink3,
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
+          ],
         );
       },
     );
