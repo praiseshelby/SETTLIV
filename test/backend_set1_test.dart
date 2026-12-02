@@ -216,7 +216,10 @@ void main() {
       expect(find.text('Enter your full name'), findsNothing);
       expect(find.text('Enter a password'), findsNothing);
 
-      await tester.tap(find.widgetWithText(ElevatedButton, 'Create account'));
+      final createBtn = find.widgetWithText(ElevatedButton, 'Create account');
+      await tester.ensureVisible(createBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(createBtn);
       await tester.pumpAndSettle();
 
       expect(find.text('Enter your full name'), findsOneWidget);

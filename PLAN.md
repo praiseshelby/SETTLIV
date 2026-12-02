@@ -916,3 +916,10 @@ Project root: C:\Users\shelb\Downloads\SETTLIV-X. Never read, write or run anyth
 - **Narrative Summary Card**: Redesigned `MonthRecapCard` (`lib/features/insights/presentation/widgets/month_recap_card.dart`) with dynamic `"MONTH IN REVIEW · MMM YYYY"` eyebrow, rich headline emphasizing top category and busiest day, `RepaintBoundary`-wrapped daily-spend bar strip with peak badge, top 3 category proportional bars with Indian-grouped `₹` amounts, conditional last-month comparison line (omitted when no prior data), 600ms one-time entrance animation (honoring `disableAnimations`), and clean empty state.
 - **Grid Alignment**: Replaced `_buildMonthReviewCard` in `InsightsWebView` (`lib/features/insights/presentation/widgets/insights_web_view.dart`) with `MonthRecapCard` inside the exact existing `flex: 7` Row 2 slot (and compact slot), without moving or resizing any other cards.
 - **Tests**: Added `test/p14_phase3_month_recap_test.dart`.
+
+---
+
+## Prompt 14 — Phase 4: Auth Screen Redesign (`p14-phase4`)
+- **Living Settle-Orbit Hero**: Added `AuthOrbitHero` (`lib/features/auth/presentation/widgets/auth_orbit_hero.dart`) with a `RepaintBoundary`-isolated `CustomPainter` (concentric slow-rotating rings, emerald/coral nodes, periodic settle arc + neutral pulse, subtle cursor parallax on desktop web, one-time staggered `SETTLIV` letter reveal, cycling settled-amount chip, lifecycle pause, and `disableAnimations` static fallback) plus a compact top-band variant for mobile/app.
+- **Refined Auth Form & Background**: Replaced purple-tinted background on `WelcomeAuthScreen` (`lib/features/auth/presentation/auth_screens.dart`) with a restrained Midnight Glass / Pearl Glass radial gradient, unified 52–56px field padding & `theme.accent` focus ring, aligned privacy checkbox + `Text.rich` link, keyboard-safe scrolling at 320px/1.3x, and `AnimatedSize` mode switching.
+- **Tests**: Added `test/p14_phase4_auth_redesign_test.dart` verifying expanded web hero, 320px/1.3x keyboard-open layout, and hero state preservation while typing.

@@ -1,4 +1,4 @@
-import 'dart:math' as math;
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +15,7 @@ import '../../../core/widgets/glass_segmented.dart';
 import '../../../core/widgets/glass_surface.dart';
 import '../../../core/widgets/settliv_wordmark.dart';
 import '../../../supabase_config.dart';
+import 'widgets/auth_orbit_hero.dart';
 
 enum AuthFormMode { signIn, signUp }
 enum _AuthIdentifierTab { username, email }
@@ -360,44 +361,33 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       isAppLayout: effectiveExp == EffectiveExperience.app,
     );
 
+    final bgDecoration = BoxDecoration(
+      color: theme.canvas,
+      gradient: RadialGradient(
+        center: isExpandedWeb ? const Alignment(-0.45, -0.15) : Alignment.topCenter,
+        radius: 1.25,
+        colors: [
+          theme.emerald.withValues(alpha: theme.isDark ? 0.08 : 0.06),
+          theme.canvas,
+        ],
+      ),
+    );
+
     return Scaffold(
-      backgroundColor: theme.transparent,
-      body: AuroraBackground(
+      backgroundColor: theme.canvas,
+      resizeToAvoidBottomInset: true,
+      body: Container(
+        decoration: bgDecoration,
         child: SafeArea(
           child: isExpandedWeb
               ? Row(
                   children: [
-                    Expanded(
+                    const Expanded(
                       flex: 5,
                       child: Center(
                         child: Padding(
-                          padding: const EdgeInsets.all(32),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              RepaintBoundary(
-                                child: SizedBox(
-                                  width: 220,
-                                  height: 220,
-                                  child: CustomPaint(
-                                    painter: _AuthOrbitMotifPainter(
-                                      ringColor: theme.hairline,
-                                      accentColor: theme.accent,
-                                      emeraldColor: theme.emerald,
-                                      coralColor: theme.coral,
-                                    ),
-                                    child: const Center(
-                                      child: SettlivWordmark(
-                                        fontSize: 22,
-                                        trackingFactor: 0.24,
-                                        opticallyCenter: true,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+                          padding: EdgeInsets.all(32),
+                          child: AuthOrbitHero(compact: false),
                         ),
                       ),
                     ),
@@ -411,7 +401,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                             child: GlassSurface(
                               level: GlassLevel.level2,
                               borderRadius: 24,
-                              padding: const EdgeInsets.all(24),
+                              padding: const EdgeInsets.all(28),
                               child: formCard,
                             ),
                           ),
@@ -422,7 +412,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 )
               : Center(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+                    padding: EdgeInsets.fromLTRB(
+                      20,
+                      20,
+                      20,
+                      20 + MediaQuery.viewInsetsOf(context).bottom,
+                    ),
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 440),
                       child: effectiveExp == EffectiveExperience.app
@@ -526,16 +521,52 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     required bool isAppLayout,
   }) {
     final isSignUp = _mode == AuthFormMode.signUp;
+    final disableAnimations =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
 
-    return Column(
+    InputDecoration fieldDecoration({
+      required String label,
+      String? hint,
+      String? errorText,
+      Widget? suffixIcon,
+    }) {
+      return InputDecoration(
+        labelText: label,
+        hintText: hint,
+        errorText: errorText,
+        filled: true,
+        fillColor: theme.raised,
+        suffixIcon: suffixIcon,
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: theme.hairline),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: theme.hairline),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: theme.accent, width: 1.5),
+        ),
+      );
+    }
+
+    return AnimatedSize(
+      duration: disableAnimations
+          ? Duration.zero
+          : const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+      alignment: Alignment.topCenter,
+      child: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (isAppLayout || AdaptiveLayout.of(context) != LayoutClass.expanded) ...[
-          const Center(
-            child: SettlivWordmark(fontSize: 22, trackingFactor: 0.24, opticallyCenter: true),
-          ),
-          const SizedBox(height: 18),
+          const Center(child: AuthOrbitHero(compact: true)),
+          const SizedBox(height: 16),
         ],
         Text(
           isSignUp ? 'Create your account' : 'Sign in to Settliv',
@@ -649,19 +680,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             autofocus: true,
             textInputAction: TextInputAction.next,
             style: AppTypography.body.copyWith(color: theme.ink),
-            decoration: InputDecoration(
-              labelText: 'Full name',
+            decoration: fieldDecoration(
+              label: 'Full name',
               errorText: _nameError,
-              filled: true,
-              fillColor: theme.raised,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: theme.hairline),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: theme.hairline),
-              ),
             ),
           ),
           const SizedBox(height: 12),
@@ -676,22 +697,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
               : TextInputType.text,
           textInputAction: TextInputAction.next,
           style: AppTypography.body.copyWith(color: theme.ink),
-          decoration: InputDecoration(
-            labelText: _tab == _AuthIdentifierTab.username ? 'Username' : 'Email',
-            hintText: _tab == _AuthIdentifierTab.username
+          decoration: fieldDecoration(
+            label: _tab == _AuthIdentifierTab.username ? 'Username' : 'Email',
+            hint: _tab == _AuthIdentifierTab.username
                 ? 'e.g. arjun_99'
                 : 'you@example.com',
             errorText: _identifierError,
-            filled: true,
-            fillColor: theme.raised,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide(color: theme.hairline),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide(color: theme.hairline),
-            ),
           ),
         ),
         const SizedBox(height: 12),
@@ -703,13 +714,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => _submitPrimary(),
           style: AppTypography.body.copyWith(color: theme.ink),
-          decoration: InputDecoration(
-            labelText: 'Password',
+          decoration: fieldDecoration(
+            label: 'Password',
             errorText: _passwordError,
-            filled: true,
-            fillColor: theme.raised,
             suffixIcon: IconButton(
-              onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+              onPressed: () =>
+                  setState(() => _obscurePassword = !_obscurePassword),
               icon: Icon(
                 _obscurePassword
                     ? Icons.visibility_outlined
@@ -717,14 +727,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 color: theme.muted,
               ),
               tooltip: _obscurePassword ? 'Show password' : 'Hide password',
-            ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide(color: theme.hairline),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide(color: theme.hairline),
             ),
           ),
         ),
@@ -760,7 +762,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         ],
 
         if (isSignUp) ...[
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           InkWell(
             borderRadius: BorderRadius.circular(12),
             onTap: () => setState(() => _consentChecked = !_consentChecked),
@@ -770,39 +772,47 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SizedBox(
-                    width: 48,
-                    height: 48,
-                    child: Checkbox(
-                      value: _consentChecked,
-                      onChanged: (v) =>
-                          setState(() => _consentChecked = v ?? false),
+                    width: 36,
+                    height: 28,
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: Checkbox(
+                        value: _consentChecked,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        visualDensity: VisualDensity.compact,
+                        onChanged: (v) =>
+                            setState(() => _consentChecked = v ?? false),
+                      ),
                     ),
                   ),
+                  const SizedBox(width: 6),
                   Expanded(
                     child: Padding(
-                      padding: const EdgeInsets.only(top: 10),
-                      child: Wrap(
-                        children: [
-                          Text(
-                            'I agree to the ',
-                            style: AppTypography.caption.copyWith(color: theme.muted),
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text.rich(
+                        TextSpan(
+                          style: AppTypography.caption.copyWith(
+                            color: theme.muted,
+                            height: 1.4,
                           ),
-                          GestureDetector(
-                            onTap: () => context.push('/privacy'),
-                            child: Text(
-                              'Privacy policy',
+                          children: [
+                            const TextSpan(text: 'I agree to the '),
+                            TextSpan(
+                              text: 'Privacy policy',
                               style: AppTypography.caption.copyWith(
                                 color: theme.accent,
                                 fontWeight: FontWeight.w700,
                                 decoration: TextDecoration.underline,
                               ),
+                              recognizer: TapGestureRecognizer()
+                                ..onTap = () => context.push('/privacy'),
                             ),
-                          ),
-                          Text(
-                            ' and let Settliv store my account and ledger data',
-                            style: AppTypography.caption.copyWith(color: theme.muted),
-                          ),
-                        ],
+                            const TextSpan(
+                              text:
+                                  ' and let Settliv store my account and ledger data',
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -932,6 +942,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           ),
         ),
       ],
+      ),
     );
   }
 }
@@ -982,59 +993,4 @@ class _GoogleGMarkPainter extends CustomPainter {
       red != oldDelegate.red ||
       yellow != oldDelegate.yellow ||
       green != oldDelegate.green;
-}
-
-class _AuthOrbitMotifPainter extends CustomPainter {
-  final Color ringColor;
-  final Color accentColor;
-  final Color emeraldColor;
-  final Color coralColor;
-
-  const _AuthOrbitMotifPainter({
-    required this.ringColor,
-    required this.accentColor,
-    required this.emeraldColor,
-    required this.coralColor,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final r1 = size.width * 0.46;
-    final r2 = size.width * 0.34;
-
-    canvas.drawCircle(
-      center,
-      r1,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2
-        ..color = ringColor,
-    );
-    canvas.drawCircle(
-      center,
-      r2,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2
-        ..color = accentColor.withValues(alpha: 0.28),
-    );
-    canvas.drawCircle(
-      center + Offset(r1 * math.cos(-0.6), r1 * math.sin(-0.6)),
-      5,
-      Paint()..color = emeraldColor,
-    );
-    canvas.drawCircle(
-      center + Offset(r2 * math.cos(2.5), r2 * math.sin(2.5)),
-      5,
-      Paint()..color = coralColor,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _AuthOrbitMotifPainter oldDelegate) =>
-      ringColor != oldDelegate.ringColor ||
-      accentColor != oldDelegate.accentColor ||
-      emeraldColor != oldDelegate.emeraldColor ||
-      coralColor != oldDelegate.coralColor;
 }
