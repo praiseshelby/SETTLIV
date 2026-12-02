@@ -87,6 +87,12 @@ GoRouter createAppRouter({
       if (onboardingPending) {
         return isTourRoute ? null : '/tour';
       }
+      if (loc == '/join' ||
+          loc.startsWith('/join/') ||
+          state.uri.queryParameters.containsKey('joinCode') ||
+          state.uri.queryParameters.containsKey('invite')) {
+        return '/groups?sharingGate=1';
+      }
       if (isAuthRoute || isLoadingRoute || isTourRoute) {
         final from = state.uri.queryParameters['from'];
         if (from != null &&

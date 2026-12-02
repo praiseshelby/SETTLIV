@@ -3,6 +3,7 @@ import '../../../core/profile/experience_mode.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/auth/sharing_needs_account_sheet.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/currency_formatter.dart';
@@ -211,10 +212,18 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> {
                             button: true,
                             label: 'Members and sharing',
                             child: InkWell(
-                              onTap: () => GroupSharingSheet.show(
-                                context: context,
-                                group: group,
-                              ),
+                              onTap: () {
+                                if (!GuestSharingGate.requireAccount(
+                                  context,
+                                  ref,
+                                )) {
+                                  return;
+                                }
+                                GroupSharingSheet.show(
+                                  context: context,
+                                  group: group,
+                                );
+                              },
                               borderRadius: BorderRadius.circular(999),
                               child: GlassSurface(
                                 level: GlassLevel.level1,

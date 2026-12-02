@@ -154,9 +154,22 @@ class ScreenHeader extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              if (actions != null) ...actions!,
+              if (!isCompact && actions != null) ...actions!,
             ],
           ),
+          if (isCompact && actions != null && actions!.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Wrap(
+                spacing: 4,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                alignment: WrapAlignment.end,
+                children: actions!,
+              ),
+            ),
+          ],
           if (subtitle != null) ...[
             const SizedBox(height: 6),
             subtitle!,

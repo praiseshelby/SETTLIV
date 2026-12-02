@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../auth/auth_provider.dart';
 import '../auth/auth_repository.dart';
 import '../auth/display_name_prompt_sheet.dart';
+import '../auth/sharing_needs_account_sheet.dart';
 import '../profile/experience_mode.dart';
 import '../theme/motion_tokens.dart';
 import 'adaptive_web_shell.dart';
@@ -27,6 +28,7 @@ class _ExperienceShellState extends ConsumerState<ExperienceShell>
   late final Animation<double> _fadeAnimation;
   EffectiveExperience? _previousExperience;
   final Set<String> _promptedNameUserIds = {};
+  bool _handledSharingGate = false;
 
   @override
   void initState() {
@@ -40,8 +42,22 @@ class _ExperienceShellState extends ConsumerState<ExperienceShell>
       curve: MotionTokens.curveStandard,
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _maybePromptDisplayName(ref.read(authStateProvider));
+      if (!mounted) return;
+      _maybePromptDisplayName(ref.read(authStateProvider));
+      _maybeShowSharingGate();
     });
+  }
+
+  void _maybeShowSharingGate() {
+    if (!mounted || _handledSharingGate) return;
+    if (ref.read(authStateProvider) is! AuthGuest) return;
+    try {
+      final uri = GoRouterState.of(context).uri;
+      if (uri.queryParameters['sharingGate'] == '1') {
+        _handledSharingGate = true;
+        SharingNeedsAccountSheet.show(context);
+      }
+    } catch (_) {}
   }
 
   void _maybePromptDisplayName(AuthStatus status) {

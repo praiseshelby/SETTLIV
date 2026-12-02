@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/auth/sharing_needs_account_sheet.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/profile/experience_mode.dart';
 import '../../../core/theme/app_theme.dart';
@@ -150,7 +151,10 @@ class _GroupsScreenState extends ConsumerState<GroupsScreen> {
                   ),
                 ),
                 tooltip: 'Group invites',
-                onPressed: () => InvitesInboxSheet.show(context),
+                onPressed: () {
+                  if (!GuestSharingGate.requireAccount(context, ref)) return;
+                  InvitesInboxSheet.show(context);
+                },
               );
             },
           ),
@@ -158,7 +162,10 @@ class _GroupsScreenState extends ConsumerState<GroupsScreen> {
           IconButton(
             icon: Icon(Icons.qr_code_rounded, size: 20, color: theme.ink),
             tooltip: 'Join with code',
-            onPressed: () => JoinGroupSheet.show(context),
+            onPressed: () {
+              if (!GuestSharingGate.requireAccount(context, ref)) return;
+              JoinGroupSheet.show(context);
+            },
           ),
           // Search toggle button
           IconButton(

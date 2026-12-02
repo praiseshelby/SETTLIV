@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/layout/adaptive_layout.dart';
 import '../../../../core/navigation/back_navigation.dart';
+import '../../../../core/auth/sharing_needs_account_sheet.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/category_palette.dart';
@@ -164,13 +165,19 @@ class GroupDetailWebView extends ConsumerWidget {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      InkWell(
-                        onTap: () => GroupSharingSheet.show(
-                          context: context,
-                          group: group,
-                        ),
-                        borderRadius: BorderRadius.circular(12),
-                        child: ClipRRect(
+                      Consumer(
+                        builder: (context, ref, _) => InkWell(
+                          onTap: () {
+                            if (!GuestSharingGate.requireAccount(context, ref)) {
+                              return;
+                            }
+                            GroupSharingSheet.show(
+                              context: context,
+                              group: group,
+                            );
+                          },
+                          borderRadius: BorderRadius.circular(12),
+                          child: ClipRRect(
                           borderRadius: BorderRadius.circular(12),
                           child: BackdropFilter(
                             filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
@@ -200,6 +207,7 @@ class GroupDetailWebView extends ConsumerWidget {
                               ),
                             ),
                           ),
+                        ),
                         ),
                       ),
                       const SizedBox(width: 8),

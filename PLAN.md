@@ -902,3 +902,10 @@ Project root: C:\Users\shelb\Downloads\SETTLIV-X. Never read, write or run anyth
 - **Scored SMS Extractor**: Added `BankSmsParser` (`lib/features/add_expense/logic/bank_sms_parser.dart`) with boilerplate stripping, currency-tagged amount scoring (debit/credit boosts, balance/negative penalties, 10+ digit phone/OTP/plate/mask exclusion), merchant extraction with Title Case & UPI handle cleanup, date+time parsing with today fallback, keyword category inference, and source extraction.
 - **Non-blocking UI Prefill**: Updated `_pasteFromClipboard()` in `lib/features/add_expense/presentation/add_expense_screen.dart` to prefill Manual fields when any field parses (noting low-confidence fallback fields) or show a calm fallback message without blocking when nothing parses.
 - **Tests**: Added 14 unit test fixtures in `test/bank_sms_parser_test.dart`.
+
+---
+
+## Prompt 14 — Phase 2: Groups Header + Guest Gating (`p14-phase2`)
+- **Responsive ScreenHeader**: Updated `ScreenHeader` (`lib/core/widgets/screen_header.dart`) so at compact widths, `title` gets its own full-width row and `actions` wrap cleanly below aligned right—preventing `"Grou..."` truncation on `GroupsScreen` and all other headers at 320px / text scale 1.3.
+- **Guest Sharing Gate**: Added `SharingNeedsAccountSheet` and `GuestSharingGate.requireAccount` (`lib/core/auth/sharing_needs_account_sheet.dart`) with a static settle-orbit linking illustration, wired at action level in `GroupsScreen`, `GroupDetailScreen`, and `GroupDetailWebView`, plus route/deep-link gating in `app_router.dart` (`/join` or `?joinCode=` / `?invite=`) and `ExperienceShell`.
+- **Tests**: Added `test/p14_phase2_groups_header_guest_gate_test.dart` covering 320px/1.3x header layout, guest action gating, guest deep-link redirect, and unaffected signed-in flow.
