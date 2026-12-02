@@ -52,7 +52,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Create account'), findsNWidgets(2));
+    expect(find.text('Create account'), findsNWidgets(4));
     expect(find.text('Explore features'), findsOneWidget);
     expect(find.text('01'), findsNWidgets(2)); // stage badge + rail
     expect(find.text('Groups'), findsOneWidget);
@@ -60,7 +60,7 @@ void main() {
     expect(find.text('UPI settlement'), findsOneWidget);
     expect(find.text('Quick add'), findsOneWidget);
     expect(find.text('Paste bank SMS'), findsOneWidget);
-    expect(find.text('Insights'), findsOneWidget);
+    expect(find.text('Insights'), findsNWidgets(2));
     expect(find.text('Explore all features'), findsOneWidget);
 
     // Everything in the hero fits within 768px viewport height

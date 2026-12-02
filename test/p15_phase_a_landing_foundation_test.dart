@@ -37,11 +37,11 @@ void main() {
     expect(find.byType(LandingHomePage), findsOneWidget);
     expect(find.byType(LandingShell), findsOneWidget);
     expect(find.byType(DockedNavBar), findsNothing);
-    expect(find.text('SETTLIV'), findsOneWidget);
-    expect(find.text('Features'), findsOneWidget);
-    expect(find.text('About'), findsOneWidget);
-    expect(find.text('Sign in'), findsOneWidget);
-    expect(find.text('Create account'), findsNWidgets(2));
+    expect(find.text('SETTLIV'), findsNWidgets(2));
+    expect(find.text('Features'), findsNWidgets(2));
+    expect(find.text('About'), findsNWidgets(2));
+    expect(find.text('Sign in'), findsNWidgets(2));
+    expect(find.text('Create account'), findsNWidgets(4));
     expect(find.text('Shared expenses,'), findsOneWidget);
     expect(find.text('settled cleanly.'), findsOneWidget);
     expect(
@@ -53,7 +53,7 @@ void main() {
     expect(find.text('Explore features'), findsOneWidget);
     expect(find.text('Explore all features'), findsOneWidget);
     expect(find.text('Groups'), findsOneWidget);
-    expect(find.text('Insights'), findsOneWidget);
+    expect(find.text('Insights'), findsNWidgets(2));
   });
 
   testWidgets('android signed-out "/" redirects to existing WelcomeAuthScreen',

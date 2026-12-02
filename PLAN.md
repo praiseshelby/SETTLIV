@@ -945,3 +945,6 @@ Project root: C:\Users\shelb\Downloads\SETTLIV-X. Never read, write or run anyth
 
 ### Phase R2 (`p15r-2`)
 - Implemented the full desktop-web hero in `landing_hero.dart` and `landing_stage_scenes.dart`: cool-white `#F6F9FC` backdrop with radial 64px hairline grid and azure/mint light fields, 5-column copy (`Bricolage 700` H1 with 4px emerald underline drawn once, 20px sub-line, 52px `Create account` + `Explore features` buttons), 7-column vivid azure-to-cyan 560px stage with `Matrix4` perspective browser/phone glass frames, idle float, stage-only hover tilt (disabled in lite/reduced-motion), 6 auto-cycling scenes (`01 Groups`..`06 Insights`), and keyboard-focusable far-right rail (`Explore all features` -> `/features`, horizontal <1100px, stacked <900px).
+
+### Phase R3 (`p15r-3`)
+- Implemented `LandingExploreSection` and `LandingFooter` in `landing_explore_footer.dart`: full-height Explore section with verbatim copy, primary `"Explore without an account"` wired to `authStateProvider.notifier.enterGuestMode()` and `"Create account"` button, scroll-linked 3-pane glass perspective stack over a vivid azure-to-cyan panel (~600px scroll range, no pinning), footer with Product / Account / Legal (`Privacy policy` -> `/privacy`) columns, `"© 2026 Settliv"`, and large clipped/masked `SETTLIV` wordmark.
