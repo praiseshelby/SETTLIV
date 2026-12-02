@@ -909,3 +909,10 @@ Project root: C:\Users\shelb\Downloads\SETTLIV-X. Never read, write or run anyth
 - **Responsive ScreenHeader**: Updated `ScreenHeader` (`lib/core/widgets/screen_header.dart`) so at compact widths, `title` gets its own full-width row and `actions` wrap cleanly below aligned right—preventing `"Grou..."` truncation on `GroupsScreen` and all other headers at 320px / text scale 1.3.
 - **Guest Sharing Gate**: Added `SharingNeedsAccountSheet` and `GuestSharingGate.requireAccount` (`lib/core/auth/sharing_needs_account_sheet.dart`) with a static settle-orbit linking illustration, wired at action level in `GroupsScreen`, `GroupDetailScreen`, and `GroupDetailWebView`, plus route/deep-link gating in `app_router.dart` (`/join` or `?joinCode=` / `?invite=`) and `ExperienceShell`.
 - **Tests**: Added `test/p14_phase2_groups_header_guest_gate_test.dart` covering 320px/1.3x header layout, guest action gating, guest deep-link redirect, and unaffected signed-in flow.
+
+---
+
+## Prompt 14 — Phase 3: Insights "Month in review" (`p14-phase3`)
+- **Narrative Summary Card**: Redesigned `MonthRecapCard` (`lib/features/insights/presentation/widgets/month_recap_card.dart`) with dynamic `"MONTH IN REVIEW · MMM YYYY"` eyebrow, rich headline emphasizing top category and busiest day, `RepaintBoundary`-wrapped daily-spend bar strip with peak badge, top 3 category proportional bars with Indian-grouped `₹` amounts, conditional last-month comparison line (omitted when no prior data), 600ms one-time entrance animation (honoring `disableAnimations`), and clean empty state.
+- **Grid Alignment**: Replaced `_buildMonthReviewCard` in `InsightsWebView` (`lib/features/insights/presentation/widgets/insights_web_view.dart`) with `MonthRecapCard` inside the exact existing `flex: 7` Row 2 slot (and compact slot), without moving or resizing any other cards.
+- **Tests**: Added `test/p14_phase3_month_recap_test.dart`.

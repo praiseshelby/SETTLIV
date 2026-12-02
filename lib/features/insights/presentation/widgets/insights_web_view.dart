@@ -15,6 +15,7 @@ import '../../../../data/models/group.dart';
 import '../../../../data/repositories/in_memory_app_repository.dart';
 import '../../../onboarding/domain/tour_scope.dart';
 import '../insights_screen.dart';
+import 'month_recap_card.dart';
 import 'spending_calendar.dart';
 
 class InsightsWebView extends ConsumerStatefulWidget {
@@ -220,13 +221,12 @@ class _InsightsWebViewState extends ConsumerState<InsightsWebView> {
                 const SizedBox(height: 24),
                 _buildHabitsCard(context, theme, avgPerDay, weekdaySpend),
                 const SizedBox(height: 24),
-                _buildMonthReviewCard(
-                  context,
-                  theme,
-                  topCategory: activeCategories.isNotEmpty
-                      ? activeCategories.first.key
-                      : null,
-                  busiestDay: busiestDay,
+                MonthRecapCard(
+                  expenses: allExpenses,
+                  currentUserId: currentUserId,
+                  now: _period == InsightPeriod.lastMonth
+                      ? DateTime(now.year, now.month - 1, 1)
+                      : now,
                 ),
                 const SizedBox(height: 24),
                 _buildDebtsSettlementsCard(context, theme, settledThisPeriod),
@@ -293,13 +293,12 @@ class _InsightsWebViewState extends ConsumerState<InsightsWebView> {
                     children: [
                       Expanded(
                         flex: 7,
-                        child: _buildMonthReviewCard(
-                          context,
-                          theme,
-                          topCategory: activeCategories.isNotEmpty
-                              ? activeCategories.first.key
-                              : null,
-                          busiestDay: busiestDay,
+                        child: MonthRecapCard(
+                          expenses: allExpenses,
+                          currentUserId: currentUserId,
+                          now: _period == InsightPeriod.lastMonth
+                              ? DateTime(now.year, now.month - 1, 1)
+                              : now,
                         ),
                       ),
                       const SizedBox(width: 24),
@@ -629,62 +628,6 @@ class _InsightsWebViewState extends ConsumerState<InsightsWebView> {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildMonthReviewCard(
-    BuildContext context,
-    SettlivThemeExtension theme, {
-    required ExpenseCategory? topCategory,
-    required DateTime? busiestDay,
-  }) {
-    final String recapText;
-    if (topCategory == null && busiestDay == null) {
-      recapText = 'No personal spending logged in this period yet.';
-    } else {
-      final catName = topCategory?.label ?? 'Other';
-      final dayStr =
-          busiestDay != null ? DateFormat('d MMM').format(busiestDay) : 'today';
-      recapText =
-          '$catName was your largest category, and $dayStr was your busiest day.';
-    }
-
-    return GlassSurface(
-      level: GlassLevel.level2,
-      borderRadius: 24,
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'MONTH IN REVIEW',
-                style: AppTypography.eyebrow.copyWith(color: theme.muted),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                recapText,
-                style: AppTypography.body.copyWith(
-                  color: theme.ink,
-                  fontWeight: FontWeight.w500,
-                  height: 1.5,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Text(
-            "Based on expenses you've logged",
-            style: AppTypography.caption.copyWith(
-              color: theme.muted,
-              fontSize: 11,
-            ),
-          ),
-        ],
-      ),
     );
   }
 
