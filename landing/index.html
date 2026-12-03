@@ -29,20 +29,52 @@
   <header id="site-nav"></header>
 
   <main>
-    <section class="block-azure hero-shell">
+    <section id="hero" class="block-azure hero">
       <div class="container">
-        <p class="eyebrow">India-first expense splitting</p>
-        <h1 class="hero-shell__h1">Who paid for the <span class="accent-serif">biryani</span>?</h1>
-        <p class="hero-shell__sub">Settliv keeps the tab for every trip, flat and dinner, splits it fairly and settles via UPI. Free, in rupees, no ads.</p>
-        <div class="cta-row">
-          <a href="https://settliv.vercel.app?go=signup" class="btn btn-primary">Create free account</a>
-          <a href="https://settliv.vercel.app?go=explore" class="btn btn-secondary-light">Try it without signing up</a>
+        <div class="grid-12 hero__grid">
+          <div class="hero__copy">
+            <p class="eyebrow">India-first expense splitting</p>
+            <h1 class="hero__h1">Who paid for the <span id="hero-roller" class="hero__roller" aria-live="off">biryani</span>?</h1>
+            <p class="hero__sub">Settliv keeps the tab for every trip, flat and dinner, splits it fairly and settles via UPI. Free, in rupees, no ads.</p>
+            <div class="cta-row">
+              <a href="https://settliv.vercel.app?go=signup" class="btn btn-primary">Create free account</a>
+              <a href="https://settliv.vercel.app?go=explore" class="btn btn-secondary-light">Try it without signing up</a>
+            </div>
+            <p class="hero__micro">Free core. No ads.</p>
+          </div>
+
+          <div id="hero-stage" class="hero__stage">
+            <canvas id="hero-canvas" aria-hidden="true"></canvas>
+            <div id="hero-dom-fallback" class="hero-fallback" aria-label="Settliv groups preview">
+              <div class="hero-fallback__phone">
+                <img src="/assets/screens/groups_app.png" alt="Settliv Groups screen on phone" width="585" height="1266" decoding="async">
+              </div>
+              <div class="fb-tile fb-tile--coin" aria-hidden="true">&#8377;</div>
+              <div class="fb-tile fb-tile--receipt" aria-hidden="true">TAB &#8377;2,480</div>
+              <div class="fb-tile fb-tile--bubble" aria-hidden="true">who paid?</div>
+              <div class="fb-tile fb-tile--upi" aria-hidden="true">UPI</div>
+              <div class="fb-tile fb-tile--card" aria-hidden="true">SPLIT 4</div>
+            </div>
+          </div>
         </div>
-        <p class="hero-shell__micro">Free core. No ads.</p>
       </div>
     </section>
   </main>
 
   <footer id="site-footer"></footer>
+
+  <script type="module">
+    import { initRollingHeroWord, initHeroTypography, initHero3D } from '/js/hero3d.js';
+    initRollingHeroWord();
+    if (document.readyState === 'complete') {
+      initHeroTypography();
+      requestAnimationFrame(() => setTimeout(() => initHero3D(), 60));
+    } else {
+      window.addEventListener('load', () => {
+        initHeroTypography();
+        requestAnimationFrame(() => setTimeout(() => initHero3D(), 60));
+      }, { once: true });
+    }
+  </script>
 </body>
 </html>
