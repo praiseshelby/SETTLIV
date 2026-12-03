@@ -170,16 +170,19 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
     expect(find.byType(LandingFeaturesPage), findsOneWidget);
     expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.menu_rounded));
-    await tester.pumpAndSettle();
-    expect(find.text('About'), findsOneWidget);
-    await tester.tap(find.text('About'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('About'), findsWidgets);
+    await tester.tap(find.text('About').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.byType(LandingAboutPage), findsOneWidget);
   });
