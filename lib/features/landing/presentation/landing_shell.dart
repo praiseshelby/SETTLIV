@@ -134,7 +134,8 @@ class _LandingShellState extends State<LandingShell> {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    final isNarrow = width < 900;
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+    final isNarrow = width < 900 || (width <= 1040 && textScale > 1.2);
 
     return Scaffold(
       backgroundColor: LandingPalette.background,

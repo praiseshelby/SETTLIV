@@ -164,7 +164,7 @@ class LandingGlassPane extends StatelessWidget {
             left: 12,
             right: 12,
             height: 1,
-            child: ColoredBox(color: LandingColors.glassTopHighlight),
+            child: const ColoredBox(color: LandingColors.glassTopHighlight),
           ),
         ],
       ),

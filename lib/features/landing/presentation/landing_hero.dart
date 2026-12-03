@@ -112,7 +112,8 @@ class _LandingHeroSectionState extends State<LandingHeroSection>
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
     final size = MediaQuery.sizeOf(context);
     final width = size.width;
-    final isCompactStack = width < 900;
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+    final isCompactStack = width < 900 || (width <= 960 && textScale > 1.2);
     final isHorizontalRail = width < 1100;
 
     return Stack(
@@ -449,9 +450,14 @@ class _LandingHeroSectionState extends State<LandingHeroSection>
                       Positioned(
                         top: 28,
                         right: 28,
-                        child: _StageScenePill(
-                          title: kLandingScenes[_sceneIndex].title,
-                          subtitle: kLandingScenes[_sceneIndex].label,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: math.max(120, constraints.maxWidth - 130),
+                          ),
+                          child: _StageScenePill(
+                            title: kLandingScenes[_sceneIndex].title,
+                            subtitle: kLandingScenes[_sceneIndex].label,
+                          ),
                         ),
                       ),
                       Positioned(
@@ -579,7 +585,7 @@ class _LandingHeroSectionState extends State<LandingHeroSection>
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Flexible(
+            Flexible(
               child: Text(
                 'Explore all features',
                 maxLines: 2,
@@ -919,6 +925,8 @@ class _StageScenePill extends StatelessWidget {
       ),
       child: Text(
         '$title · $subtitle',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: const TextStyle(
           fontFamily: AppTypography.fontBody,
           fontSize: 11.5,

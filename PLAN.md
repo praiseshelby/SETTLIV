@@ -960,3 +960,18 @@ Project root: C:\Users\shelb\Downloads\SETTLIV-X. Never read, write or run anyth
 
 ## Prompt 16 — Phase 3 (`p16-3`): `/about` Page
 - Built `LandingAboutView` (`landing_about_page.dart`) with oversized opening statement + India-first/free-core/no-ads/UPI paragraph, `RepaintBoundary`-isolated `_SettleOrbitPanel` illustration, 3 scroll-linked `"How it works"` step illustrations (`Add`, `Share`, `Settle`), 4 `"Principles"` cards with custom category glyphs, `"Built with Flutter and Supabase."` line, closing CTA band, and shared `LandingFooter`.
+
+## Prompt 16 — Phase 4 (`p16-4`): Truth Audit & Polish
+| Claim (Home / Features / About) | Verified File / Symbol |
+| --- | --- |
+| Multi-user groups, 8-char code, shareable link, accept/decline, stock avatars & photo upload | `lib/features/groups/presentation/groups_screen.dart`, `lib/core/auth/sharing_needs_account_sheet.dart`, `lib/routes/app_router.dart` (`/join`) |
+| Natural-language Quick add & paste bank SMS parser (rule-based, on-device) | `lib/features/add_expense/presentation/add_expense_screen.dart`, `lib/features/add_expense/logic/bank_sms_parser.dart` |
+| Android-only optional opt-in SMS suggestions | `lib/features/add_expense/presentation/add_expense_screen.dart` |
+| Equal, Exact, Percent, and Shares split modes + net balance views | `lib/data/models/expense.dart` (`SplitMode`), `lib/features/balances/presentation/balances_screen.dart` |
+| Optimal settlement (fewest transfers), UPI settlement, nudges | `lib/core/utils/balance_engine.dart`, `lib/features/balances/presentation/widgets/settle_sheet.dart` |
+| Spending insights & Month in review | `lib/features/insights/presentation/insights_screen.dart`, `lib/features/insights/presentation/widgets/month_recap_card.dart` |
+| Exact integer paise & Indian digit grouping | `lib/data/models/expense.dart` (`amountPaise`), `lib/core/utils/inr_formatter.dart` |
+| Row-level security & no ads/upsells | `supabase/` RLS policies, `lib/features/landing/presentation/landing_features_page.dart` |
+| App layout, Web expanded/compact, light/dark, Settings > Experience switch on touch | `lib/core/profile/experience_mode.dart`, `lib/core/widgets/experience_shell.dart`, `lib/features/settings/presentation/widgets/experience_settings_section.dart` |
+| Explore without an account (on-device demo data) | `lib/core/auth/auth_provider.dart` (`enterGuestMode`), `lib/features/landing/presentation/landing_explore_footer.dart` |
+| Built with Flutter and Supabase | `pubspec.yaml` (`supabase_flutter`), `lib/supabase_config.dart` |

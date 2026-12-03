@@ -307,7 +307,7 @@ class _FeatureScenePainter extends CustomPainter {
     }
 
     // Diverging split bar
-    final barY = 76.0;
+    const barY = 76.0;
     final emeraldW = (w * 0.56) * (0.6 + 0.4 * t);
     canvas.drawRRect(
       RRect.fromRectAndRadius(

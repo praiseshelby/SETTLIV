@@ -108,7 +108,7 @@ class _ExploreCopy extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        LandingSectionHeader(
+        const LandingSectionHeader(
           indexNumeral: '02',
           eyebrow: 'Try locally',
           title: 'Explore without an account',
