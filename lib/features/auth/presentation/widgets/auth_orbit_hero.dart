@@ -87,7 +87,7 @@ class _AuthOrbitHeroState extends State<AuthOrbitHero>
   @override
   Widget build(BuildContext context) {
     final isDark = widget.isDark;
-    final panelRadius = widget.compact ? 20.0 : LandingPalette.radiusStage;
+    final panelRadius = widget.compact ? 20.0 : LandingTheme.radiusStage;
     final wordmarkColor = LandingColors.darkInk; // white / near-white on gradient & graphite
 
     final panelDecoration = BoxDecoration(

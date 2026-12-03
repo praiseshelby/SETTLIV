@@ -1005,3 +1005,7 @@ Project root: C:\Users\shelb\Downloads\SETTLIV-X. Never read, write or run anyth
 | Row-level security (Supabase) | `supabase/migrations/` | VERIFIED | Kept |
 | Offline support | `persistent_app_repository.dart` | PARTIAL | Clarified demo/local cache stays on device; sync needs network |
 | Same account across App, Web expanded, Web compact, light/dark | `experience_shell.dart`, `experience_settings_section.dart` | VERIFIED | Kept |
+
+## Prompt 18 — Phase 1 (`p18-1`): Foundation & Real Product Screenshots
+- **LandingTheme & 72px Nav**: Replaced `LandingColors` usage across all landing files with `LandingTheme` (`lib/features/landing/presentation/landing_theme.dart`) derived from `AppColors` + Direction B; upgraded `LandingShell` (`landing_shell.dart`) to a 72px full-width blur bar with 30px Bricolage 800 `SETTLIV` + emerald/coral dots that drift together and merge on hover.
+- **Real Product Screenshots & Components**: Captured 15 real app screenshots into `assets/landing/` (each <= 237 KB, total 1.08 MB), declared in `pubspec.yaml`; built `DeviceFrame`, `Callout`, `KineticHeadline`, `WordScrollHighlight`, `ColourBlockSection`, `LandingMarquee`, and `ScrollProgress` in `landing_components.dart`; deleted old custom illustration painters.

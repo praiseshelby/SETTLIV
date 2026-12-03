@@ -2,7 +2,7 @@ import 'dart:collection';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import '../../../core/theme/app_typography.dart';
-import 'landing_colors.dart';
+import 'landing_theme.dart';
 
 /// Manages scroll state via [ValueNotifier] (zero setState-per-frame) and
 /// monitors rolling 60-frame timings to switch to "lite" mode if average
@@ -82,14 +82,14 @@ class LandingPerfBadge extends StatelessWidget {
             return Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: LandingColors.ink.withOpacity(0.88),
+                color: LandingTheme.inkNavy.withOpacity(0.90),
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: LandingColors.hairline),
+                border: Border.all(color: LandingTheme.hairline),
               ),
               child: Text(
                 '${ms.toStringAsFixed(1)} ms · ${lite ? 'lite' : 'full'}',
                 style: AppTypography.caption.copyWith(
-                  color: LandingColors.surface,
+                  color: LandingTheme.surface,
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
                   fontFeatures: const [FontFeature.tabularFigures()],

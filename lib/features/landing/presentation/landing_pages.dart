@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'landing_about_page.dart';
-import 'landing_colors.dart';
 import 'landing_explore_footer.dart';
 import 'landing_features_page.dart';
 import 'landing_hero.dart';
 import 'landing_shell.dart';
+import 'landing_theme.dart';
 
 class LandingHomePage extends StatelessWidget {
   final bool showPerf;
@@ -24,7 +24,7 @@ class LandingHomePage extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             LandingHeroSection(controller: controller),
-            const Divider(height: 1, color: LandingColors.hairline),
+            const Divider(height: 1, color: LandingTheme.hairline),
             LandingExploreSection(controller: controller),
             const LandingFooter(),
           ],

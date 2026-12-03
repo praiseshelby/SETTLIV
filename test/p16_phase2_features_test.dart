@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:settliv/core/auth/auth_repository.dart';
 import 'package:settliv/core/theme/app_theme.dart';
-import 'package:settliv/features/landing/presentation/landing_feature_illustrations.dart';
+import 'package:settliv/features/landing/presentation/landing_components.dart';
 import 'package:settliv/routes/app_router.dart';
 
 void main() {
@@ -35,7 +35,7 @@ void main() {
     expect(find.text('Groups'), findsOneWidget);
     expect(find.text('Free'), findsOneWidget);
     expect(
-      find.byType(LandingFeatureIllustrationPanel, skipOffstage: false),
+      find.byType(DeviceFrame, skipOffstage: false),
       findsNWidgets(9),
     );
     expect(find.text('© 2026 Settliv', skipOffstage: false), findsOneWidget);

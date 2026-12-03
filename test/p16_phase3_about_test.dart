@@ -31,8 +31,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
 
     expect(find.text('Cleaner expense sharing, built for India.'), findsOneWidget);
-    expect(find.text('Three'), findsOneWidget);
-    expect(find.text('quiet steps'), findsOneWidget);
+    expect(find.text('Three quiet steps'), findsOneWidget);
     expect(find.text('Add'), findsOneWidget);
     expect(find.text('Share'), findsOneWidget);
     expect(find.text('Settle'), findsOneWidget);

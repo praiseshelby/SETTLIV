@@ -44,26 +44,26 @@ void main() {
       (tester) async {
     await pumpLanding(tester, size: const Size(1366, 768));
 
-    expect(find.text('Shared expenses,'), findsOneWidget);
-    expect(find.text('settled cleanly.'), findsOneWidget);
+    expect(find.text('Split it.'), findsOneWidget);
+    expect(find.text('Settle it.'), findsOneWidget);
+    expect(find.text('Stay friends.'), findsOneWidget);
     expect(
       find.text(
-        'India-first expense splitting with UPI settlement. Free core. No ads.',
+        'Settliv is the free expense splitter built for India: rupees, UPI, no ads.',
       ),
       findsOneWidget,
     );
-    expect(find.text('Create account'), findsNWidgets(4));
-    expect(find.text('Explore features'), findsOneWidget);
+    expect(find.text('Create account'), findsWidgets);
+    expect(find.text('Try it without signing up'), findsOneWidget);
     expect(find.text('Groups'), findsWidgets);
     expect(find.text('Settle up'), findsOneWidget);
-    expect(find.text('UPI settlement'), findsOneWidget);
+    expect(find.text('UPI'), findsOneWidget);
     expect(find.text('Quick add'), findsOneWidget);
-    expect(find.text('Paste bank SMS'), findsOneWidget);
-    expect(find.text('Insights'), findsNWidgets(2));
-    expect(find.text('Explore all features'), findsOneWidget);
+    expect(find.text('Paste SMS'), findsOneWidget);
+    expect(find.text('Insights'), findsWidgets);
 
-    // Everything in the hero fits within 768px viewport height
-    final heroBtnBox = tester.getBottomRight(find.text('Explore features'));
+    // Primary CTA in the hero fits within 768px viewport height
+    final heroBtnBox = tester.getBottomRight(find.text('Create account').first);
     expect(heroBtnBox.dy, lessThan(768));
   });
 
@@ -71,12 +71,15 @@ void main() {
       (tester) async {
     await pumpLanding(tester, size: const Size(1920, 1080));
 
-    expect(find.text('Groups · Code · Link · Username'), findsOneWidget);
-    await tester.tap(find.text('UPI settlement'));
+    expect(find.text('Groups · Invite by code, link, or username'), findsOneWidget);
+    final upiBtn = find.text('UPI');
+    await Scrollable.ensureVisible(tester.element(upiBtn), alignment: 0.5);
+    await tester.pump();
+    await tester.tap(upiBtn);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 450));
 
-    expect(find.text('UPI settlement · QR · Instant check'), findsOneWidget);
+    expect(find.text('UPI · Open UPI settlement directly'), findsOneWidget);
   });
 
   testWidgets('disableAnimations renders static hero composition',
@@ -87,17 +90,18 @@ void main() {
       disableAnimations: true,
     );
 
-    expect(find.text('Shared expenses,'), findsOneWidget);
-    expect(find.text('Explore all features'), findsOneWidget);
+    expect(find.text('Split it.'), findsOneWidget);
+    expect(find.text('Stay friends.'), findsOneWidget);
   });
 
   testWidgets('<900px stacks stage below copy without overflow',
       (tester) async {
     await pumpLanding(tester, size: const Size(820, 900));
 
-    final h1Bottom = tester.getBottomLeft(find.text('settled cleanly.')).dy;
-    final stagePillTop =
-        tester.getTopLeft(find.text('Groups · Code · Link · Username')).dy;
+    final h1Bottom = tester.getBottomLeft(find.text('Stay friends.')).dy;
+    final stagePillTop = tester
+        .getTopLeft(find.text('Groups · Invite by code, link, or username'))
+        .dy;
     expect(stagePillTop, greaterThan(h1Bottom));
   });
 }

@@ -44,18 +44,19 @@ void main() {
     expect(find.text('About'), findsNWidgets(2));
     expect(find.text('Sign in'), findsNWidgets(2));
     expect(find.text('Create account'), findsNWidgets(4));
-    expect(find.text('Shared expenses,'), findsOneWidget);
-    expect(find.text('settled cleanly.'), findsOneWidget);
+    expect(find.text('Split it.'), findsOneWidget);
+    expect(find.text('Settle it.'), findsOneWidget);
+    expect(find.text('Stay friends.'), findsOneWidget);
     expect(
       find.text(
-        'India-first expense splitting with UPI settlement. Free core. No ads.',
+        'Settliv is the free expense splitter built for India: rupees, UPI, no ads.',
       ),
       findsOneWidget,
     );
-    expect(find.text('Explore features'), findsOneWidget);
+    expect(find.text('Try it without signing up'), findsOneWidget);
     expect(find.text('Explore all features'), findsOneWidget);
-    expect(find.text('Groups'), findsNWidgets(2));
-    expect(find.text('Insights'), findsNWidgets(2));
+    expect(find.text('Groups'), findsOneWidget);
+    expect(find.text('Insights'), findsOneWidget);
   });
 
   testWidgets('android signed-out "/" redirects to existing WelcomeAuthScreen',

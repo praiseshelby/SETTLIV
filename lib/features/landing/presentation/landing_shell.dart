@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../../core/auth/auth_provider.dart';
 import '../../../core/auth/auth_repository.dart';
 import '../../../core/theme/app_typography.dart';
-import 'landing_colors.dart';
 import 'landing_controller.dart';
 import 'landing_theme.dart';
 
@@ -51,10 +50,10 @@ class _LandingShellState extends ConsumerState<LandingShell> {
     super.dispose();
   }
 
-  void _openMobileMenu(BuildContext context) {
+  void _openMobileMenu(BuildContext context, bool isGuest) {
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: LandingPalette.solidFill,
+      backgroundColor: LandingTheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -71,7 +70,7 @@ class _LandingShellState extends ConsumerState<LandingShell> {
                   isActive: widget.activePath == '/features',
                   onTap: () {
                     Navigator.of(ctx).pop();
-                    context.go('/features');
+                    context.push('/features');
                   },
                 ),
                 _MobileMenuItem(
@@ -79,22 +78,29 @@ class _LandingShellState extends ConsumerState<LandingShell> {
                   isActive: widget.activePath == '/about',
                   onTap: () {
                     Navigator.of(ctx).pop();
-                    context.go('/about');
+                    context.push('/about');
                   },
                 ),
-                const Divider(height: 20, color: LandingPalette.hairline),
+                const Divider(height: 20, color: LandingTheme.hairline),
                 TextButton(
                   onPressed: () {
                     Navigator.of(ctx).pop();
-                    context.go('/signin');
+                    if (isGuest) {
+                      context.go('/app');
+                    } else {
+                      context.push('/signin');
+                    }
                   },
                   style: TextButton.styleFrom(
-                    foregroundColor: LandingPalette.ink,
+                    foregroundColor: LandingTheme.inkNavy,
                     minimumSize: const Size.fromHeight(48),
                   ),
-                  child: const Text(
-                    'Sign in',
-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+                  child: Text(
+                    isGuest ? 'Continue exploring' : 'Sign in',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -103,22 +109,15 @@ class _LandingShellState extends ConsumerState<LandingShell> {
                   child: ElevatedButton(
                     onPressed: () {
                       Navigator.of(ctx).pop();
-                      context.go('/signup');
+                      context.push('/signup');
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: LandingColors.azure,
-                      foregroundColor: LandingColors.surface,
+                      backgroundColor: LandingTheme.inkNavy,
+                      foregroundColor: LandingTheme.surface,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
-                    ).copyWith(
-                      backgroundColor: WidgetStateProperty.resolveWith((states) {
-                        if (states.contains(WidgetState.pressed)) {
-                          return LandingColors.azurePressed;
-                        }
-                        return LandingColors.azure;
-                      }),
                     ),
                     child: const Text(
                       'Create account',
@@ -142,7 +141,7 @@ class _LandingShellState extends ConsumerState<LandingShell> {
     final isGuest = ref.watch(authStateProvider) is AuthGuest;
 
     return Scaffold(
-      backgroundColor: LandingPalette.background,
+      backgroundColor: LandingTheme.coolWhite,
       body: Stack(
         children: [
           Positioned.fill(
@@ -168,7 +167,7 @@ class _LandingShellState extends ConsumerState<LandingShell> {
                       isLite: isLite,
                       isNarrow: isNarrow,
                       isGuest: isGuest,
-                      onMenuTap: () => _openMobileMenu(context),
+                      onMenuTap: () => _openMobileMenu(context, isGuest),
                     );
                   },
                 );
@@ -208,51 +207,45 @@ class _FullBleedNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final bar = AnimatedContainer(
       duration: const Duration(milliseconds: 220),
-      curve: LandingPalette.ease,
-      height: condensed ? 56 : 64,
+      curve: LandingTheme.ease,
+      height: condensed ? LandingTheme.navHeightCondensed : LandingTheme.navHeight,
       width: double.infinity,
       decoration: BoxDecoration(
-        color: isLite ? LandingColors.navSolid : LandingColors.navGlass,
+        color: isLite ? LandingTheme.navSolid : LandingTheme.navGlass,
         border: const Border(
-          bottom: BorderSide(color: LandingColors.hairline, width: 1),
+          bottom: BorderSide(color: LandingTheme.hairline, width: 1),
         ),
       ),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(
-            maxWidth: LandingPalette.maxContentWidth,
+            maxWidth: LandingTheme.maxContentWidth,
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                InkWell(
-                  onTap: () => context.go('/'),
-                  borderRadius: BorderRadius.circular(8),
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 2, vertical: 6),
-                    child: Text(
-                      'SETTLIV',
-                      style: TextStyle(
-                        fontFamily: AppTypography.fontBrand,
-                        fontFamilyFallback: AppTypography.brandFallback,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        color: LandingColors.ink,
-                        letterSpacing: -0.6,
-                      ),
-                    ),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: _NavWordmark(onTap: () => context.go('/')),
                   ),
                 ),
-                const Spacer(),
-                if (isNarrow)
+                const SizedBox(width: 8),
+                if (isNarrow) ...[
+                  const Spacer(),
                   IconButton(
                     onPressed: onMenuTap,
-                    icon: const Icon(Icons.menu_rounded, color: LandingColors.ink),
+                    icon: const Icon(
+                      Icons.menu_rounded,
+                      color: LandingTheme.inkNavy,
+                    ),
                     tooltip: 'Menu',
-                  )
-                else ...[
+                  ),
+                ] else ...[
+                  const Spacer(),
                   _NavLink(
                     label: 'Features',
                     isActive: activePath == '/features',
@@ -269,15 +262,15 @@ class _FullBleedNavBar extends StatelessWidget {
                     onPressed: () =>
                         isGuest ? context.go('/app') : context.push('/signin'),
                     style: TextButton.styleFrom(
-                      foregroundColor: LandingColors.ink,
-                      minimumSize: const Size(0, 40),
+                      foregroundColor: LandingTheme.inkNavy,
+                      minimumSize: const Size(0, 42),
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                     ),
                     child: Text(
                       isGuest ? 'Continue exploring' : 'Sign in',
                       style: const TextStyle(
                         fontWeight: FontWeight.w600,
-                        fontSize: 14,
+                        fontSize: 14.5,
                       ),
                     ),
                   ),
@@ -285,25 +278,18 @@ class _FullBleedNavBar extends StatelessWidget {
                   ElevatedButton(
                     onPressed: () => context.push('/signup'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: LandingColors.azure,
-                      foregroundColor: LandingColors.surface,
+                      backgroundColor: LandingTheme.inkNavy,
+                      foregroundColor: LandingTheme.surface,
                       elevation: 0,
-                      minimumSize: const Size(0, 40),
+                      minimumSize: const Size(0, 42),
                       padding: const EdgeInsets.symmetric(horizontal: 18),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
-                    ).copyWith(
-                      backgroundColor: WidgetStateProperty.resolveWith((states) {
-                        if (states.contains(WidgetState.pressed)) {
-                          return LandingColors.azurePressed;
-                        }
-                        return LandingColors.azure;
-                      }),
                     ),
                     child: const Text(
                       'Create account',
-                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5),
                     ),
                   ),
                 ],
@@ -327,6 +313,88 @@ class _FullBleedNavBar extends StatelessWidget {
   }
 }
 
+class _NavWordmark extends StatefulWidget {
+  final VoidCallback onTap;
+
+  const _NavWordmark({required this.onTap});
+
+  @override
+  State<_NavWordmark> createState() => _NavWordmarkState();
+}
+
+class _NavWordmarkState extends State<_NavWordmark> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: InkWell(
+        onTap: widget.onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              const Text(
+                'SETTLIV',
+                style: TextStyle(
+                  fontFamily: AppTypography.fontBrand,
+                  fontFamilyFallback: AppTypography.brandFallback,
+                  fontSize: 30,
+                  fontWeight: FontWeight.w800,
+                  color: LandingTheme.inkNavy,
+                  letterSpacing: -1.0,
+                  height: 1.0,
+                ),
+              ),
+              const SizedBox(width: 8),
+              SizedBox(
+                width: 22,
+                height: 12,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    AnimatedPositioned(
+                      duration: const Duration(milliseconds: 260),
+                      curve: LandingTheme.ease,
+                      left: _hovered ? 7 : 0,
+                      child: Container(
+                        width: 7,
+                        height: 7,
+                        decoration: const BoxDecoration(
+                          color: LandingTheme.emerald,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                    AnimatedPositioned(
+                      duration: const Duration(milliseconds: 260),
+                      curve: LandingTheme.ease,
+                      right: _hovered ? 7 : 0,
+                      child: Container(
+                        width: 7,
+                        height: 7,
+                        decoration: const BoxDecoration(
+                          color: LandingTheme.coral,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _NavLink extends StatelessWidget {
   final String label;
   final bool isActive;
@@ -344,7 +412,7 @@ class _NavLink extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(10),
       child: SizedBox(
-        height: 40,
+        height: 42,
         child: Stack(
           alignment: Alignment.center,
           children: [
@@ -354,9 +422,9 @@ class _NavLink extends StatelessWidget {
                 label,
                 style: TextStyle(
                   fontFamily: AppTypography.fontBody,
-                  fontSize: 14,
+                  fontSize: 14.5,
                   fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
-                  color: isActive ? LandingColors.ink : LandingColors.ink2,
+                  color: isActive ? LandingTheme.inkNavy : LandingTheme.ink2,
                 ),
               ),
             ),
@@ -367,7 +435,7 @@ class _NavLink extends StatelessWidget {
                   height: 2,
                   width: 18,
                   decoration: BoxDecoration(
-                    color: LandingColors.azure,
+                    color: LandingTheme.azure,
                     borderRadius: BorderRadius.circular(1),
                   ),
                 ),
@@ -400,11 +468,11 @@ class _MobileMenuItem extends StatelessWidget {
         style: TextStyle(
           fontFamily: AppTypography.fontBody,
           fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
-          color: LandingPalette.ink,
+          color: LandingTheme.inkNavy,
         ),
       ),
       trailing: isActive
-          ? const Icon(Icons.check_rounded, size: 18, color: LandingPalette.ink)
+          ? const Icon(Icons.check_rounded, size: 18, color: LandingTheme.inkNavy)
           : null,
     );
   }

@@ -625,7 +625,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       duration: disableAnimations
           ? Duration.zero
           : const Duration(milliseconds: 220),
-      curve: LandingPalette.ease,
+      curve: LandingTheme.ease,
       alignment: Alignment.topCenter,
       child: Column(
       mainAxisSize: MainAxisSize.min,

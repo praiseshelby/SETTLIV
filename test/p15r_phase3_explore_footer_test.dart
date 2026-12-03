@@ -42,10 +42,14 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 800));
 
+    expect(find.text('Poke around first. No account needed.'), findsOneWidget);
+    expect(
+      find.text(
+        'Open Settliv with sample data that stays on your device. Groups and invites need an account.',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Explore without an account'), findsNWidgets(2));
-    expect(find.text('without an account'), findsOneWidget);
-    expect(find.text('Demo data stays on this device.'), findsOneWidget);
-    expect(find.text('Groups and invites need an account.'), findsOneWidget);
     expect(find.text('Product'), findsOneWidget);
     expect(find.text('Account'), findsOneWidget);
     expect(find.text('Legal'), findsOneWidget);
@@ -56,7 +60,10 @@ void main() {
       ElevatedButton,
       'Explore without an account',
     );
-    await tester.ensureVisible(exploreBtn);
+    await Scrollable.ensureVisible(
+      tester.element(exploreBtn),
+      alignment: 0.5,
+    );
     await tester.pump();
     await tester.tap(exploreBtn);
     await tester.pump();
