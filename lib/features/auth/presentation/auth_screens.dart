@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -10,11 +11,12 @@ import '../../../core/profile/experience_mode.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/adaptive_presenter.dart';
-import '../../../core/widgets/aurora_background.dart';
 import '../../../core/widgets/glass_segmented.dart';
-import '../../../core/widgets/glass_surface.dart';
 import '../../../core/widgets/settliv_wordmark.dart';
+import '../../../data/repositories/in_memory_app_repository.dart';
 import '../../../supabase_config.dart';
+import '../../landing/presentation/landing_colors.dart';
+import '../../landing/presentation/landing_theme.dart';
 import 'widgets/auth_orbit_hero.dart';
 
 enum AuthFormMode { signIn, signUp }
@@ -350,31 +352,71 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     final showUnconfiguredNote =
         !SupabaseConfig.isSupabaseConfigured && authRepo == null;
 
+    final prefs = ref.watch(sharedPreferencesProvider);
+    final hasSavedTheme = prefs?.getString('settliv_theme_mode') != null;
+    final isDesktopWeb = kIsWeb &&
+        defaultTargetPlatform != TargetPlatform.android &&
+        defaultTargetPlatform != TargetPlatform.iOS;
+    final isDark = (isDesktopWeb && !hasSavedTheme)
+        ? false
+        : theme.isDark;
+
     if (authStatus is AuthConfirmationPending) {
-      return _buildConfirmationPendingScaffold(context, theme, authStatus);
+      return _buildConfirmationPendingScaffold(context, theme, authStatus, isDark: isDark);
     }
 
     final formCard = _buildFormBody(
       context: context,
       theme: theme,
+      isDark: isDark,
       showUnconfiguredNote: showUnconfiguredNote,
       isAppLayout: effectiveExp == EffectiveExperience.app,
     );
 
+    final bgColor = isDark ? LandingColors.darkBackground : LandingColors.background;
+    final cardSurface = isDark ? LandingColors.darkSurface : LandingColors.surface;
+    final cardBorder = isDark ? LandingColors.darkHairline : LandingColors.hairline;
+
     final bgDecoration = BoxDecoration(
-      color: theme.canvas,
-      gradient: RadialGradient(
-        center: isExpandedWeb ? const Alignment(-0.45, -0.15) : Alignment.topCenter,
-        radius: 1.25,
-        colors: [
-          theme.emerald.withValues(alpha: theme.isDark ? 0.08 : 0.06),
-          theme.canvas,
-        ],
+      color: bgColor,
+      gradient: isDark
+          ? const RadialGradient(
+              center: Alignment(-0.8, -0.8),
+              radius: 1.1,
+              colors: [
+                LandingColors.darkRadialGlow,
+                LandingColors.darkBackground,
+              ],
+            )
+          : null,
+    );
+
+    final cardContainer = Container(
+      decoration: BoxDecoration(
+        color: cardSurface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: cardBorder, width: 1),
+        boxShadow: isDark
+            ? null
+            : const [
+                BoxShadow(
+                  color: LandingColors.shadowTight,
+                  blurRadius: 4,
+                  offset: Offset(0, 2),
+                ),
+                BoxShadow(
+                  color: LandingColors.shadowWide,
+                  blurRadius: 40,
+                  offset: Offset(0, 16),
+                ),
+              ],
       ),
+      padding: EdgeInsets.all(isExpandedWeb ? 32 : 24),
+      child: formCard,
     );
 
     return Scaffold(
-      backgroundColor: theme.canvas,
+      backgroundColor: bgColor,
       resizeToAvoidBottomInset: true,
       body: Container(
         decoration: bgDecoration,
@@ -382,12 +424,13 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           child: isExpandedWeb
               ? Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       flex: 5,
-                      child: Center(
-                        child: Padding(
-                          padding: EdgeInsets.all(32),
-                          child: AuthOrbitHero(compact: false),
+                      child: Padding(
+                        padding: const EdgeInsets.all(28),
+                        child: AuthOrbitHero(
+                          compact: false,
+                          isDark: isDark,
                         ),
                       ),
                     ),
@@ -398,12 +441,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           padding: const EdgeInsets.all(32),
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 440),
-                            child: GlassSurface(
-                              level: GlassLevel.level2,
-                              borderRadius: 24,
-                              padding: const EdgeInsets.all(28),
-                              child: formCard,
-                            ),
+                            child: cardContainer,
                           ),
                         ),
                       ),
@@ -422,12 +460,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       constraints: const BoxConstraints(maxWidth: 440),
                       child: effectiveExp == EffectiveExperience.app
                           ? formCard
-                          : GlassSurface(
-                              level: GlassLevel.level2,
-                              borderRadius: 24,
-                              padding: const EdgeInsets.all(24),
-                              child: formCard,
-                            ),
+                          : cardContainer,
                     ),
                   ),
                 ),
@@ -439,72 +472,85 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   Widget _buildConfirmationPendingScaffold(
     BuildContext context,
     SettlivThemeExtension theme,
-    AuthConfirmationPending pending,
-  ) {
+    AuthConfirmationPending pending, {
+    required bool isDark,
+  }) {
+    final bgColor = isDark ? LandingColors.darkBackground : LandingColors.background;
+    final cardSurface = isDark ? LandingColors.darkSurface : LandingColors.surface;
+    final cardBorder = isDark ? LandingColors.darkHairline : LandingColors.hairline;
+    final inkColor = isDark ? LandingColors.darkInk : LandingColors.ink;
+    final ink2Color = isDark ? LandingColors.darkInk2 : LandingColors.ink2;
+
     return Scaffold(
-      backgroundColor: theme.transparent,
-      body: AuroraBackground(
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 440),
-                child: GlassSurface(
-                  level: GlassLevel.level2,
-                  borderRadius: 24,
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const Center(child: SettlivWordmark(fontSize: 22)),
-                      const SizedBox(height: 20),
-                      Icon(
-                        Icons.mark_email_read_outlined,
-                        size: 40,
-                        color: theme.textEmerald,
+      backgroundColor: bgColor,
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: cardSurface,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: cardBorder, width: 1),
+                ),
+                padding: const EdgeInsets.all(28),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Center(child: SettlivWordmark(fontSize: 22)),
+                    const SizedBox(height: 20),
+                    const Icon(
+                      Icons.mark_email_read_outlined,
+                      size: 40,
+                      color: LandingColors.emerald,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Confirm your email',
+                      textAlign: TextAlign.center,
+                      style: AppTypography.titleLarge.copyWith(
+                        color: inkColor,
+                        fontSize: 22,
                       ),
-                      const SizedBox(height: 12),
-                      Text(
-                        'Confirm your email',
-                        textAlign: TextAlign.center,
-                        style: AppTypography.titleLarge.copyWith(
-                          color: theme.ink,
-                          fontSize: 22,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      pending.message,
+                      textAlign: TextAlign.center,
+                      style: AppTypography.body.copyWith(color: ink2Color),
+                    ),
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      height: 52,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: isDark
+                              ? LandingColors.darkInk
+                              : LandingColors.azure,
+                          foregroundColor: isDark
+                              ? LandingColors.darkBackground
+                              : LandingColors.surface,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          elevation: 0,
+                        ),
+                        onPressed: () {
+                          ref
+                              .read(authStateProvider.notifier)
+                              .clearConfirmationPending();
+                          setState(() => _mode = AuthFormMode.signIn);
+                        },
+                        child: const Text(
+                          'Back to sign in',
+                          style: TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      Text(
-                        pending.message,
-                        textAlign: TextAlign.center,
-                        style: AppTypography.body.copyWith(color: theme.muted),
-                      ),
-                      const SizedBox(height: 20),
-                      SizedBox(
-                        height: 48,
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: theme.primaryButtonBg,
-                            foregroundColor: theme.primaryButtonText,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                          onPressed: () {
-                            ref
-                                .read(authStateProvider.notifier)
-                                .clearConfirmationPending();
-                            setState(() => _mode = AuthFormMode.signIn);
-                          },
-                          child: const Text(
-                            'Back to sign in',
-                            style: TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -517,12 +563,22 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   Widget _buildFormBody({
     required BuildContext context,
     required SettlivThemeExtension theme,
+    required bool isDark,
     required bool showUnconfiguredNote,
     required bool isAppLayout,
   }) {
     final isSignUp = _mode == AuthFormMode.signUp;
     final disableAnimations =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final inkColor = isDark ? LandingColors.darkInk : LandingColors.ink;
+    final ink2Color = isDark ? LandingColors.darkInk2 : LandingColors.ink2;
+    final hairlineColor =
+        isDark ? LandingColors.darkHairline : LandingColors.hairline;
+    final fieldFill =
+        isDark ? LandingColors.darkBackground : LandingColors.background;
+    final primaryBg = isDark ? LandingColors.darkInk : LandingColors.azure;
+    final primaryFg =
+        isDark ? LandingColors.darkBackground : LandingColors.surface;
 
     InputDecoration fieldDecoration({
       required String label,
@@ -534,22 +590,33 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         labelText: label,
         hintText: hint,
         errorText: errorText,
+        labelStyle: TextStyle(color: ink2Color),
+        hintStyle: TextStyle(color: ink2Color.withOpacity(0.65)),
         filled: true,
-        fillColor: theme.raised,
+        fillColor: fieldFill,
         suffixIcon: suffixIcon,
+        constraints: const BoxConstraints(minHeight: 52),
         contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: theme.hairline),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: hairlineColor),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: theme.hairline),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: hairlineColor),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: theme.accent, width: 1.5),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: LandingColors.azure, width: 1.5),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: LandingColors.coral, width: 1.2),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: LandingColors.coral, width: 1.5),
         ),
       );
     }
@@ -558,22 +625,27 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       duration: disableAnimations
           ? Duration.zero
           : const Duration(milliseconds: 220),
-      curve: Curves.easeOutCubic,
+      curve: LandingPalette.ease,
       alignment: Alignment.topCenter,
       child: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (isAppLayout || AdaptiveLayout.of(context) != LayoutClass.expanded) ...[
-          const Center(child: AuthOrbitHero(compact: true)),
+          AuthOrbitHero(compact: true, isDark: isDark),
           const SizedBox(height: 16),
         ],
         Text(
           isSignUp ? 'Create your account' : 'Sign in to Settliv',
           textAlign: TextAlign.center,
-          style: AppTypography.titleLarge.copyWith(
-            color: theme.ink,
-            fontSize: 22,
+          style: TextStyle(
+            fontFamily: AppTypography.fontBrand,
+            fontFamilyFallback: AppTypography.brandFallback,
+            color: inkColor,
+            fontSize: 28,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.8,
+            height: 1.15,
           ),
         ),
         const SizedBox(height: 16),
@@ -600,14 +672,16 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
         // Continue with Google
         SizedBox(
-          height: 48,
+          height: 52,
           child: OutlinedButton(
             style: OutlinedButton.styleFrom(
-              backgroundColor: theme.surface,
-              foregroundColor: theme.ink,
-              side: BorderSide(color: theme.hairline),
+              backgroundColor: isDark
+                  ? LandingColors.darkBackground
+                  : LandingColors.surface,
+              foregroundColor: inkColor,
+              side: BorderSide(color: hairlineColor),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(12),
               ),
             ),
             onPressed: _isSubmitting ? null : _submitGoogle,
@@ -771,13 +845,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(
-                    width: 36,
-                    height: 28,
-                    child: Align(
-                      alignment: Alignment.topCenter,
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: SizedBox(
+                      width: 22,
+                      height: 22,
                       child: Checkbox(
                         value: _consentChecked,
+                        activeColor: LandingColors.azure,
                         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         visualDensity: VisualDensity.compact,
                         onChanged: (v) =>
@@ -785,34 +860,32 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 10),
                   Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text.rich(
-                        TextSpan(
-                          style: AppTypography.caption.copyWith(
-                            color: theme.muted,
-                            height: 1.4,
-                          ),
-                          children: [
-                            const TextSpan(text: 'I agree to the '),
-                            TextSpan(
-                              text: 'Privacy policy',
-                              style: AppTypography.caption.copyWith(
-                                color: theme.accent,
-                                fontWeight: FontWeight.w700,
-                                decoration: TextDecoration.underline,
-                              ),
-                              recognizer: TapGestureRecognizer()
-                                ..onTap = () => context.push('/privacy'),
-                            ),
-                            const TextSpan(
-                              text:
-                                  ' and let Settliv store my account and ledger data',
-                            ),
-                          ],
+                    child: Text.rich(
+                      TextSpan(
+                        style: AppTypography.caption.copyWith(
+                          color: ink2Color,
+                          height: 1.4,
                         ),
+                        children: [
+                          const TextSpan(text: 'I agree to the '),
+                          TextSpan(
+                            text: 'Privacy policy',
+                            style: AppTypography.caption.copyWith(
+                              color: ink2Color,
+                              fontWeight: FontWeight.w700,
+                              decoration: TextDecoration.underline,
+                              decorationColor: ink2Color,
+                            ),
+                            recognizer: TapGestureRecognizer()
+                              ..onTap = () => context.push('/privacy'),
+                          ),
+                          const TextSpan(
+                            text:
+                                ' and let Settliv store my account and ledger data',
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -856,13 +929,13 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
         // Primary Submit Button
         SizedBox(
-          height: 48,
+          height: 52,
           child: ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: theme.primaryButtonBg,
-              foregroundColor: theme.primaryButtonText,
+              backgroundColor: primaryBg,
+              foregroundColor: primaryFg,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(12),
               ),
               elevation: 0,
             ),
@@ -873,7 +946,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     height: 20,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: theme.primaryButtonText,
+                      color: primaryFg,
                     ),
                   )
                 : FittedBox(
@@ -911,8 +984,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   ? 'Already have an account? Sign in'
                   : 'New to Settliv? Create account',
               style: AppTypography.caption.copyWith(
-                color: theme.accent,
+                color: ink2Color,
                 fontWeight: FontWeight.w600,
+                decoration: TextDecoration.underline,
+                decorationColor: ink2Color,
               ),
             ),
           ),
@@ -928,7 +1003,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
               fit: BoxFit.scaleDown,
               child: Text(
                 'Explore without an account',
-                style: AppTypography.bodySemiBold.copyWith(color: theme.ink),
+                style: AppTypography.bodySemiBold.copyWith(color: inkColor),
               ),
             ),
           ),
@@ -937,7 +1012,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           'Demo data stays on this device.',
           textAlign: TextAlign.center,
           style: AppTypography.caption.copyWith(
-            color: theme.muted,
+            color: ink2Color,
             fontSize: 12,
           ),
         ),

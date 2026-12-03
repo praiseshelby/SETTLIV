@@ -41,7 +41,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(AuthOrbitHero), findsOneWidget);
-      expect(find.textContaining('settled'), findsOneWidget);
+      expect(find.text('SETTLIV'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

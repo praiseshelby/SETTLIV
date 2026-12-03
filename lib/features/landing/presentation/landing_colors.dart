@@ -55,4 +55,16 @@ class LandingColors {
     end: Alignment.bottomRight,
     colors: [azure, cyan],
   );
+
+  // Neutral graphite dark theme tokens for Auth screen dark mode
+  static const Color darkBackground = Color(0xFF0B0D11);
+  static const Color darkSurface = Color(0xFF101319);
+  static const Color darkHairline = Color(0x12FFFFFF); // white at 7%
+  static const Color darkInk = Color(0xFFF3F6FA);
+  static const Color darkInk2 = Color(0xFFA0AEC0);
+  static const Color darkInk3 = Color(0xFF6E7C91);
+  static const Color darkRadialGlow = Color(0x0AFFFFFF); // white at <=4%
+  static const Color darkAzureField = Color(0x0F1F6FEB); // azure at <=6%
+  static const Color darkRingHairline = Color(0x2EFFFFFF); // white 18%
+  static const Color lightRingHairline = Color(0x59FFFFFF); // white 35%
 }

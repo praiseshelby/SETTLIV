@@ -24,7 +24,7 @@ import 'intro_handshake_stub.dart'
 import 'routes/app_router.dart';
 import 'supabase_config.dart';
 
-const String kBuildMarker = 'p16-4';
+const String kBuildMarker = 'p17-G';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();

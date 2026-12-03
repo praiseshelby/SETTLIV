@@ -975,3 +975,7 @@ Project root: C:\Users\shelb\Downloads\SETTLIV-X. Never read, write or run anyth
 | App layout, Web expanded/compact, light/dark, Settings > Experience switch on touch | `lib/core/profile/experience_mode.dart`, `lib/core/widgets/experience_shell.dart`, `lib/features/settings/presentation/widgets/experience_settings_section.dart` |
 | Explore without an account (on-device demo data) | `lib/core/auth/auth_provider.dart` (`enterGuestMode`), `lib/features/landing/presentation/landing_explore_footer.dart` |
 | Built with Flutter and Supabase | `pubspec.yaml` (`supabase_flutter`), `lib/supabase_config.dart` |
+
+## Prompt 17 — Phase G (`p17-G`): Auth Screen Rebuild
+- Rebuilt `AuthOrbitHero` (`lib/features/auth/presentation/widgets/auth_orbit_hero.dart`) to the LandingColors / Craft Bar: removed all `MouseRegion`/`Listener`/parallax, sample chips (`Meera`/`Kabir`), and wide-spaced wordmark; added perspective tilted hairline rings, 48s slow emerald/coral orbit nodes with ~9s settle pulse, cached 3% grain, Bricolage 800 tight-tracked `SETTLIV` wordmark, and `120px` compact top band.
+- Rebuilt `AuthScreen` visual shell (`lib/features/auth/presentation/auth_screens.dart`) using `LandingColors` light + neutral graphite dark (`#0B0D11`–`#101319`), desktop-web light-default when no theme preference is saved, `52px` `radius 12` fields with azure focus border, top-aligned privacy consent row, and `AnimatedSize` mode switching while keeping all auth logic untouched.
