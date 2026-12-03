@@ -957,3 +957,6 @@ Project root: C:\Users\shelb\Downloads\SETTLIV-X. Never read, write or run anyth
 
 ## Prompt 16 — Phase 2 (`p16-2`): `/features` Page
 - Built `LandingFeaturesView` (`landing_features_page.dart`) and `LandingFeatureIllustrationPanel` (`landing_feature_illustrations.dart`) with `"Everything Settliv does"` header, sticky scroll-spy in-page index (`01 Groups`..`09 Free`), 9 alternating craft-illustrated sections verified against the codebase (`Groups`, `Adding expenses`, `Splits & balances`, `Settling up`, `Insights & Month in review`, `Built for India`, `Private by design`, `One app, every screen` with 3 morphing device frames, and `Free`), closing CTA band, and shared `LandingFooter`.
+
+## Prompt 16 — Phase 3 (`p16-3`): `/about` Page
+- Built `LandingAboutView` (`landing_about_page.dart`) with oversized opening statement + India-first/free-core/no-ads/UPI paragraph, `RepaintBoundary`-isolated `_SettleOrbitPanel` illustration, 3 scroll-linked `"How it works"` step illustrations (`Add`, `Share`, `Settle`), 4 `"Principles"` cards with custom category glyphs, `"Built with Flutter and Supabase."` line, closing CTA band, and shared `LandingFooter`.

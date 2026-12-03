@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_typography.dart';
+import 'landing_about_page.dart';
 import 'landing_colors.dart';
 import 'landing_explore_footer.dart';
 import 'landing_features_page.dart';
 import 'landing_hero.dart';
 import 'landing_shell.dart';
-import 'landing_theme.dart';
 
 class LandingHomePage extends StatelessWidget {
   final bool showPerf;
@@ -59,45 +58,6 @@ class LandingAboutPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LandingShell(
-      activePath: '/about',
-      showPerf: showPerf,
-      builder: (context, controller) {
-        return Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: LandingPalette.maxContentWidth,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 132, 24, 120),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'About Settliv',
-                    style: TextStyle(
-                      fontFamily: AppTypography.fontBrand,
-                      fontFamilyFallback: AppTypography.brandFallback,
-                      fontSize: 40,
-                      fontWeight: FontWeight.w700,
-                      color: LandingColors.ink,
-                      letterSpacing: -1.0,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'India-first expense splitting with exact paise math and on-device intelligence.',
-                    style: AppTypography.body.copyWith(
-                      color: LandingColors.ink2,
-                      fontSize: 16,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
+    return LandingAboutView(showPerf: showPerf);
   }
 }
