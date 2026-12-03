@@ -28,7 +28,24 @@ import '../data/models/expense.dart';
 
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 
+/// Master toggle for the in-app Flutter landing pages.
+/// Disabled in Prompt 19 in favor of the static landing site in `landing/`.
+const bool kFlutterLandingEnabled = false;
+
+/// Resolves the initial router path from the web `?go=` query parameter.
+String resolveInitialRouteForGo(String? go) {
+  switch (go) {
+    case 'signin':
+      return '/signin';
+    case 'signup':
+      return '/signup';
+    default:
+      return '/';
+  }
+}
+
 bool _defaultLandingEligible() =>
+    kFlutterLandingEnabled &&
     kIsWeb &&
     defaultTargetPlatform != TargetPlatform.android &&
     defaultTargetPlatform != TargetPlatform.iOS;

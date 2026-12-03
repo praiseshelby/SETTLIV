@@ -1,0 +1,37 @@
+/* Settliv Static Landing — Design Tokens (Single Source of Truth) */
+:root {
+  /* Palette */
+  --ink: #0A1033;
+  --ink-2: #3A4369;
+  --ink-3: #646E94;
+  --azure: #1F5BFF;
+  --deep-azure: #1237C9;
+  --cyan: #12D6F5;
+  --lime: #D4FF3A;
+  --mint: #19D3A2;
+  --coral: #FF5C47;
+  --cloud: #F2F6FF;
+  --white: #FFFFFF;
+
+  --hairline-dark: rgba(10, 16, 51, 0.12);
+  --hairline-light: rgba(255, 255, 255, 0.22);
+
+  /* Typography */
+  --font-display: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-accent: 'Instrument Serif', Georgia, serif;
+
+  /* Grid & Layout */
+  --container-max: 1240px;
+  --gutter: 24px;
+  --section-pad: 120px;
+  --section-pad-compact: 80px;
+  --nav-h: 72px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@view-transition {
+  navigation: auto;
+}

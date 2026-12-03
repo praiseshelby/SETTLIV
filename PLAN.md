@@ -1009,3 +1009,18 @@ Project root: C:\Users\shelb\Downloads\SETTLIV-X. Never read, write or run anyth
 ## Prompt 18 — Phase 1 (`p18-1`): Foundation & Real Product Screenshots
 - **LandingTheme & 72px Nav**: Replaced `LandingColors` usage across all landing files with `LandingTheme` (`lib/features/landing/presentation/landing_theme.dart`) derived from `AppColors` + Direction B; upgraded `LandingShell` (`landing_shell.dart`) to a 72px full-width blur bar with 30px Bricolage 800 `SETTLIV` + emerald/coral dots that drift together and merge on hover.
 - **Real Product Screenshots & Components**: Captured 15 real app screenshots into `assets/landing/` (each <= 237 KB, total 1.08 MB), declared in `pubspec.yaml`; built `DeviceFrame`, `Callout`, `KineticHeadline`, `WordScrollHighlight`, `ColourBlockSection`, `LandingMarquee`, and `ScrollProgress` in `landing_components.dart`; deleted old custom illustration painters.
+
+
+---
+
+## Prompt 19 — Phase 0 (`p19-0`): Static Landing Setup & Flutter Hooks
+- **Static Site (`landing/`)**: Created `landing/` (`index.html`, `features.html`, `about.html`, `css/tokens.css`, `css/main.css`, `js/site-config.js`, `js/nav.js`, `js/footer.js`, `js/governor.js`, `js/hero3d.js`, `js/story.js`, `js/bento.js`, `js/sim.js`, `vercel.json`, `sitemap.xml`, `robots.txt`, `README.md`).
+- **Pinned CDN Versions**: GSAP `3.15.1` (`gsap.min.js`, `ScrollTrigger.min.js`, `SplitText.min.js`) and Three.js `0.187.0` (`three.module.min.js` via importmap, lazy-loaded in Phase 1).
+- **Flutter Hook 1 (`?go=`)**: `resolveInitialRouteForGo` in `lib/routes/app_router.dart` + `SettlivApp(initialGoParam)` in `lib/main.dart` handle `signin`, `signup`, `explore`, and ignore unknown values. `kFlutterLandingEnabled = false` disables the in-app Flutter landing.
+- **Flutter Hook 2 (`web/index.html`)**: Desktop-only pre-boot redirect to `LANDING_URL` when `pathname` is `/` or `/index.html`, hash is `""` or `"#/"`, no `go`/`noland`/`code` query params, `localStorage['flutter.settliv_guest_mode'] !== 'true'`, and no non-empty `/^sb-.*-auth-token$/` key in `localStorage`.
+- **Redirect Loop Proof**:
+  1. Desktop, signed-out, no guest flag, `/` -> `web/index.html` redirects to `LANDING_URL`; `landing/` never auto-redirects desktop to `APP_URL` -> stops on `landing/`.
+  2. Desktop clicks `Sign in` / `Create account` / `Explore` -> `APP_URL?go=...` -> `q.has('go')` is true -> no redirect back to `LANDING_URL` -> opens auth or guest flow.
+  3. Desktop reloads after signing in or starting guest -> `sb-*-auth-token` or `flutter.settliv_guest_mode === 'true'` present -> no redirect back to `LANDING_URL`.
+  4. Desktop visits `/?noland=1` or deep link `/groups` -> `q.has('noland')` or `p !== '/'` -> no redirect back to `LANDING_URL`.
+  5. Mobile/tablet visits `APP_URL` -> `isMobile || hasTouch` -> stays on app. Mobile visits `LANDING_URL` -> `nav.js` redirects to `APP_URL` -> stays on app.

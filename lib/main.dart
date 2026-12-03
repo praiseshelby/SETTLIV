@@ -24,7 +24,7 @@ import 'intro_handshake_stub.dart'
 import 'routes/app_router.dart';
 import 'supabase_config.dart';
 
-const String kBuildMarker = 'p18-1';
+const String kBuildMarker = 'p19-0';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -100,7 +100,8 @@ class SettlivScrollBehavior extends MaterialScrollBehavior {
 
 class SettlivApp extends ConsumerStatefulWidget {
   final GoRouter? router;
-  const SettlivApp({super.key, this.router});
+  final String? initialGoParam;
+  const SettlivApp({super.key, this.router, this.initialGoParam});
 
   @override
   ConsumerState<SettlivApp> createState() => _SettlivAppState();
@@ -113,11 +114,24 @@ class _SettlivAppState extends ConsumerState<SettlivApp>
   Timer? _liteTimer;
   final ChangeNotifier _authRefresh = ChangeNotifier();
   GoRouter? _managedRouter;
+  bool _exploreHandled = false;
+
+  String? get _effectiveGo =>
+      widget.initialGoParam ?? (kIsWeb ? Uri.base.queryParameters['go'] : null);
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (_effectiveGo == 'explore') {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _exploreHandled) return;
+        if (ref.read(authStateProvider) is AuthSignedOut) {
+          _exploreHandled = true;
+          unawaited(ref.read(authStateProvider.notifier).enterGuestMode());
+        }
+      });
+    }
     _revealReady = !isIntroRevealSupported;
     if (!_revealReady) {
       listenForIntroReveal(() {
@@ -161,7 +175,13 @@ class _SettlivAppState extends ConsumerState<SettlivApp>
   Widget build(BuildContext context) {
     final themeMode = ref.watch(themeModeProvider);
     final effectiveExperience = ref.watch(effectiveExperienceProvider);
-    ref.listen<AuthStatus>(authStateProvider, (_, __) {
+    ref.listen<AuthStatus>(authStateProvider, (_, next) {
+      if (_effectiveGo == 'explore' &&
+          !_exploreHandled &&
+          next is AuthSignedOut) {
+        _exploreHandled = true;
+        unawaited(ref.read(authStateProvider.notifier).enterGuestMode());
+      }
       // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
       _authRefresh.notifyListeners();
     });
@@ -171,6 +191,7 @@ class _SettlivAppState extends ConsumerState<SettlivApp>
     });
     final router = widget.router ??
         (_managedRouter ??= createAppRouter(
+          initialLocation: resolveInitialRouteForGo(_effectiveGo),
           readAuthStatus: () => ref.read(authStateProvider),
           refreshListenable: _authRefresh,
           isOnboardingPending: () => ref.read(onboardingPendingProvider),
