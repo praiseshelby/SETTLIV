@@ -51,6 +51,7 @@ export const COPY = {
       'did anyone pay the hotel?',
       'ok so everyone owes everyone',
     ],
+    categories: ['Food', 'Rent', 'Travel', 'Stay', 'Groceries', 'Bills', 'Fun', 'Other'],
   },
   bento: {
     quickAdd: 'Type it like you\u2019d say it.',

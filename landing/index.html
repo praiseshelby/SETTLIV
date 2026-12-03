@@ -59,20 +59,27 @@
         </div>
       </div>
     </section>
+
+    <section id="story" class="story-section" aria-label="How Settliv settles expenses"></section>
+    <section id="marquee" class="marquee" aria-label="Expense categories"></section>
   </main>
 
   <footer id="site-footer"></footer>
 
   <script type="module">
     import { initRollingHeroWord, initHeroTypography, initHero3D } from '/js/hero3d.js';
+    import { initStory } from '/js/story.js';
     initRollingHeroWord();
-    if (document.readyState === 'complete') {
+    const startExperience = async () => {
       initHeroTypography();
-      requestAnimationFrame(() => setTimeout(() => initHero3D(), 60));
+      const heroApi = await initHero3D();
+      initStory({ heroApi });
+    };
+    if (document.readyState === 'complete') {
+      requestAnimationFrame(() => setTimeout(startExperience, 60));
     } else {
       window.addEventListener('load', () => {
-        initHeroTypography();
-        requestAnimationFrame(() => setTimeout(() => initHero3D(), 60));
+        requestAnimationFrame(() => setTimeout(startExperience, 60));
       }, { once: true });
     }
   </script>
