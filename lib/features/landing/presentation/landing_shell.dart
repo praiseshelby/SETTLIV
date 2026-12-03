@@ -229,10 +229,10 @@ class _FullBleedNavBar extends StatelessWidget {
                       style: TextStyle(
                         fontFamily: AppTypography.fontBrand,
                         fontFamilyFallback: AppTypography.brandFallback,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
                         color: LandingColors.ink,
-                        letterSpacing: 1.2,
+                        letterSpacing: -0.6,
                       ),
                     ),
                   ),

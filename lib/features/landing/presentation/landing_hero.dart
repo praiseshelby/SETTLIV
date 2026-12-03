@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_typography.dart';
 import 'landing_colors.dart';
 import 'landing_controller.dart';
+import 'landing_craft_primitives.dart';
 import 'landing_stage_scenes.dart';
 import 'landing_theme.dart';
 
@@ -24,6 +25,7 @@ class _LandingHeroSectionState extends State<LandingHeroSection>
     with TickerProviderStateMixin {
   late final AnimationController _entranceCtrl;
   late final AnimationController _floatCtrl;
+  late final AnimationController _ambientCtrl;
   late final AnimationController _sceneProgressCtrl;
 
   int _sceneIndex = 0;
@@ -36,12 +38,17 @@ class _LandingHeroSectionState extends State<LandingHeroSection>
     super.initState();
     _entranceCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 680),
+      duration: const Duration(milliseconds: 640),
     )..forward();
 
     _floatCtrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 5200),
+    )..repeat();
+
+    _ambientCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 14000),
     )..repeat();
 
     _sceneProgressCtrl = AnimationController(
@@ -95,6 +102,7 @@ class _LandingHeroSectionState extends State<LandingHeroSection>
     _sceneTimer?.cancel();
     _entranceCtrl.dispose();
     _floatCtrl.dispose();
+    _ambientCtrl.dispose();
     _sceneProgressCtrl.dispose();
     super.dispose();
   }
@@ -196,12 +204,14 @@ class _LandingHeroSectionState extends State<LandingHeroSection>
   }
 
   Widget _buildCopyColumn(double viewportWidth, bool disableAnimations) {
-    final h1Size = (viewportWidth * 0.048).clamp(64.0, 96.0);
+    final h1Size = viewportWidth <= 1440
+        ? (viewportWidth * 0.048).clamp(64.0, 96.0)
+        : (viewportWidth * 0.056).clamp(96.0, 112.0);
     final h1Style = TextStyle(
       fontFamily: AppTypography.fontBrand,
       fontFamilyFallback: AppTypography.brandFallback,
       fontSize: h1Size,
-      fontWeight: FontWeight.w700,
+      fontWeight: FontWeight.w800,
       color: LandingColors.ink,
       letterSpacing: h1Size * -0.03,
       height: 1.02,
@@ -217,19 +227,17 @@ class _LandingHeroSectionState extends State<LandingHeroSection>
         parent: _entranceCtrl,
         curve: Interval(start, end, curve: LandingPalette.ease),
       );
-      return AnimatedBuilder(
-        animation: anim,
-        builder: (context, c) {
-          final v = anim.value;
-          return Opacity(
-            opacity: v,
-            child: Transform.translate(
-              offset: Offset(0, 14 * (1 - v)),
-              child: c,
-            ),
-          );
-        },
-        child: child,
+      return ClipRect(
+        child: AnimatedBuilder(
+          animation: anim,
+          builder: (context, c) {
+            return FractionalTranslation(
+              translation: Offset(0, (1 - anim.value) * 0.45),
+              child: Opacity(opacity: anim.value, child: c),
+            );
+          },
+          child: child,
+        ),
       );
     }
 
@@ -237,32 +245,29 @@ class _LandingHeroSectionState extends State<LandingHeroSection>
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        wrapReveal(
-          start: 0.0,
-          end: 0.65,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Shared expenses,', style: h1Style),
-              _EmeraldUnderlinedPhrase(
-                text: 'settled cleanly.',
-                style: h1Style,
-                progress: disableAnimations ? null : _entranceCtrl,
-              ),
-            ],
-          ),
+        LandingMaskedLines(
+          progress: disableAnimations ? null : _entranceCtrl,
+          disableAnimations: disableAnimations,
+          lines: [
+            Text('Shared expenses,', style: h1Style),
+            _EmeraldUnderlinedPhrase(
+              text: 'settled cleanly.',
+              style: h1Style,
+              progress: disableAnimations ? null : _entranceCtrl,
+            ),
+          ],
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: 16),
         wrapReveal(
-          start: 0.18,
-          end: 0.82,
+          start: 0.20,
+          end: 0.85,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 460),
             child: const Text(
               'India-first expense splitting with UPI settlement. Free core. No ads.',
               style: TextStyle(
                 fontFamily: AppTypography.fontBody,
-                fontSize: 20,
+                fontSize: 22,
                 fontWeight: FontWeight.w400,
                 color: LandingColors.ink2,
                 height: 1.45,
@@ -270,7 +275,7 @@ class _LandingHeroSectionState extends State<LandingHeroSection>
             ),
           ),
         ),
-        const SizedBox(height: 30),
+        const SizedBox(height: 24),
         wrapReveal(
           start: 0.34,
           end: 1.0,
@@ -375,8 +380,13 @@ class _LandingHeroSectionState extends State<LandingHeroSection>
                     ),
                     boxShadow: const [
                       BoxShadow(
-                        color: LandingColors.stageShadow,
-                        blurRadius: 48,
+                        color: LandingColors.shadowTight,
+                        blurRadius: 4,
+                        offset: Offset(0, 2),
+                      ),
+                      BoxShadow(
+                        color: LandingColors.shadowWide,
+                        blurRadius: 44,
                         offset: Offset(0, 20),
                       ),
                     ],
@@ -384,6 +394,49 @@ class _LandingHeroSectionState extends State<LandingHeroSection>
                   clipBehavior: Clip.antiAlias,
                   child: Stack(
                     children: [
+                      // Two subtle light fields on stage (top-left light source)
+                      Positioned(
+                        top: -80,
+                        left: -80,
+                        child: IgnorePointer(
+                          child: Container(
+                            width: 320,
+                            height: 320,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: RadialGradient(
+                                colors: [
+                                  LandingColors.surface.withOpacity(0.24),
+                                  LandingColors.surface.withOpacity(0.0),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        bottom: -100,
+                        right: -60,
+                        child: IgnorePointer(
+                          child: Container(
+                            width: 340,
+                            height: 340,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: RadialGradient(
+                                colors: [
+                                  LandingColors.cyan.withOpacity(0.32),
+                                  LandingColors.cyan.withOpacity(0.0),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      // Static procedural grain overlay (3% opacity, cached once)
+                      const Positioned.fill(
+                        child: LandingStageGrainOverlay(),
+                      ),
                       // Subtle emerald & coral nodes on stage
                       Positioned(
                         top: 28,
@@ -418,6 +471,7 @@ class _LandingHeroSectionState extends State<LandingHeroSection>
                         child: AnimatedBuilder(
                           animation: Listenable.merge([
                             _floatCtrl,
+                            _ambientCtrl,
                             _sceneProgressCtrl,
                           ]),
                           builder: (context, _) {
@@ -427,6 +481,8 @@ class _LandingHeroSectionState extends State<LandingHeroSection>
                             final sceneProgress = disableAnimations
                                 ? 1.0
                                 : (_sceneProgressCtrl.value * 3.2).clamp(0.0, 1.0);
+                            final ambient =
+                                disableAnimations ? 0.0 : _ambientCtrl.value;
 
                             final matrix = Matrix4.identity()
                               ..setEntry(3, 2, 0.0012)
@@ -461,6 +517,7 @@ class _LandingHeroSectionState extends State<LandingHeroSection>
                                           isPhone: false,
                                           sceneIndex: _sceneIndex,
                                           progress: sceneProgress,
+                                          ambient: ambient,
                                         ),
                                       ),
                                       // Phone frame (front depth)
@@ -474,6 +531,7 @@ class _LandingHeroSectionState extends State<LandingHeroSection>
                                             isPhone: true,
                                             sceneIndex: _sceneIndex,
                                             progress: sceneProgress,
+                                            ambient: ambient,
                                           ),
                                         ),
                                       ),
@@ -703,6 +761,7 @@ class _GlassDeviceFrame extends StatelessWidget {
   final bool isPhone;
   final int sceneIndex;
   final double progress;
+  final double ambient;
 
   const _GlassDeviceFrame({
     required this.width,
@@ -710,28 +769,15 @@ class _GlassDeviceFrame extends StatelessWidget {
     required this.isPhone,
     required this.sceneIndex,
     required this.progress,
+    required this.ambient,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return LandingGlassPane(
       width: width,
       height: height,
-      decoration: BoxDecoration(
-        color: LandingColors.surface.withOpacity(0.92),
-        borderRadius: BorderRadius.circular(isPhone ? 24 : 18),
-        border: Border.all(
-          color: LandingColors.surface,
-          width: 1.5,
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: LandingColors.stageShadow,
-            blurRadius: 42,
-            offset: Offset(0, 18),
-          ),
-        ],
-      ),
+      radius: isPhone ? 24 : 18,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -787,6 +833,7 @@ class _GlassDeviceFrame extends StatelessWidget {
                   painter: LandingScenePainter(
                     sceneIndex: sceneIndex,
                     progress: progress,
+                    ambient: ambient,
                     isPhone: isPhone,
                   ),
                 ),

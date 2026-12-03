@@ -948,3 +948,9 @@ Project root: C:\Users\shelb\Downloads\SETTLIV-X. Never read, write or run anyth
 
 ### Phase R3 (`p15r-3`)
 - Implemented `LandingExploreSection` and `LandingFooter` in `landing_explore_footer.dart`: full-height Explore section with verbatim copy, primary `"Explore without an account"` wired to `authStateProvider.notifier.enterGuestMode()` and `"Create account"` button, scroll-linked 3-pane glass perspective stack over a vivid azure-to-cyan panel (~600px scroll range, no pinning), footer with Product / Account / Legal (`Privacy policy` -> `/privacy`) columns, `"© 2026 Settliv"`, and large clipped/masked `SETTLIV` wordmark.
+
+---
+
+## Prompt 16 — Phase 1 (`p16-1`): Home Craft Bar Upgrade
+- **Craft Primitives & Glyphs**: Added 12 custom grid-snapped category glyphs (`landing_category_glyphs.dart`) and shared craft primitives (`landing_craft_primitives.dart`: cached 64x64 procedural 3% grain overlay, `LandingGlassPane` with top-left 1px white 60% highlight + two-layer azure-tinted shadow, `LandingMaskedLines` 40ms staggered clip-slide reveal, and `LandingSectionHeader` with oversized Sora index numerals).
+- **Home Upgrade**: Upgraded all 6 hero scenes (`landing_stage_scenes.dart`), both perspective frames + stage grain/light fields (`landing_hero.dart`), Explore 3-pane UI replicas (`landing_explore_footer.dart`), and tight-tracked Bricolage 800 nav/footer wordmarks (`landing_shell.dart`, `landing_explore_footer.dart`).

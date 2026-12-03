@@ -42,7 +42,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 800));
 
-    expect(find.text('Explore without an account'), findsNWidgets(3));
+    expect(find.text('Explore without an account'), findsNWidgets(2));
+    expect(find.text('without an account'), findsOneWidget);
     expect(find.text('Demo data stays on this device.'), findsOneWidget);
     expect(find.text('Groups and invites need an account.'), findsOneWidget);
     expect(find.text('Product'), findsOneWidget);

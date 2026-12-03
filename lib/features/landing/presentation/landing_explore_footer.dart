@@ -4,8 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/auth/auth_provider.dart';
 import '../../../core/theme/app_typography.dart';
+import 'landing_category_glyphs.dart';
 import 'landing_colors.dart';
 import 'landing_controller.dart';
+import 'landing_craft_primitives.dart';
 import 'landing_theme.dart';
 
 class LandingExploreSection extends ConsumerWidget {
@@ -41,16 +43,18 @@ class LandingExploreSection extends ConsumerWidget {
           child: Padding(
             padding: EdgeInsets.symmetric(
               horizontal: 24,
-              vertical: isNarrow ? 72 : 112,
+              vertical: isNarrow ? 72 : 120,
             ),
             child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: isNarrow ? 0 : minHeight * 0.78),
+              constraints:
+                  BoxConstraints(minHeight: isNarrow ? 0 : minHeight * 0.78),
               child: isNarrow
                   ? Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         _ExploreCopy(
                           onExplore: () => _startGuest(context, ref),
+                          disableAnimations: disableAnimations,
                         ),
                         const SizedBox(height: 40),
                         _ExplorePerspectiveStage(
@@ -68,6 +72,7 @@ class LandingExploreSection extends ConsumerWidget {
                             padding: const EdgeInsets.only(right: 40),
                             child: _ExploreCopy(
                               onExplore: () => _startGuest(context, ref),
+                              disableAnimations: disableAnimations,
                             ),
                           ),
                         ),
@@ -90,8 +95,12 @@ class LandingExploreSection extends ConsumerWidget {
 
 class _ExploreCopy extends StatelessWidget {
   final VoidCallback onExplore;
+  final bool disableAnimations;
 
-  const _ExploreCopy({required this.onExplore});
+  const _ExploreCopy({
+    required this.onExplore,
+    required this.disableAnimations,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -99,38 +108,26 @@ class _ExploreCopy extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Text(
-          'Explore without an account',
-          style: TextStyle(
-            fontFamily: AppTypography.fontBrand,
-            fontFamilyFallback: AppTypography.brandFallback,
-            fontSize: 44,
-            fontWeight: FontWeight.w700,
-            color: LandingColors.ink,
-            letterSpacing: -1.1,
-            height: 1.08,
-          ),
+        LandingSectionHeader(
+          indexNumeral: '02',
+          eyebrow: 'Try locally',
+          title: 'Explore without an account',
+          accentPhrase: 'without an account',
+          subtitle: 'Demo data stays on this device.',
+          disableAnimations: true,
         ),
-        const SizedBox(height: 18),
-        const Text(
-          'Demo data stays on this device.',
-          style: TextStyle(
-            fontFamily: AppTypography.fontBody,
-            fontSize: 20,
-            fontWeight: FontWeight.w500,
-            color: LandingColors.ink2,
-            height: 1.4,
-          ),
-        ),
-        const SizedBox(height: 8),
-        const Text(
-          'Groups and invites need an account.',
-          style: TextStyle(
-            fontFamily: AppTypography.fontBody,
-            fontSize: 15,
-            fontWeight: FontWeight.w400,
-            color: LandingColors.ink3,
-            height: 1.45,
+        const SizedBox(height: 10),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: const Text(
+            'Groups and invites need an account.',
+            style: TextStyle(
+              fontFamily: AppTypography.fontBody,
+              fontSize: 17,
+              fontWeight: FontWeight.w400,
+              color: LandingColors.ink3,
+              height: 1.6,
+            ),
           ),
         ),
         const SizedBox(height: 30),
@@ -210,7 +207,7 @@ class _ExplorePerspectiveStage extends StatelessWidget {
   Widget build(BuildContext context) {
     return RepaintBoundary(
       child: Container(
-        height: 460,
+        height: 480,
         decoration: BoxDecoration(
           gradient: LandingColors.heroGradient,
           borderRadius: BorderRadius.circular(LandingPalette.radiusStage),
@@ -220,51 +217,78 @@ class _ExplorePerspectiveStage extends StatelessWidget {
           ),
           boxShadow: const [
             BoxShadow(
-              color: LandingColors.stageShadow,
-              blurRadius: 48,
+              color: LandingColors.shadowTight,
+              blurRadius: 4,
+              offset: Offset(0, 2),
+            ),
+            BoxShadow(
+              color: LandingColors.shadowWide,
+              blurRadius: 44,
               offset: Offset(0, 20),
             ),
           ],
         ),
         clipBehavior: Clip.antiAlias,
-        child: ValueListenableBuilder<double>(
-          valueListenable: controller.scrollOffset,
-          builder: (context, offset, _) {
-            // Scroll-linked over ~600px scroll range, no pinning.
-            final rawProgress =
-                disableAnimations ? 0.85 : ((offset - 180) / 600).clamp(0.0, 1.0);
-            final t = Curves.easeOutCubic.transform(rawProgress);
+        child: Stack(
+          children: [
+            Positioned(
+              top: -70,
+              left: -70,
+              child: IgnorePointer(
+                child: Container(
+                  width: 280,
+                  height: 280,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        LandingColors.surface.withOpacity(0.24),
+                        LandingColors.surface.withOpacity(0.0),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const Positioned.fill(
+              child: LandingStageGrainOverlay(),
+            ),
+            Positioned.fill(
+              child: ValueListenableBuilder<double>(
+                valueListenable: controller.scrollOffset,
+                builder: (context, offset, _) {
+                  final rawProgress = disableAnimations
+                      ? 0.85
+                      : ((offset - 180) / 600).clamp(0.0, 1.0);
+                  final t = LandingPalette.ease.transform(rawProgress);
 
-            return Stack(
-              alignment: Alignment.center,
-              children: [
-                _buildPane(
-                  depthIndex: 0,
-                  t: t,
-                  width: 320,
-                  height: 210,
-                  accent: LandingColors.coral,
-                  label: 'Expenses',
-                ),
-                _buildPane(
-                  depthIndex: 1,
-                  t: t,
-                  width: 320,
-                  height: 210,
-                  accent: LandingColors.azure,
-                  label: 'Balances',
-                ),
-                _buildPane(
-                  depthIndex: 2,
-                  t: t,
-                  width: 320,
-                  height: 210,
-                  accent: LandingColors.emerald,
-                  label: 'Insights',
-                ),
-              ],
-            );
-          },
+                  return Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      _buildPane(
+                        depthIndex: 0,
+                        t: t,
+                        accent: LandingColors.coral,
+                        label: 'Expenses',
+                      ),
+                      _buildPane(
+                        depthIndex: 1,
+                        t: t,
+                        accent: LandingColors.azure,
+                        label: 'Balances',
+                      ),
+                      _buildPane(
+                        depthIndex: 2,
+                        t: t,
+                        accent: LandingColors.emerald,
+                        label: 'Insights',
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -273,12 +297,10 @@ class _ExplorePerspectiveStage extends StatelessWidget {
   Widget _buildPane({
     required int depthIndex,
     required double t,
-    required double width,
-    required double height,
     required Color accent,
     required String label,
   }) {
-    final shift = (depthIndex - 1) * (24.0 + 42.0 * t);
+    final shift = (depthIndex - 1) * (24.0 + 46.0 * t);
     final rotY = (-0.18 + 0.10 * t) * (1 - depthIndex * 0.12);
     final rotX = 0.08 * (1 - 0.5 * t);
 
@@ -291,25 +313,10 @@ class _ExplorePerspectiveStage extends StatelessWidget {
     return Transform(
       alignment: Alignment.center,
       transform: matrix,
-      child: Container(
-        width: math.min(width, 320),
-        height: height,
+      child: LandingGlassPane(
+        width: 330,
+        height: 224,
         padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: LandingColors.surface.withOpacity(0.90),
-          borderRadius: BorderRadius.circular(LandingPalette.radiusCard),
-          border: Border.all(
-            color: LandingColors.surface,
-            width: 1.5,
-          ),
-          boxShadow: const [
-            BoxShadow(
-              color: LandingColors.stageShadow,
-              blurRadius: 42,
-              offset: Offset(0, 14),
-            ),
-          ],
-        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -328,40 +335,182 @@ class _ExplorePerspectiveStage extends StatelessWidget {
                   label,
                   style: const TextStyle(
                     fontFamily: AppTypography.fontBody,
-                    fontSize: 12,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.w700,
                     color: LandingColors.ink,
                   ),
                 ),
+                const Spacer(),
+                Container(
+                  width: 32,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: accent.withOpacity(0.22),
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
               ],
             ),
-            const SizedBox(height: 16),
-            for (var i = 0; i < 3; i++) ...[
-              Container(
-                height: 12,
-                width: i == 0 ? 190 : (i == 1 ? 140 : 165),
-                decoration: BoxDecoration(
-                  color: i == 0
-                      ? accent.withOpacity(0.24)
-                      : LandingColors.azureTint.withOpacity(0.75),
-                  borderRadius: BorderRadius.circular(6),
+            const SizedBox(height: 12),
+            Expanded(
+              child: CustomPaint(
+                size: Size.infinite,
+                painter: _ExplorePanePainter(
+                  paneIndex: depthIndex,
+                  accent: accent,
                 ),
-              ),
-              if (i < 2) const SizedBox(height: 12),
-            ],
-            const Spacer(),
-            Container(
-              height: 36,
-              decoration: BoxDecoration(
-                color: LandingColors.background,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: LandingColors.hairline),
               ),
             ),
           ],
         ),
       ),
     );
+  }
+}
+
+class _ExplorePanePainter extends CustomPainter {
+  final int paneIndex;
+  final Color accent;
+
+  const _ExplorePanePainter({
+    required this.paneIndex,
+    required this.accent,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (paneIndex == 0) {
+      // Expenses pane: 3 category rows with custom glyphs & skeleton bars
+      const cats = [
+        LandingCategory.food,
+        LandingCategory.groceries,
+        LandingCategory.travel,
+      ];
+      final rowH = (size.height - 16) / 3;
+      for (var i = 0; i < 3; i++) {
+        final y = i * (rowH + 8);
+        final rect = RRect.fromRectAndRadius(
+          Rect.fromLTWH(0, y, size.width, rowH),
+          const Radius.circular(9),
+        );
+        canvas.drawRRect(rect, Paint()..color = LandingColors.background);
+        canvas.drawRRect(
+          rect,
+          Paint()
+            ..color = LandingColors.hairline
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.0,
+        );
+        drawLandingCategoryGlyph(
+          canvas,
+          Rect.fromLTWH(10, y + (rowH - 14) / 2, 14, 14),
+          cats[i],
+          i == 0 ? accent : LandingColors.ink2,
+          strokeWidth: 1.5,
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(34, y + rowH * 0.36, size.width * (0.44 - i * 0.06), 6),
+            const Radius.circular(3),
+          ),
+          Paint()..color = LandingColors.ink3.withOpacity(0.32),
+        );
+        canvas.drawCircle(
+          Offset(size.width - 14, y + rowH / 2),
+          4,
+          Paint()..color = i == 0 ? LandingColors.coral : LandingColors.emerald,
+        );
+      }
+      return;
+    }
+
+    if (paneIndex == 1) {
+      // Balances pane: diverging split bar + 2 avatar rings + toggle pill
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(0, 8, size.width * 0.62, 10),
+          const Radius.circular(5),
+        ),
+        Paint()..color = LandingColors.emerald,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(size.width * 0.65, 8, size.width * 0.35, 10),
+          const Radius.circular(5),
+        ),
+        Paint()..color = LandingColors.coral,
+      );
+      for (var i = 0; i < 2; i++) {
+        final y = 38.0 + i * 44.0;
+        canvas.drawCircle(
+          Offset(14, y + 14),
+          11,
+          Paint()
+            ..color = i == 0 ? LandingColors.emerald : LandingColors.azure
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.5,
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(34, y + 10, size.width * 0.42, 6),
+            const Radius.circular(3),
+          ),
+          Paint()..color = LandingColors.ink3.withOpacity(0.32),
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(size.width - 48, y + 5, 48, 18),
+            const Radius.circular(9),
+          ),
+          Paint()..color = LandingColors.azureTint,
+        );
+      }
+      return;
+    }
+
+    // Insights pane: 5 bars + emerald trend line + arc
+    const bars = [0.42, 0.70, 0.54, 0.92, 0.66];
+    final chartW = size.width * 0.66;
+    final step = chartW / bars.length;
+    final barW = step * 0.56;
+    final baseY = size.height - 8;
+    final maxH = size.height - 24;
+    for (var i = 0; i < bars.length; i++) {
+      final h = maxH * bars[i];
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(i * step, baseY - h, barW, h),
+          const Radius.circular(4),
+        ),
+        Paint()
+          ..color = i == 3 ? LandingColors.emerald : LandingColors.azureTint,
+      );
+    }
+    final arcCenter = Offset(size.width * 0.84, size.height * 0.52);
+    canvas.drawCircle(
+      arcCenter,
+      20,
+      Paint()
+        ..color = LandingColors.hairline
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3,
+    );
+    canvas.drawArc(
+      Rect.fromCircle(center: arcCenter, radius: 20),
+      -math.pi / 2,
+      math.pi * 1.4,
+      false,
+      Paint()
+        ..color = LandingColors.emerald
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _ExplorePanePainter oldDelegate) {
+    return oldDelegate.paneIndex != paneIndex || oldDelegate.accent != accent;
   }
 }
 
@@ -372,6 +521,7 @@ class LandingFooter extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final width = MediaQuery.sizeOf(context).width;
     final isNarrow = width < 760;
+    final wordmarkSize = (width * 0.22).clamp(96.0, 260.0);
 
     return Container(
       color: LandingColors.background,
@@ -511,7 +661,7 @@ class LandingFooter extends ConsumerWidget {
               ),
             ),
           ),
-          // Large SETTLIV wordmark, bottom half clipped by page edge with soft fade
+          // Large SETTLIV wordmark, Bricolage 800, tight tracking, bottom half clipped with soft fade
           ClipRect(
             child: Align(
               alignment: Alignment.topCenter,
@@ -533,10 +683,10 @@ class LandingFooter extends ConsumerWidget {
                     style: TextStyle(
                       fontFamily: AppTypography.fontBrand,
                       fontFamilyFallback: AppTypography.brandFallback,
-                      fontSize: (width * 0.22).clamp(96.0, 260.0),
+                      fontSize: wordmarkSize,
                       fontWeight: FontWeight.w800,
                       color: LandingColors.ink,
-                      letterSpacing: -6.0,
+                      letterSpacing: wordmarkSize * -0.04,
                       height: 0.9,
                     ),
                   ),
