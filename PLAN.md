@@ -982,3 +982,26 @@ Project root: C:\Users\shelb\Downloads\SETTLIV-X. Never read, write or run anyth
 
 ## Prompt 17 — Phase H (`p17-H`): Final Regression
 - Verified zero hits for `D:\`, `Meera`, `Kabir`, `\bAI\b`, warm/beige hexes, and auth parallax/mouse-follow code; verified `BalanceEngine` and Supabase flows untouched since `pre-landing`; added `test/p17_phase_h_regression_test.dart` covering landing->auth mode routing and `320/900/1280/1920` light/dark `textScale 1.3` zero-overflow matrix; confirmed `vercel.json` has no SPA rewrite for path-based `GoRouter` URLs.
+
+---
+
+## Prompt 18 — Phase 0 (`p18-0`): Hard Fixes & Claim Audit
+- **Root cause of `/` opening `/welcome` on fresh browser**: During startup `AuthLoading`, `app_router.dart` redirected `/` -> `/auth-loading`, and when `AuthLoading` resolved to `AuthSignedOut`, `isLoadingRoute` redirected `/auth-loading` -> `/welcome`. Fixed by keeping desktop-web landing routes on `/` during `AuthLoading` (when `!pendingOAuth`) and redirecting `/auth-loading` -> `/` for `landingEligible` when `from` is `/` or null, plus `?debug=route` trace logging.
+- **Guest & Sidebar Rule**: Desktop-web `/` shows landing for both `AuthSignedOut` and `AuthGuest` (`"Continue exploring"` -> `/app` + `"Create account"` in nav), with zero `ExperienceShell` / `DockedNavBar` / `AdaptiveWebShell` on `/`, `/features`, `/about`.
+- **Back Navigation & Cleanup**: Added `Back` + `Home / Features` and `Home / About` breadcrumbs, push-style nav routes, desktop-web `"Back to home"` on `AuthScreen` when opened from landing, and removed all grain/noise overlays and `01`–`09` section numerals.
+
+### Claim Audit Table (Rule F)
+| Claim | File | Status | Action |
+| --- | --- | --- | --- |
+| Multi-user groups, 8-char code, share link, accept/decline, stock/photo avatars | `groups_screen.dart`, `sharing_needs_account_sheet.dart`, `avatar_picker_sheet.dart` | VERIFIED | Kept |
+| Natural-language Quick add (rule-based, on-device) | `add_expense_screen.dart` | VERIFIED | Kept |
+| Paste bank SMS parser (rule-based, on-device) | `bank_sms_parser.dart` | PARTIAL | Reworded to "fills in what it can read; review before saving" |
+| Android-only optional opt-in SMS suggestions | `add_expense_screen.dart` | VERIFIED | Kept (labelled Android-only) |
+| Equal, Exact, Percent, Shares splits & net balance views | `expense.dart`, `balances_screen.dart` | VERIFIED | Kept |
+| "Optimal / fewest transfers" settlement | `balance_engine.dart` | PARTIAL | Reworded to "simplifies group debts into direct transfers" |
+| UPI settlement & nudges | `settle_sheet.dart`, `balances_screen.dart` | VERIFIED | Kept |
+| Spending insights & Month in review | `insights_screen.dart`, `month_recap_card.dart` | VERIFIED | Kept |
+| Exact integer paise & Indian digit grouping | `expense.dart`, `inr_formatter.dart` | VERIFIED | Kept |
+| Row-level security (Supabase) | `supabase/migrations/` | VERIFIED | Kept |
+| Offline support | `persistent_app_repository.dart` | PARTIAL | Clarified demo/local cache stays on device; sync needs network |
+| Same account across App, Web expanded, Web compact, light/dark | `experience_shell.dart`, `experience_settings_section.dart` | VERIFIED | Kept |

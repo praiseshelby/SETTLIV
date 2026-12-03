@@ -2,7 +2,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../landing/presentation/landing_colors.dart';
-import '../../../landing/presentation/landing_craft_primitives.dart';
 import '../../../landing/presentation/landing_theme.dart';
 
 /// Craft-bar settle-orbit brand panel for the Auth screen.
@@ -152,8 +151,6 @@ class _AuthOrbitHeroState extends State<AuthOrbitHero>
               ),
             ),
           ),
-          // Layer 1b: Cached static procedural grain (3% opacity)
-          const Positioned.fill(child: LandingStageGrainOverlay()),
           // Layer 2 & 3: Perspective settle-orbit system in one RepaintBoundary
           Positioned.fill(
             child: RepaintBoundary(

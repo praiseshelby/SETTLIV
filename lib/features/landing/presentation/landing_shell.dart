@@ -1,12 +1,15 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/auth/auth_provider.dart';
+import '../../../core/auth/auth_repository.dart';
 import '../../../core/theme/app_typography.dart';
 import 'landing_colors.dart';
 import 'landing_controller.dart';
 import 'landing_theme.dart';
 
-class LandingShell extends StatefulWidget {
+class LandingShell extends ConsumerStatefulWidget {
   final String activePath;
   final bool showPerf;
   final Widget Function(BuildContext context, LandingController controller)
@@ -20,10 +23,10 @@ class LandingShell extends StatefulWidget {
   });
 
   @override
-  State<LandingShell> createState() => _LandingShellState();
+  ConsumerState<LandingShell> createState() => _LandingShellState();
 }
 
-class _LandingShellState extends State<LandingShell> {
+class _LandingShellState extends ConsumerState<LandingShell> {
   late final LandingController _controller;
   late final ScrollController _scrollController;
 
@@ -136,6 +139,7 @@ class _LandingShellState extends State<LandingShell> {
     final width = MediaQuery.sizeOf(context).width;
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
     final isNarrow = width < 900 || (width <= 1040 && textScale > 1.2);
+    final isGuest = ref.watch(authStateProvider) is AuthGuest;
 
     return Scaffold(
       backgroundColor: LandingPalette.background,
@@ -163,6 +167,7 @@ class _LandingShellState extends State<LandingShell> {
                       condensed: condensed,
                       isLite: isLite,
                       isNarrow: isNarrow,
+                      isGuest: isGuest,
                       onMenuTap: () => _openMobileMenu(context),
                     );
                   },
@@ -187,6 +192,7 @@ class _FullBleedNavBar extends StatelessWidget {
   final bool condensed;
   final bool isLite;
   final bool isNarrow;
+  final bool isGuest;
   final VoidCallback onMenuTap;
 
   const _FullBleedNavBar({
@@ -194,6 +200,7 @@ class _FullBleedNavBar extends StatelessWidget {
     required this.condensed,
     required this.isLite,
     required this.isNarrow,
+    required this.isGuest,
     required this.onMenuTap,
   });
 
@@ -249,30 +256,34 @@ class _FullBleedNavBar extends StatelessWidget {
                   _NavLink(
                     label: 'Features',
                     isActive: activePath == '/features',
-                    onTap: () => context.go('/features'),
+                    onTap: () => context.push('/features'),
                   ),
                   const SizedBox(width: 8),
                   _NavLink(
                     label: 'About',
                     isActive: activePath == '/about',
-                    onTap: () => context.go('/about'),
+                    onTap: () => context.push('/about'),
                   ),
                   const SizedBox(width: 16),
                   TextButton(
-                    onPressed: () => context.go('/signin'),
+                    onPressed: () =>
+                        isGuest ? context.go('/app') : context.push('/signin'),
                     style: TextButton.styleFrom(
                       foregroundColor: LandingColors.ink,
                       minimumSize: const Size(0, 40),
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                     ),
-                    child: const Text(
-                      'Sign in',
-                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                    child: Text(
+                      isGuest ? 'Continue exploring' : 'Sign in',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
                   ElevatedButton(
-                    onPressed: () => context.go('/signup'),
+                    onPressed: () => context.push('/signup'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: LandingColors.azure,
                       foregroundColor: LandingColors.surface,

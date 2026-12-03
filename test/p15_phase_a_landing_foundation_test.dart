@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:settliv/core/auth/auth_provider.dart';
 import 'package:settliv/core/auth/auth_repository.dart';
+import 'package:settliv/core/auth/fake_auth_repository.dart';
 import 'package:settliv/core/theme/app_theme.dart';
 import 'package:settliv/core/widgets/docked_nav_bar.dart';
 import 'package:settliv/features/auth/presentation/auth_screens.dart';
@@ -52,7 +54,7 @@ void main() {
     );
     expect(find.text('Explore features'), findsOneWidget);
     expect(find.text('Explore all features'), findsOneWidget);
-    expect(find.text('Groups'), findsOneWidget);
+    expect(find.text('Groups'), findsNWidgets(2));
     expect(find.text('Insights'), findsNWidgets(2));
   });
 
@@ -120,33 +122,43 @@ void main() {
     expect(find.byType(DockedNavBar), findsOneWidget);
   });
 
-  testWidgets('active guest desktop "/" renders app HomeScreen',
+  testWidgets('active guest desktop "/" renders LandingHomePage with Continue exploring',
       (tester) async {
     tester.view.physicalSize = const Size(1440, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
+    final container = ProviderContainer(
+      overrides: [
+        authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
+      ],
+    );
+    addTearDown(container.dispose);
+    await container.read(authStateProvider.notifier).enterGuestMode();
+
     final router = createAppRouter(
       initialLocation: '/',
-      readAuthStatus: () => const AuthGuest(),
+      readAuthStatus: () => container.read(authStateProvider),
       hasPendingOAuthCode: () => false,
       isOnboardingPending: () => false,
       isDesktopWebLandingEligible: () => true,
     );
 
     await tester.pumpWidget(
-      ProviderScope(
+      UncontrolledProviderScope(
+        container: container,
         child: MaterialApp.router(
           routerConfig: router,
           theme: AppTheme.light(),
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
-    expect(find.byType(LandingHomePage), findsNothing);
-    expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.byType(DockedNavBar), findsOneWidget);
+    expect(find.byType(LandingHomePage), findsOneWidget);
+    expect(find.text('Continue exploring'), findsOneWidget);
+    expect(find.byType(DockedNavBar), findsNothing);
   });
 
   testWidgets('"/features", "/about", and <900px menu sheet work cleanly',

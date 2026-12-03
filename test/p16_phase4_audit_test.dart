@@ -76,20 +76,22 @@ void main() {
 
     late LandingController captured;
     await tester.pumpWidget(
-      MediaQuery(
-        data: const MediaQueryData(
-          size: Size(1440, 900),
-          disableAnimations: true,
-        ),
-        child: MaterialApp(
-          theme: AppTheme.light(),
-          home: LandingShell(
-            activePath: '/',
-            showPerf: true,
-            builder: (context, controller) {
-              captured = controller;
-              return const SizedBox(height: 600);
-            },
+      ProviderScope(
+        child: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(1440, 900),
+            disableAnimations: true,
+          ),
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: LandingShell(
+              activePath: '/',
+              showPerf: true,
+              builder: (context, controller) {
+                captured = controller;
+                return const SizedBox(height: 600);
+              },
+            ),
           ),
         ),
       ),

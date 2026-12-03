@@ -21,7 +21,7 @@ class LandingExploreSection extends ConsumerWidget {
   Future<void> _startGuest(BuildContext context, WidgetRef ref) async {
     await ref.read(authStateProvider.notifier).enterGuestMode();
     if (context.mounted) {
-      context.go('/');
+      context.go('/app');
     }
   }
 
@@ -109,7 +109,6 @@ class _ExploreCopy extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         const LandingSectionHeader(
-          indexNumeral: '02',
           eyebrow: 'Try locally',
           title: 'Explore without an account',
           accentPhrase: 'without an account',
@@ -249,9 +248,6 @@ class _ExplorePerspectiveStage extends StatelessWidget {
                   ),
                 ),
               ),
-            ),
-            const Positioned.fill(
-              child: LandingStageGrainOverlay(),
             ),
             Positioned.fill(
               child: ValueListenableBuilder<double>(

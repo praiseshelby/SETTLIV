@@ -104,7 +104,6 @@ class LandingAboutView extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const LandingSectionHeader(
-                        indexNumeral: '01',
                         eyebrow: 'How it works',
                         title: 'Three quiet steps',
                         accentPhrase: 'quiet steps',
@@ -142,7 +141,6 @@ class LandingAboutView extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const LandingSectionHeader(
-                        indexNumeral: '02',
                         eyebrow: 'Principles',
                         title: 'Calm software by design',
                         accentPhrase: 'by design',
@@ -245,7 +243,7 @@ class LandingAboutView extends ConsumerWidget {
                             await ref
                                 .read(authStateProvider.notifier)
                                 .enterGuestMode();
-                            if (context.mounted) context.go('/');
+                            if (context.mounted) context.go('/app');
                           },
                           style: TextButton.styleFrom(
                             foregroundColor: LandingColors.ink,
@@ -289,6 +287,35 @@ class _AboutOpeningCopy extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
+        Row(
+          children: [
+            TextButton.icon(
+              onPressed: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/');
+                }
+              },
+              icon: const Icon(Icons.arrow_back_rounded, size: 16),
+              label: const Text('Back'),
+              style: TextButton.styleFrom(
+                foregroundColor: LandingColors.ink,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+              ),
+            ),
+            const SizedBox(width: 12),
+            const Text(
+              'Home / About',
+              style: TextStyle(
+                fontFamily: AppTypography.fontBody,
+                fontSize: 13,
+                color: LandingColors.ink3,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
         const Text(
           'ABOUT SETTLIV',
           style: TextStyle(
@@ -421,7 +448,7 @@ class _SettleOrbitPanelState extends State<_SettleOrbitPanel>
         clipBehavior: Clip.antiAlias,
         child: Stack(
           children: [
-            const Positioned.fill(child: LandingStageGrainOverlay()),
+            const Positioned.fill(child: SizedBox.shrink()),
             Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
@@ -583,16 +610,6 @@ class _HowItWorksGrid extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 18),
-            Text(
-              s.$1,
-              style: const TextStyle(
-                fontFamily: AppTypography.fontHeading,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: LandingColors.azure,
-              ),
-            ),
-            const SizedBox(height: 6),
             Text(
               s.$2,
               style: const TextStyle(

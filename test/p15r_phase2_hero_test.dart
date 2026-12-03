@@ -54,8 +54,7 @@ void main() {
     );
     expect(find.text('Create account'), findsNWidgets(4));
     expect(find.text('Explore features'), findsOneWidget);
-    expect(find.text('01'), findsNWidgets(2)); // stage badge + rail
-    expect(find.text('Groups'), findsOneWidget);
+    expect(find.text('Groups'), findsWidgets);
     expect(find.text('Settle up'), findsOneWidget);
     expect(find.text('UPI settlement'), findsOneWidget);
     expect(find.text('Quick add'), findsOneWidget);

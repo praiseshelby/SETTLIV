@@ -32,8 +32,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
 
     expect(find.text('Everything Settliv does'), findsOneWidget);
-    expect(find.text('01 Groups'), findsOneWidget);
-    expect(find.text('09 Free'), findsOneWidget);
+    expect(find.text('Groups'), findsOneWidget);
+    expect(find.text('Free'), findsOneWidget);
     expect(
       find.byType(LandingFeatureIllustrationPanel, skipOffstage: false),
       findsNWidgets(9),

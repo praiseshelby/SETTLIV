@@ -631,6 +631,24 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (kIsWeb &&
+            defaultTargetPlatform != TargetPlatform.android &&
+            defaultTargetPlatform != TargetPlatform.iOS &&
+            (GoRouter.maybeOf(context)?.canPop() ?? false))
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: () => context.pop(),
+              style: TextButton.styleFrom(
+                foregroundColor: ink2Color,
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+              ),
+              child: const Text(
+                'Back to home',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ),
         if (isAppLayout || AdaptiveLayout.of(context) != LayoutClass.expanded) ...[
           AuthOrbitHero(compact: true, isDark: isDark),
           const SizedBox(height: 16),

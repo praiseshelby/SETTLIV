@@ -434,17 +434,14 @@ class _LandingHeroSectionState extends State<LandingHeroSection>
                           ),
                         ),
                       ),
-                      // Static procedural grain overlay (3% opacity, cached once)
-                      const Positioned.fill(
-                        child: LandingStageGrainOverlay(),
-                      ),
-                      // Subtle emerald & coral nodes on stage
+                      // Top-left light field on stage (zero grain/noise overlay)
+                      // Subtle emerald & coral nodes on stage (no section numerals)
                       Positioned(
                         top: 28,
                         left: 28,
                         child: _StageNodeDot(
                           color: LandingColors.emerald,
-                          label: kLandingScenes[_sceneIndex].number,
+                          label: kLandingScenes[_sceneIndex].title,
                         ),
                       ),
                       Positioned(
@@ -967,16 +964,6 @@ class _RailIndexItem extends StatelessWidget {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  number,
-                  style: TextStyle(
-                    fontFamily: AppTypography.fontHeading,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: isActive ? LandingColors.azure : LandingColors.ink3,
-                  ),
-                ),
-                const SizedBox(width: 8),
                 Flexible(
                   child: Text(
                     title,

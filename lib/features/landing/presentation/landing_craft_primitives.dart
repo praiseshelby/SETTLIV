@@ -1,110 +1,7 @@
-import 'dart:async';
-import 'dart:math' as math;
-import 'dart:typed_data';
-import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_typography.dart';
 import 'landing_colors.dart';
 import 'landing_theme.dart';
-
-/// Procedurally generated static grain tile (64x64 RGBA = ~16KB), cached once.
-class LandingGrainCache {
-  LandingGrainCache._();
-
-  static ui.Image? _cached;
-  static Future<ui.Image>? _pending;
-
-  static Future<ui.Image> getTile() {
-    if (_cached != null) return Future.value(_cached!);
-    if (_pending != null) return _pending!;
-
-    const size = 64;
-    final bytes = Uint8List(size * size * 4);
-    final rng = math.Random(1516);
-    for (var i = 0; i < size * size; i++) {
-      final v = rng.nextBool() ? 255 : 11;
-      final idx = i * 4;
-      bytes[idx] = v;
-      bytes[idx + 1] = v;
-      bytes[idx + 2] = v;
-      bytes[idx + 3] = 8; // ~3% opacity
-    }
-
-    final completer = Completer<ui.Image>();
-    ui.decodeImageFromPixels(
-      bytes,
-      size,
-      size,
-      ui.PixelFormat.rgba8888,
-      (img) {
-        _cached = img;
-        completer.complete(img);
-      },
-    );
-    _pending = completer.future;
-    return _pending!;
-  }
-}
-
-/// Static 3% grain overlay drawn once from the cached procedural tile.
-class LandingStageGrainOverlay extends StatefulWidget {
-  const LandingStageGrainOverlay({super.key});
-
-  @override
-  State<LandingStageGrainOverlay> createState() =>
-      _LandingStageGrainOverlayState();
-}
-
-class _LandingStageGrainOverlayState extends State<LandingStageGrainOverlay> {
-  ui.Image? _tile;
-
-  @override
-  void initState() {
-    super.initState();
-    LandingGrainCache.getTile().then((img) {
-      if (mounted) setState(() => _tile = img);
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_tile == null) return const SizedBox.shrink();
-    return IgnorePointer(
-      child: RepaintBoundary(
-        child: CustomPaint(
-          painter: _GrainTilePainter(tile: _tile!),
-        ),
-      ),
-    );
-  }
-}
-
-class _GrainTilePainter extends CustomPainter {
-  final ui.Image tile;
-
-  const _GrainTilePainter({required this.tile});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final shader = ImageShader(
-      tile,
-      TileMode.repeated,
-      TileMode.repeated,
-      Float64List.fromList([
-        1, 0, 0, 0,
-        0, 1, 0, 0,
-        0, 0, 1, 0,
-        0, 0, 0, 1,
-      ]),
-    );
-    canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
-  }
-
-  @override
-  bool shouldRepaint(covariant _GrainTilePainter oldDelegate) {
-    return oldDelegate.tile != tile;
-  }
-}
 
 /// Reusable craft glass pane with consistent top-left light source:
 /// 1px inner top highlight (white 60%), 1px outer hairline, faint inner gradient,
@@ -159,12 +56,12 @@ class LandingGlassPane extends StatelessWidget {
         children: [
           Padding(padding: padding, child: child),
           // 1px inner top highlight (white 60%) for top-left light source
-          Positioned(
+          const Positioned(
             top: 0,
             left: 12,
             right: 12,
             height: 1,
-            child: const ColoredBox(color: LandingColors.glassTopHighlight),
+            child: ColoredBox(color: LandingColors.glassTopHighlight),
           ),
         ],
       ),
@@ -221,9 +118,8 @@ class LandingMaskedLines extends StatelessWidget {
   }
 }
 
-/// Craft section header with oversized Sora index numeral behind the 56-64px title.
+/// Craft section header without section numbers.
 class LandingSectionHeader extends StatelessWidget {
-  final String indexNumeral;
   final String eyebrow;
   final String title;
   final String? accentPhrase;
@@ -233,7 +129,6 @@ class LandingSectionHeader extends StatelessWidget {
 
   const LandingSectionHeader({
     super.key,
-    required this.indexNumeral,
     required this.eyebrow,
     required this.title,
     this.accentPhrase,
@@ -275,62 +170,39 @@ class LandingSectionHeader extends StatelessWidget {
       );
     }
 
-    return Stack(
-      clipBehavior: Clip.none,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Positioned(
-          top: -36,
-          left: -8,
-          child: IgnorePointer(
-            child: Text(
-              indexNumeral,
-              style: const TextStyle(
-                fontFamily: AppTypography.fontHeading,
-                fontSize: 120,
-                fontWeight: FontWeight.w800,
-                color: LandingColors.indexNumeral,
-                letterSpacing: -4.0,
-                height: 1.0,
-                fontFeatures: [FontFeature.tabularFigures()],
-              ),
-            ),
+        Text(
+          eyebrow.toUpperCase(),
+          style: const TextStyle(
+            fontFamily: AppTypography.fontBody,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: LandingColors.azure,
+            letterSpacing: 0.96,
           ),
         ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              eyebrow.toUpperCase(),
-              style: const TextStyle(
-                fontFamily: AppTypography.fontBody,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: LandingColors.azure,
-                letterSpacing: 0.96, // +8%
-              ),
+        const SizedBox(height: 12),
+        LandingMaskedLines(
+          lines: [titleWidget],
+          progress: reveal,
+          disableAnimations: disableAnimations,
+        ),
+        const SizedBox(height: 18),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 540),
+          child: Text(
+            subtitle,
+            style: const TextStyle(
+              fontFamily: AppTypography.fontBody,
+              fontSize: 22,
+              fontWeight: FontWeight.w400,
+              color: LandingColors.ink2,
+              height: 1.45,
             ),
-            const SizedBox(height: 12),
-            LandingMaskedLines(
-              lines: [titleWidget],
-              progress: reveal,
-              disableAnimations: disableAnimations,
-            ),
-            const SizedBox(height: 18),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 540),
-              child: Text(
-                subtitle,
-                style: const TextStyle(
-                  fontFamily: AppTypography.fontBody,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w400,
-                  color: LandingColors.ink2,
-                  height: 1.45,
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ],
     );

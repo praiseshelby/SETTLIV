@@ -50,7 +50,7 @@ const List<_FeatureSectionData> _kSections = [
     accentPhrase: 'in seconds',
     subtitle: 'Natural-language Quick add and rule-based bank SMS parsing.',
     body:
-        'Type a sentence into Quick add or paste a bank SMS to prefill amount, merchant, and date. On Android, optional opt-in SMS suggestions run on-device.',
+        'Type a sentence into Quick add or paste a bank SMS to fill in what it can read; review before saving. On Android, optional opt-in SMS suggestions run on-device.',
   ),
   _FeatureSectionData(
     number: '03',
@@ -66,11 +66,11 @@ const List<_FeatureSectionData> _kSections = [
     number: '04',
     shortLabel: 'Settle',
     eyebrow: 'Zero friction',
-    title: 'Settle up in fewer transfers',
-    accentPhrase: 'fewer transfers',
-    subtitle: 'Optimal settlement, UPI settlement, and gentle nudges.',
+    title: 'Settle up in direct transfers',
+    accentPhrase: 'direct transfers',
+    subtitle: 'Simplified group balances, UPI settlement, and gentle nudges.',
     body:
-        'Settliv simplifies group debts into the fewest transfers, opens UPI settlement directly, and lets you nudge members when balances linger.',
+        'Settliv simplifies group debts into direct transfers, opens UPI settlement directly, and lets you nudge members when balances linger.',
   ),
   _FeatureSectionData(
     number: '05',
@@ -215,6 +215,36 @@ class _LandingFeaturesViewState extends ConsumerState<LandingFeaturesView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          TextButton.icon(
+                            onPressed: () {
+                              if (context.canPop()) {
+                                context.pop();
+                              } else {
+                                context.go('/');
+                              }
+                            },
+                            icon: const Icon(Icons.arrow_back_rounded, size: 16),
+                            label: const Text('Back'),
+                            style: TextButton.styleFrom(
+                              foregroundColor: LandingColors.ink,
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          const Text(
+                            'Home / Features',
+                            style: TextStyle(
+                              fontFamily: AppTypography.fontBody,
+                              fontSize: 13,
+                              color: LandingColors.ink3,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
                       const Text(
                         'FEATURES',
                         style: TextStyle(
@@ -305,7 +335,7 @@ class _LandingFeaturesViewState extends ConsumerState<LandingFeaturesView> {
                                       borderRadius: BorderRadius.circular(10),
                                     ),
                                     child: Text(
-                                      '${s.number} ${s.shortLabel}',
+                                      s.shortLabel,
                                       style: TextStyle(
                                         fontFamily: AppTypography.fontBody,
                                         fontSize: 13,
@@ -350,7 +380,6 @@ class _LandingFeaturesViewState extends ConsumerState<LandingFeaturesView> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               LandingSectionHeader(
-                                indexNumeral: s.number,
                                 eyebrow: s.eyebrow,
                                 title: s.title,
                                 accentPhrase: s.accentPhrase,
@@ -482,7 +511,7 @@ class _LandingFeaturesViewState extends ConsumerState<LandingFeaturesView> {
                             await ref
                                 .read(authStateProvider.notifier)
                                 .enterGuestMode();
-                            if (context.mounted) context.go('/');
+                            if (context.mounted) context.go('/app');
                           },
                           style: TextButton.styleFrom(
                             foregroundColor: LandingColors.ink,

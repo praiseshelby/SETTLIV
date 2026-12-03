@@ -59,28 +59,49 @@ GoRouter createAppRouter({
         (Uri.base.queryParameters['code']?.isNotEmpty == true);
     final isLandingRoute =
         loc == '/' || loc == '/features' || loc == '/about';
+    final isGuestOrSignedOut =
+        status is AuthSignedOut || status is AuthGuest;
     final isPublicRoute = isAuthRoute ||
         loc == '/privacy' ||
         (landingEligible &&
             isLandingRoute &&
-            status is AuthSignedOut &&
+            isGuestOrSignedOut &&
             !pendingOAuth);
+    final debugRoute = state.uri.queryParameters['debug'] == 'route' ||
+        Uri.base.queryParameters['debug'] == 'route';
+
+    String? traceReturn(String? target, String reason) {
+      if (debugRoute && landingEligible) {
+        debugPrint(
+          '[route-gate] loc=$loc status=${status.runtimeType} '
+          'landingEligible=$landingEligible pendingOAuth=$pendingOAuth '
+          'reason=$reason -> ${target ?? "stay"}',
+        );
+      }
+      return target;
+    }
 
     if (status is AuthLoading || (status is AuthSignedOut && pendingOAuth)) {
-      if (isLoadingRoute) return null;
-      if (fullUri == '/' || fullUri.isEmpty || isAuthRoute) {
-        return '/auth-loading';
+      if (landingEligible && isLandingRoute && !pendingOAuth) {
+        return traceReturn(null, 'landing_during_auth_loading');
       }
-      return '/auth-loading?from=${Uri.encodeComponent(fullUri)}';
+      if (isLoadingRoute) return traceReturn(null, 'already_auth_loading');
+      if (fullUri == '/' || fullUri.isEmpty || isAuthRoute) {
+        return traceReturn('/auth-loading', 'auth_loading_root');
+      }
+      return traceReturn(
+        '/auth-loading?from=${Uri.encodeComponent(fullUri)}',
+        'auth_loading_from',
+      );
     }
 
     if (status is AuthSignedIn) {
       final onboardingPending = isOnboardingPending?.call() ?? false;
       if (onboardingPending) {
-        return isTourRoute ? null : '/tour';
+        return traceReturn(isTourRoute ? null : '/tour', 'signed_in_onboarding');
       }
       if (isTourRoute) {
-        return '/';
+        return traceReturn('/', 'signed_in_tour_done');
       }
       if (isAuthRoute || isLoadingRoute) {
         final from = state.uri.queryParameters['from'];
@@ -91,23 +112,23 @@ GoRouter createAppRouter({
             !from.startsWith('/signup') &&
             !from.startsWith('/auth-loading') &&
             !from.startsWith('/tour')) {
-          return from;
+          return traceReturn(from, 'signed_in_from');
         }
-        return '/';
+        return traceReturn('/', 'signed_in_home');
       }
-      return null;
+      return traceReturn(null, 'signed_in_allow');
     }
 
     if (status is AuthGuest) {
       final onboardingPending = isOnboardingPending?.call() ?? false;
       if (onboardingPending) {
-        return isTourRoute ? null : '/tour';
+        return traceReturn(isTourRoute ? null : '/tour', 'guest_onboarding');
       }
       if (loc == '/join' ||
           loc.startsWith('/join/') ||
           state.uri.queryParameters.containsKey('joinCode') ||
           state.uri.queryParameters.containsKey('invite')) {
-        return '/groups?sharingGate=1';
+        return traceReturn('/groups?sharingGate=1', 'guest_sharing_gate');
       }
       if (isAuthRoute || isLoadingRoute || isTourRoute) {
         final from = state.uri.queryParameters['from'];
@@ -118,28 +139,37 @@ GoRouter createAppRouter({
             !from.startsWith('/signup') &&
             !from.startsWith('/auth-loading') &&
             !from.startsWith('/tour')) {
-          return from;
+          return traceReturn(from, 'guest_from');
         }
-        return '/';
+        return traceReturn(landingEligible ? '/app' : '/', 'guest_home');
       }
-      return null;
+      return traceReturn(null, 'guest_allow');
     }
 
     if (status is AuthConfirmationPending) {
-      if (isPublicRoute) return null;
-      return '/signin';
+      if (isPublicRoute) return traceReturn(null, 'confirmation_public');
+      return traceReturn('/signin', 'confirmation_signin');
     }
 
     if (status is AuthSignedOut) {
-      if (isPublicRoute) return null;
+      if (isPublicRoute) return traceReturn(null, 'signed_out_public');
       if (isLoadingRoute) {
-        return '/welcome';
+        final from = state.uri.queryParameters['from'];
+        if (landingEligible && (from == null || from == '/')) {
+          return traceReturn('/', 'signed_out_loading_to_landing');
+        }
+        return traceReturn('/welcome', 'signed_out_loading_to_welcome');
       }
-      if (fullUri == '/' || fullUri.isEmpty) return '/welcome';
-      return '/welcome?from=${Uri.encodeComponent(fullUri)}';
+      if (fullUri == '/' || fullUri.isEmpty) {
+        return traceReturn('/welcome', 'signed_out_mobile_welcome');
+      }
+      return traceReturn(
+        '/welcome?from=${Uri.encodeComponent(fullUri)}',
+        'signed_out_from_welcome',
+      );
     }
 
-    return null;
+    return traceReturn(null, 'fallthrough');
   },
   errorBuilder: (context, state) {
     if (kDebugMode) {
@@ -151,9 +181,12 @@ GoRouter createAppRouter({
     // 4-Tab Navigation Shell: Home, Groups, Records, Insights (+ is centre button)
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) {
+        final status = readAuthStatus?.call();
         final showLanding =
             (isDesktopWebLandingEligible ?? _defaultLandingEligible)() &&
-                readAuthStatus?.call() is AuthSignedOut &&
+                (status is AuthSignedOut ||
+                    status is AuthGuest ||
+                    status is AuthLoading) &&
                 state.uri.path == '/';
         if (showLanding) {
           return navigationShell;
@@ -169,9 +202,12 @@ GoRouter createAppRouter({
             GoRoute(
               path: '/',
               builder: (context, state) {
+                final status = readAuthStatus?.call();
                 final showLanding =
                     (isDesktopWebLandingEligible ?? _defaultLandingEligible)() &&
-                        readAuthStatus?.call() is AuthSignedOut;
+                        (status is AuthSignedOut ||
+                            status is AuthGuest ||
+                            status is AuthLoading);
                 if (showLanding) {
                   return LandingHomePage(
                     showPerf: state.uri.queryParameters['perf'] == '1',
@@ -179,6 +215,10 @@ GoRouter createAppRouter({
                 }
                 return const HomeScreen();
               },
+            ),
+            GoRoute(
+              path: '/app',
+              builder: (context, state) => const HomeScreen(),
             ),
           ],
         ),

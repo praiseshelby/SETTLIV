@@ -117,7 +117,6 @@ class _LandingFeatureIllustrationPanelState
                 ),
               ),
             ),
-            const Positioned.fill(child: LandingStageGrainOverlay()),
             Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
