@@ -1,34 +1,24 @@
-/* Settliv Static Landing — Design Tokens (Single Source of Truth) */
+/* Living Poster — Colour Tokens, Typography & Grid (Single Source of Truth) */
 :root {
-  /* Palette */
-  --ink: #0A1033;
-  --ink-2: #3A4369;
-  --ink-3: #646E94;
-  --azure: #1F5BFF;
-  --deep-azure: #1237C9;
-  --cyan: #12D6F5;
-  --lime: #D4FF3A;
-  --mint: #19D3A2;
-  --coral: #FF5C47;
-  --cloud: #F2F6FF;
-  --white: #FFFFFF;
+  --ink-950: #04060D;
+  --ink-900: #070B16;
+  --ink-800: #0D1426;
+  --white: #F7FAFF;
+  --text-2: #A7B1C6;
+  --hairline: rgba(247, 250, 255, 0.12);
+  --emerald: #19E3A1;
+  --coral: #FF6A55;
+  --paper: #EEF2F7;
+  --paper-ink: #0A1020;
 
-  --hairline-dark: rgba(10, 16, 51, 0.12);
-  --hairline-light: rgba(255, 255, 255, 0.22);
-
-  /* Typography */
   --font-display: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, serif;
   --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-  --font-accent: 'Instrument Serif', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
-  /* Grid & Layout */
-  --container-max: 1240px;
+  --container-max: 1280px;
   --gutter: 24px;
-  --section-pad: 120px;
-  --section-pad-compact: 80px;
-  --nav-h: 72px;
-
-  /* Motion */
+  --nav-h: 76px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 

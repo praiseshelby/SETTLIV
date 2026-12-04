@@ -1,6 +1,5 @@
 import { APP_URL, COPY, appLink } from './site-config.js';
 
-// Mobile redirect: phones/tablets go straight to the app.
 export function redirectMobileIfNeeded() {
   const ua = navigator.userAgent || '';
   const isMobileUa = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
@@ -20,47 +19,126 @@ export function initNav() {
   if (!navHost) return;
 
   const path = window.location.pathname;
+  const isHome = path === '/' || path.endsWith('/index.html');
   const isFeatures = path.endsWith('/features') || path.endsWith('/features.html');
   const isAbout = path.endsWith('/about') || path.endsWith('/about.html');
+  const tryHref = isHome ? '#explore' : '/#explore';
 
   navHost.className = 'site-nav';
   navHost.innerHTML = `
     <div class="container site-nav__inner">
-      <a href="/" class="wordmark" aria-label="Settliv home">
-        SE<span class="wordmark__tt">TT<span class="wordmark__settle-line" aria-hidden="true"></span><span class="wordmark__dot wordmark__dot--mint" aria-hidden="true"></span><span class="wordmark__dot wordmark__dot--coral" aria-hidden="true"></span></span>LIV
+      <a href="/" class="lockup" aria-label="Settliv home">
+        <svg class="lockup__svg" viewBox="0 0 28 28" aria-hidden="true">
+          <circle class="lockup__ring" cx="14" cy="14" r="11" />
+          <circle class="lockup__pulse" cx="14" cy="14" r="11" />
+          <circle class="lockup__dot lockup__dot--e" cx="25" cy="14" r="3" fill="#19E3A1" />
+          <circle class="lockup__dot lockup__dot--c" cx="3" cy="14" r="3" fill="#FF6A55" />
+        </svg>
+        <span class="lockup__wordmark">SETTLIV</span>
       </a>
-      <nav class="site-nav__links" aria-label="Primary">
+
+      <nav class="site-nav__center" aria-label="Primary">
         <a href="/features" class="site-nav__link"${isFeatures ? ' aria-current="page"' : ''}>${COPY.nav.features}</a>
         <a href="/about" class="site-nav__link"${isAbout ? ' aria-current="page"' : ''}>${COPY.nav.about}</a>
+        <a href="${tryHref}" class="site-nav__link">${COPY.nav.tryIt}</a>
       </nav>
-      <div class="site-nav__actions">
+
+      <div class="site-nav__right">
         <a href="${appLink('signin')}" class="site-nav__link">${COPY.nav.signIn}</a>
-        <a href="${appLink('signup')}" class="btn btn-primary-azure site-nav__cta">${COPY.nav.createAccount}</a>
+        <a href="${appLink('signup')}" class="btn btn-primary site-nav__cta">${COPY.nav.createAccount}</a>
       </div>
+
+      <button type="button" class="site-nav__burger" aria-expanded="false" aria-controls="nav-sheet">Menu</button>
     </div>
   `;
 
-  const wm = navHost.querySelector('.wordmark');
-  if (wm && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    if (window.gsap) {
-      window.gsap.fromTo(
-        wm,
-        { fontVariationSettings: '"wght" 800, "wdth" 75' },
-        {
-          fontVariationSettings: '"wght" 800, "wdth" 100',
-          duration: 0.75,
-          ease: 'power3.out',
-          onComplete: () => wm.classList.add('is-settled'),
-        },
-      );
-    } else {
-      requestAnimationFrame(() => wm.classList.add('is-settled'));
-    }
-  } else if (wm) {
-    wm.classList.add('is-settled');
-  }
+  // Mobile sheet
+  const sheet = document.createElement('div');
+  sheet.id = 'nav-sheet';
+  sheet.className = 'nav-sheet';
+  sheet.innerHTML = `
+    <button type="button" class="nav-sheet__close" aria-label="Close menu">Close</button>
+    <a href="/features">${COPY.nav.features}</a>
+    <a href="/about">${COPY.nav.about}</a>
+    <a href="${tryHref}">${COPY.nav.tryIt}</a>
+    <a href="${appLink('signin')}">${COPY.nav.signIn}</a>
+    <a href="${appLink('signup')}" style="color: var(--emerald);">${COPY.nav.createAccount}</a>
+  `;
+  document.body.appendChild(sheet);
 
+  const burger = navHost.querySelector('.site-nav__burger');
+  const closeBtn = sheet.querySelector('.nav-sheet__close');
+  const toggleSheet = (open) => {
+    sheet.classList.toggle('is-open', open);
+    burger.setAttribute('aria-expanded', String(open));
+  };
+  burger.addEventListener('click', () => toggleSheet(true));
+  closeBtn.addEventListener('click', () => toggleSheet(false));
+  sheet.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => toggleSheet(false)));
+
+  // Scroll blur threshold (24px)
+  const updateScroll = () => {
+    navHost.classList.toggle('is-scrolled', window.scrollY >= 24);
+  };
+  updateScroll();
+  window.addEventListener('scroll', updateScroll, { passive: true });
+
+  // SVG orbiting dots + ~8s meet pulse + hover merge
+  initLockupOrbit(navHost.querySelector('.lockup'));
   initDebugTools();
+}
+
+function initLockupOrbit(lockup) {
+  if (!lockup) return;
+  const dotE = lockup.querySelector('.lockup__dot--e');
+  const dotC = lockup.querySelector('.lockup__dot--c');
+  const pulse = lockup.querySelector('.lockup__pulse');
+  if (!dotE || !dotC || !pulse) return;
+
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  let angleE = 0;
+  let angleC = Math.PI;
+  let hovering = false;
+  let lastTime = performance.now();
+  let lastPulse = lastTime;
+
+  lockup.addEventListener('mouseenter', () => { hovering = true; });
+  lockup.addEventListener('mouseleave', () => { hovering = false; });
+
+  const tick = (now) => {
+    requestAnimationFrame(tick);
+    if (document.hidden) {
+      lastTime = now;
+      return;
+    }
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+
+    if (hovering) {
+      // Speed up & converge at top (angle -PI/2)
+      const target = -Math.PI / 2;
+      angleE += (target - angleE) * 0.14;
+      angleC += (target - angleC) * 0.14;
+    } else {
+      angleE += dt * 0.72;
+      angleC += dt * 1.15;
+    }
+
+    dotE.setAttribute('cx', (14 + Math.cos(angleE) * 11).toFixed(2));
+    dotE.setAttribute('cy', (14 + Math.sin(angleE) * 11).toFixed(2));
+    dotC.setAttribute('cx', (14 + Math.cos(angleC) * 11).toFixed(2));
+    dotC.setAttribute('cy', (14 + Math.sin(angleC) * 11).toFixed(2));
+
+    if (now - lastPulse >= 8000) {
+      lastPulse = now;
+      pulse.classList.remove('is-pulsing');
+      void pulse.getBoundingClientRect();
+      pulse.classList.add('is-pulsing');
+    }
+  };
+
+  requestAnimationFrame(tick);
 }
 
 function initDebugTools() {
@@ -84,7 +162,7 @@ function initDebugTools() {
       const issues = [];
 
       if (docOverflow) {
-        issues.push(`Document horizontal overflow: scrollWidth=${document.documentElement.scrollWidth} > clientWidth=${vw}`);
+        issues.push(`Document overflow: scrollWidth=${document.documentElement.scrollWidth} > vw=${vw}`);
       }
 
       document.querySelectorAll('.container').forEach((el, idx) => {
@@ -98,9 +176,9 @@ function initDebugTools() {
       });
 
       if (issues.length === 0) {
-        console.info('[?check=1] PASS: 0 viewport overflows and all container edges align.');
+        console.info('[?check=1] PASS: 0 overflows, all container edges align.');
       } else {
-        console.warn('[?check=1] ISSUES FOUND:', issues);
+        console.warn('[?check=1] ISSUES:', issues);
       }
     });
   }

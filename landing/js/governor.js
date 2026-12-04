@@ -1,82 +1,76 @@
-// FPS Governor & ?perf=1 HUD
-// Measures FPS for the first 2 seconds of the 3D scene.
-// If average FPS < 40 (or ?fallback=1), triggers DOM/CSS fallback and stops WebGL.
+// 90-frame FPS Governor & ?perf=1 HUD
+// Tiers: 28000 -> 14000 -> 6000 -> CSS fallback (two radial lights + fine dot grid)
 
-export function createGovernor({ onFallback } = {}) {
+export function createGovernor({ onTierChange, onFallback } = {}) {
   const params = new URLSearchParams(window.location.search);
   const showPerf = params.get('perf') === '1';
   const forceFallback = params.get('fallback') === '1';
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const TIERS = [28000, 14000, 6000];
+  let tierIdx = 0;
+  let frameTimes = [];
+  let lastNow = 0;
+  let emaFps = 60;
+  let emaMs = 16.6;
+  let stopped = forceFallback;
 
   let hud = null;
   if (showPerf) {
     hud = document.createElement('div');
     hud.className = 'perf-hud';
     hud.setAttribute('aria-live', 'off');
-    hud.textContent = 'PERF: initializing...';
+    hud.textContent = 'PERF: booting...';
     document.body.appendChild(hud);
   }
 
-  let mode = reducedMotion ? 'reduced-motion' : (forceFallback ? 'dom-fallback (forced)' : 'webgl');
-  let startTime = 0;
-  let lastTime = 0;
-  let frameCount = 0;
-  let evaluated = false;
-  let fallbackTriggered = forceFallback || reducedMotion;
-  let emaFps = 60;
-
-  if (fallbackTriggered && typeof onFallback === 'function') {
-    queueMicrotask(() => onFallback(mode));
+  if (forceFallback && typeof onFallback === 'function') {
+    queueMicrotask(() => onFallback('forced-fallback'));
   }
 
   return {
-    get isLite() {
-      return fallbackTriggered;
+    get count() {
+      return TIERS[tierIdx];
     },
-    get mode() {
-      return mode;
+    get reducedMotion() {
+      return reducedMotion;
     },
-    setMode(nextMode) {
-      mode = nextMode;
-      if (hud) {
-        hud.textContent = `MODE: ${mode} | FPS: ${emaFps.toFixed(1)}`;
-      }
+    get stopped() {
+      return stopped;
     },
     tick(now) {
-      if (fallbackTriggered) return false;
-      if (startTime === 0) {
-        startTime = now;
-        lastTime = now;
+      if (stopped) return false;
+      if (lastNow === 0) {
+        lastNow = now;
         return true;
       }
+      const dt = now - lastNow;
+      lastNow = now;
+      if (dt <= 0 || dt > 500) return true;
 
-      const dt = now - lastTime;
-      lastTime = now;
-      frameCount += 1;
+      emaMs = emaMs * 0.9 + dt * 0.1;
+      emaFps = 1000 / Math.max(1, emaMs);
 
-      if (dt > 0) {
-        const instFps = 1000 / dt;
-        emaFps = emaFps * 0.88 + instFps * 0.12;
+      if (hud && frameTimes.length % 6 === 0) {
+        hud.textContent = `N=${TIERS[tierIdx]} | ${emaFps.toFixed(1)} fps | ${emaMs.toFixed(1)} ms`;
       }
 
-      const elapsed = now - startTime;
-      if (hud && frameCount % 6 === 0) {
-        hud.textContent = `MODE: ${mode}\nFPS: ${emaFps.toFixed(1)} (${dt.toFixed(1)}ms)`;
-      }
+      if (reducedMotion) return true;
 
-      if (!evaluated && elapsed >= 2000) {
-        evaluated = true;
-        const avgFps = (frameCount * 1000) / elapsed;
-        if (avgFps < 40) {
-          fallbackTriggered = true;
-          mode = `dom-fallback (${avgFps.toFixed(1)}fps)`;
-          if (hud) {
-            hud.textContent = `MODE: ${mode}`;
+      frameTimes.push(dt);
+      if (frameTimes.length >= 90) {
+        const avgMs = frameTimes.reduce((a, b) => a + b, 0) / frameTimes.length;
+        frameTimes = [];
+        if (avgMs > 22) {
+          if (tierIdx < TIERS.length - 1) {
+            tierIdx += 1;
+            if (typeof onTierChange === 'function') onTierChange(TIERS[tierIdx]);
+          } else if (1000 / avgMs < 40) {
+            stopped = true;
+            if (hud) hud.textContent = `CSS FALLBACK (${(1000 / avgMs).toFixed(1)} fps)`;
+            if (typeof onFallback === 'function') onFallback('low-fps');
+            return false;
           }
-          if (typeof onFallback === 'function') {
-            onFallback(mode);
-          }
-          return false;
         }
       }
       return true;
