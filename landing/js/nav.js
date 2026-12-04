@@ -83,6 +83,12 @@ export function initNav() {
 
   initLockupOrbit(navHost.querySelector('.lockup'));
   initDebugTools();
+
+  if (APP_URL !== 'https://settliv.vercel.app') {
+    document.querySelectorAll('a[href^="https://settliv.vercel.app"]').forEach((a) => {
+      a.href = a.href.replace('https://settliv.vercel.app', APP_URL);
+    });
+  }
 }
 
 function initLockupOrbit(lockup) {

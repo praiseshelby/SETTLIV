@@ -1,5 +1,7 @@
 // Settliv — Site Config & Verified Copy (SITE SPEC v2)
-export const APP_URL = 'https://settliv.vercel.app';
+const isLocal = typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+export const APP_URL = isLocal ? 'http://localhost:8081' : 'https://settliv.vercel.app';
 export const HERO_STAGE_SIDE = 'right'; // 'right' or 'left'
 
 export function appLink(go) {
