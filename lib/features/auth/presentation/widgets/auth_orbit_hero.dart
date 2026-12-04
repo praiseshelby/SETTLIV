@@ -1,20 +1,17 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../landing/presentation/landing_colors.dart';
-import '../../../landing/presentation/landing_theme.dart';
+import '../auth_colors.dart';
 
-/// Craft-bar settle-orbit brand panel for the Auth screen.
+/// Left brand panel (ink-900) and compact 120px top band for the Auth screen.
 /// Contains zero MouseRegion/Listener/parallax and zero sample names or amounts.
 class AuthOrbitHero extends StatefulWidget {
   final bool compact;
-  final bool isDark;
   final bool isLite;
 
   const AuthOrbitHero({
     super.key,
     this.compact = false,
-    this.isDark = false,
     this.isLite = false,
   });
 
@@ -24,13 +21,13 @@ class AuthOrbitHero extends StatefulWidget {
 
 class _AuthOrbitHeroState extends State<AuthOrbitHero>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
-  late final AnimationController _orbitCtrl;
+  late final AnimationController _ctrl;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _orbitCtrl = AnimationController(
+    _ctrl = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 48),
     );
@@ -56,10 +53,10 @@ class _AuthOrbitHeroState extends State<AuthOrbitHero>
     final isTest =
         WidgetsBinding.instance.runtimeType.toString().contains('Test');
     if (disableAnimations || isTest || widget.isLite) {
-      _orbitCtrl.stop();
-      _orbitCtrl.value = 0.0;
-    } else if (!_orbitCtrl.isAnimating) {
-      _orbitCtrl.repeat();
+      _ctrl.stop();
+      _ctrl.value = 0.0;
+    } else if (!_ctrl.isAnimating) {
+      _ctrl.repeat();
     }
   }
 
@@ -71,251 +68,355 @@ class _AuthOrbitHeroState extends State<AuthOrbitHero>
         WidgetsBinding.instance.runtimeType.toString().contains('Test');
     if (disableAnimations || isTest || widget.isLite) return;
     if (state == AppLifecycleState.resumed) {
-      if (!_orbitCtrl.isAnimating) _orbitCtrl.repeat();
+      if (!_ctrl.isAnimating) _ctrl.repeat();
     } else {
-      _orbitCtrl.stop();
+      _ctrl.stop();
     }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _orbitCtrl.dispose();
+    _ctrl.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = widget.isDark;
-    final panelRadius = widget.compact ? 20.0 : LandingTheme.radiusStage;
-    final wordmarkColor = LandingColors.darkInk; // white / near-white on gradient & graphite
-
-    final panelDecoration = BoxDecoration(
-      gradient: isDark
-          ? const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                LandingColors.darkBackground,
-                LandingColors.darkSurface,
-              ],
-            )
-          : LandingColors.heroGradient,
-      borderRadius: BorderRadius.circular(panelRadius),
-      border: Border.all(
-        color: isDark
-            ? LandingColors.darkHairline
-            : LandingColors.stageInnerHairline,
-        width: 1,
-      ),
-      boxShadow: const [
-        BoxShadow(
-          color: LandingColors.shadowTight,
-          blurRadius: 4,
-          offset: Offset(0, 2),
-        ),
-        BoxShadow(
-          color: LandingColors.shadowWide,
-          blurRadius: 44,
-          offset: Offset(0, 20),
-        ),
-      ],
-    );
-
-    final content = Container(
-      height: widget.compact ? 78 : double.infinity,
-      decoration: panelDecoration,
+    return Container(
+      height: widget.compact ? 120 : double.infinity,
+      decoration: const BoxDecoration(color: AuthColors.ink900),
       clipBehavior: Clip.antiAlias,
       child: Stack(
-        alignment: Alignment.center,
         children: [
-          // Layer 1: Top-left light field (white on light, faint <=6% azure on dark)
-          Positioned(
-            top: widget.compact ? -40 : -90,
-            left: widget.compact ? -40 : -90,
-            child: IgnorePointer(
-              child: Container(
-                width: widget.compact ? 180 : 360,
-                height: widget.compact ? 180 : 360,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      isDark
-                          ? LandingColors.darkAzureField
-                          : LandingColors.surface.withOpacity(0.24),
-                      Colors.transparent,
-                    ],
-                  ),
+          // Cached static layers: emerald bottom-left glow, coral top-right glow, 64px hairline grid
+          const Positioned.fill(
+            child: RepaintBoundary(
+              child: CustomPaint(
+                painter: _StaticBackdropPainter(),
+              ),
+            ),
+          ),
+
+          // Soft-3D settle-orbit illustration (expanded only)
+          if (!widget.compact)
+            Positioned.fill(
+              child: RepaintBoundary(
+                child: AnimatedBuilder(
+                  animation: _ctrl,
+                  builder: (context, _) {
+                    return CustomPaint(
+                      painter: _SettleOrbitIllustrationPainter(t: _ctrl.value),
+                    );
+                  },
                 ),
               ),
             ),
-          ),
-          // Layer 2 & 3: Perspective settle-orbit system in one RepaintBoundary
-          Positioned.fill(
-            child: RepaintBoundary(
-              child: AnimatedBuilder(
-                animation: _orbitCtrl,
-                builder: (context, _) {
-                  return CustomPaint(
-                    painter: _PerspectiveSettleOrbitPainter(
-                      t: _orbitCtrl.value,
-                      isDark: isDark,
-                      compact: widget.compact,
-                    ),
-                  );
-                },
-              ),
+
+          // Top-left lockup (or centered in compact 120px band)
+          if (widget.compact)
+            Center(
+              child: _LockupRow(ctrl: _ctrl),
+            )
+          else
+            Positioned(
+              top: 32,
+              left: 32,
+              child: _LockupRow(ctrl: _ctrl),
             ),
-          ),
-          // Layer 4: Centred Bricolage 800 tight-tracked SETTLIV wordmark
-          Text(
-            'SETTLIV',
-            style: TextStyle(
-              fontFamily: AppTypography.fontBrand,
-              fontFamilyFallback: AppTypography.brandFallback,
-              fontSize: widget.compact ? 22 : 72,
-              fontWeight: FontWeight.w800,
-              color: wordmarkColor,
-              letterSpacing: widget.compact ? -0.7 : -2.4,
-              height: 1.0,
-            ),
-          ),
         ],
       ),
     );
-
-    return content;
   }
 }
 
-class _PerspectiveSettleOrbitPainter extends CustomPainter {
-  final double t;
-  final bool isDark;
-  final bool compact;
+class _LockupRow extends StatelessWidget {
+  final AnimationController ctrl;
 
-  const _PerspectiveSettleOrbitPainter({
-    required this.t,
-    required this.isDark,
-    required this.compact,
-  });
+  const _LockupRow({required this.ctrl});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        RepaintBoundary(
+          child: SizedBox(
+            width: 28,
+            height: 28,
+            child: AnimatedBuilder(
+              animation: ctrl,
+              builder: (context, _) {
+                return CustomPaint(
+                  painter: _LockupMarkPainter(t: ctrl.value),
+                );
+              },
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Text(
+          'SETTLIV',
+          style: TextStyle(
+            fontFamily: AppTypography.fontBrand,
+            fontFamilyFallback: AppTypography.brandFallback,
+            fontSize: 26,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.26,
+            height: 1.0,
+            color: AuthColors.white,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _StaticBackdropPainter extends CustomPainter {
+  const _StaticBackdropPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width * 0.5, size.height * 0.5);
-    final minDim = math.min(size.width, size.height);
-    final baseR = compact ? minDim * 0.36 : minDim * 0.34;
-    final ringColor =
-        isDark ? LandingColors.darkRingHairline : LandingColors.lightRingHairline;
+    final w = size.width;
+    final h = size.height;
 
-    // Real perspective transform for tilted rings
-    final tiltY = 0.58;
-    final angle = t * 2 * math.pi;
-
-    // 3 hairline rings (2 in compact)
-    final ringScales = compact ? const [0.72, 1.05] : const [0.68, 0.98, 1.28];
-    for (var i = 0; i < ringScales.length; i++) {
-      final r = baseR * ringScales[i];
-      final rect = Rect.fromCenter(
-        center: center,
-        width: r * 2,
-        height: r * 2 * tiltY,
-      );
-      canvas.drawOval(
-        rect,
-        Paint()
-          ..color = ringColor
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.0,
-      );
-
-      // Tertiary micro-motion: faint sparkle-free shimmer arc along ring hairline
-      final shimmerStart = angle * (i.isEven ? 1 : -1) + i * 1.1;
-      canvas.drawArc(
-        rect,
-        shimmerStart,
-        0.55,
-        false,
-        Paint()
-          ..color = LandingColors.surface.withOpacity(isDark ? 0.22 : 0.45)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.5
-          ..strokeCap = StrokeCap.round,
-      );
-    }
-
-    // Every ~9s (~5.3x per 48s revolution) a settle pulse
-    final cycle = (t * 5.33) % 1.0;
-    final isConverging = cycle > 0.82;
-    final settlePulse = isConverging ? ((cycle - 0.82) / 0.18) : 0.0;
-
-    final orbitR = baseR * (compact ? 1.05 : 0.98);
-    final emeraldAngle = angle;
-    final coralAngle = angle + math.pi * (1.0 - settlePulse * 0.85);
-
-    Offset pointOnRing(double a) => Offset(
-          center.dx + math.cos(a) * orbitR,
-          center.dy + math.sin(a) * orbitR * tiltY,
-        );
-
-    final emeraldPos = pointOnRing(emeraldAngle);
-    final coralPos = pointOnRing(coralAngle);
-
-    // Soft trails
-    final trailPaintE = Paint()
-      ..color = LandingColors.emerald.withOpacity(0.32)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = compact ? 1.5 : 2.0
-      ..strokeCap = StrokeCap.round;
-    final trailPaintC = Paint()
-      ..color = LandingColors.coral.withOpacity(0.32)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = compact ? 1.5 : 2.0
-      ..strokeCap = StrokeCap.round;
-    final ringRect = Rect.fromCenter(
-      center: center,
-      width: orbitR * 2,
-      height: orbitR * 2 * tiltY,
+    // Soft emerald glow bottom-left (alpha <= .14)
+    final emeraldRect = Rect.fromCircle(
+      center: Offset(w * 0.14, h * 0.88),
+      radius: math.max(w, h) * 0.65,
     );
-    canvas.drawArc(ringRect, emeraldAngle - 0.45, 0.45, false, trailPaintE);
-    canvas.drawArc(ringRect, coralAngle - 0.45, 0.45, false, trailPaintC);
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = const RadialGradient(
+          colors: [AuthColors.glowEmerald, Colors.transparent],
+        ).createShader(emeraldRect),
+    );
 
-    // Outward 1px pulse ring on settle moment
-    if (settlePulse > 0.02) {
-      final pulseR = baseR * (0.4 + settlePulse * 0.8);
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: center,
-          width: pulseR * 2,
-          height: pulseR * 2 * tiltY,
-        ),
+    // Soft coral glow top-right (alpha <= .10)
+    final coralRect = Rect.fromCircle(
+      center: Offset(w * 0.88, h * 0.14),
+      radius: math.max(w, h) * 0.55,
+    );
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = const RadialGradient(
+          colors: [AuthColors.glowCoral, Colors.transparent],
+        ).createShader(coralRect),
+    );
+
+    // Faint 64px hairline grid fading toward edges
+    final center = Offset(w * 0.5, h * 0.5);
+    final maxDist = math.max(w, h) * 0.55;
+    const step = 64.0;
+    for (double x = 0; x <= w; x += step) {
+      final edgeFade = (1.0 - ((x - center.dx).abs() / maxDist)).clamp(0.0, 1.0);
+      if (edgeFade <= 0.02) continue;
+      canvas.drawLine(
+        Offset(x, 0),
+        Offset(x, h),
         Paint()
-          ..color = LandingColors.surface.withOpacity((1 - settlePulse) * 0.55)
-          ..style = PaintingStyle.stroke
+          ..color = AuthColors.white.withOpacity(0.045 * edgeFade)
           ..strokeWidth = 1.0,
       );
     }
-
-    // Emerald & coral nodes
-    final nodeR = compact ? 4.5 : 6.5;
-    canvas.drawCircle(
-      emeraldPos,
-      nodeR,
-      Paint()..color = LandingColors.emerald,
-    );
-    if (!compact) {
-      canvas.drawCircle(
-        coralPos,
-        nodeR,
-        Paint()..color = LandingColors.coral,
+    for (double y = 0; y <= h; y += step) {
+      final edgeFade = (1.0 - ((y - center.dy).abs() / maxDist)).clamp(0.0, 1.0);
+      if (edgeFade <= 0.02) continue;
+      canvas.drawLine(
+        Offset(0, y),
+        Offset(w, y),
+        Paint()
+          ..color = AuthColors.white.withOpacity(0.045 * edgeFade)
+          ..strokeWidth = 1.0,
       );
     }
   }
 
   @override
-  bool shouldRepaint(covariant _PerspectiveSettleOrbitPainter oldDelegate) {
-    return oldDelegate.t != t ||
-        oldDelegate.isDark != isDark ||
-        oldDelegate.compact != compact;
+  bool shouldRepaint(covariant _StaticBackdropPainter oldDelegate) => false;
+}
+
+class _LockupMarkPainter extends CustomPainter {
+  final double t;
+
+  const _LockupMarkPainter({required this.t});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width / 2, size.height / 2);
+    const r = 11.0;
+
+    canvas.drawCircle(
+      c,
+      r,
+      Paint()
+        ..color = AuthColors.hairlineDark
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5,
+    );
+
+    // Every ~8s (6x per 48s cycle) a tiny pulse expands when dots meet
+    final cycle = (t * 6.0) % 1.0;
+    if (cycle > 0.85) {
+      final p = (cycle - 0.85) / 0.15;
+      canvas.drawCircle(
+        c,
+        r + p * 6.0,
+        Paint()
+          ..color = AuthColors.white.withOpacity((1.0 - p) * 0.65)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.2,
+      );
+    }
+
+    final aE = t * 2 * math.pi * 6.0;
+    final aC = t * 2 * math.pi * 10.0 + math.pi;
+
+    canvas.drawCircle(
+      Offset(c.dx + math.cos(aE) * r, c.dy + math.sin(aE) * r),
+      3.0,
+      Paint()..color = AuthColors.emerald,
+    );
+    canvas.drawCircle(
+      Offset(c.dx + math.cos(aC) * r, c.dy + math.sin(aC) * r),
+      3.0,
+      Paint()..color = AuthColors.coral,
+    );
   }
+
+  @override
+  bool shouldRepaint(covariant _LockupMarkPainter oldDelegate) => oldDelegate.t != t;
+}
+
+class _SettleOrbitIllustrationPainter extends CustomPainter {
+  final double t;
+
+  const _SettleOrbitIllustrationPainter({required this.t});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width * 0.5, size.height * 0.53);
+    final baseR = math.min(size.width, size.height) * 0.31;
+    final angle = t * 2 * math.pi;
+
+    // 3 depth layers drifting slowly at different rates
+    final drift1 = Offset(math.sin(angle * 2) * 3, math.cos(angle * 2) * 3);
+    final drift2 = Offset(math.cos(angle * 3) * 4, math.sin(angle * 3) * 4);
+
+    // 3 tilted elliptical rings with gradient strokes
+    final ringSpecs = [
+      (scale: 0.72, rot: -0.18, accent: AuthColors.emerald),
+      (scale: 1.02, rot: 0.14, accent: AuthColors.coral),
+      (scale: 1.32, rot: -0.08, accent: AuthColors.emerald),
+    ];
+
+    const tiltY = 0.58;
+
+    for (var i = 0; i < ringSpecs.length; i++) {
+      final spec = ringSpecs[i];
+      final r = baseR * spec.scale;
+      canvas.save();
+      canvas.translate(center.dx + (i == 0 ? drift1.dx : 0), center.dy + (i == 0 ? drift1.dy : 0));
+      canvas.rotate(spec.rot);
+      final rect = Rect.fromCenter(center: Offset.zero, width: r * 2, height: r * 2 * tiltY);
+      canvas.drawOval(
+        rect,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5
+          ..shader = LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              AuthColors.white.withOpacity(0.25),
+              spec.accent.withOpacity(0.55),
+            ],
+          ).createShader(rect),
+      );
+      canvas.restore();
+    }
+
+    // Settle cycle every ~9s (~5.33x per 48s)
+    final cycle = (t * 5.33) % 1.0;
+    final converge = cycle > 0.78 ? ((cycle - 0.78) / 0.22) : 0.0;
+
+    // Luminous central disc with top-left highlight & soft static shadow
+    final discCenter = center + drift2 * 0.4;
+    canvas.drawCircle(
+      discCenter + const Offset(0, 12),
+      32,
+      Paint()
+        ..color = Colors.black.withOpacity(0.32)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18),
+    );
+    final discRect = Rect.fromCircle(center: discCenter, radius: 30);
+    canvas.drawCircle(
+      discCenter,
+      30,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AuthColors.ink700, AuthColors.ink900],
+        ).createShader(discRect),
+    );
+    canvas.drawCircle(
+      discCenter,
+      30,
+      Paint()
+        ..color = AuthColors.white.withOpacity(0.35)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+
+    // Orbiting emerald & coral discs on different rings
+    Offset orbitPoint(double rScale, double rot, double a) {
+      final r = baseR * rScale * (1.0 - converge * 0.85);
+      final lx = math.cos(a) * r;
+      final ly = math.sin(a) * r * tiltY;
+      final rx = lx * math.cos(rot) - ly * math.sin(rot);
+      final ry = lx * math.sin(rot) + ly * math.cos(rot);
+      return Offset(center.dx + rx, center.dy + ry);
+    }
+
+    final ePos = orbitPoint(0.72, -0.18, angle);
+    final cPos = orbitPoint(1.02, 0.14, -angle * 0.8 + math.pi);
+
+    canvas.drawCircle(ePos, 9, Paint()..color = AuthColors.emerald);
+    canvas.drawCircle(cPos, 9, Paint()..color = AuthColors.coral);
+
+    // Outward pulse + check mark when converging
+    if (converge > 0.05) {
+      final pulseR = 30 + converge * baseR * 0.9;
+      canvas.drawCircle(
+        discCenter,
+        pulseR,
+        Paint()
+          ..color = AuthColors.emerald.withOpacity((1.0 - converge) * 0.6)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5,
+      );
+
+      final checkOpacity = math.sin(converge * math.pi).clamp(0.0, 1.0);
+      final checkPath = Path()
+        ..moveTo(discCenter.dx - 10, discCenter.dy + 1)
+        ..lineTo(discCenter.dx - 3, discCenter.dy + 8)
+        ..lineTo(discCenter.dx + 11, discCenter.dy - 7);
+      canvas.drawPath(
+        checkPath,
+        Paint()
+          ..color = AuthColors.emerald.withOpacity(checkOpacity)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.6
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _SettleOrbitIllustrationPainter oldDelegate) =>
+      oldDelegate.t != t;
 }

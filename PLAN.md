@@ -1057,3 +1057,11 @@ Project root: C:\Users\shelb\Downloads\SETTLIV-X. Never read, write or run anyth
 | FAQ: Offline/local cache, Supabase RLS, UPI settlement, Privacy policy route (`/privacy`) | `persistent_app_repository.dart`, `supabase/migrations/`, `settle_sheet.dart`, `app_router.dart` (`/privacy`) | VERIFIED |
 | Features: At-a-glance matrix, 9 capability spec tables, Themes & Privacy scenes (`features.html`) | `groups_screen.dart`, `split_calculator.dart`, `quick_expense_parser.dart`, `bank_sms_parser.dart`, `settle_sheet.dart`, `insights_screen.dart`, `experience_mode.dart`, `theme_provider.dart`, `supabase/migrations/` | VERIFIED |
 | About: Why it exists, 4 principles, Under the hood (paise, netting, on-device parsing, Flutter + Supabase) (`about.html`) | `split_calculator.dart`, `balance_engine.dart`, `quick_expense_parser.dart`, `pubspec.yaml`, `supabase/migrations/` | VERIFIED |
+
+
+---
+
+## Prompt 26 (`p26`): Auth Screen Rebuild (SITE SPEC v2)
+- **Tokens (`auth_colors.dart`)**: Created `AuthColors` mirroring SITE SPEC v2 (`ink-900 #0B1230`, `ink-800 #121B45`, `ink-700 #1A2556`, `paper #F2F5FA`, `white #F7FAFF`, `emerald #19E3A1`, `emerald-deep #0AA878`, `coral #FF6A55`, `error-on-paper #C9382A`, hairlines) and `const String kLandingUrl = ''`.
+- **Left Panel & Compact Band (`auth_orbit_hero.dart`)**: Removed all `MouseRegion`/`Listener`/parallax/grain/sample chips/LandingColors; rebuilt with `ink-900` cached backdrop (emerald bottom-left + coral top-right glows + 64px fading grid), landing-identical `28px` orbit lockup + `SETTLIV` (`26px` Bricolage 800, `-0.01em` tracking), 3-layer soft-3D settle-orbit illustration with ~9s settle check pulse, `RepaintBoundary` isolation, lifecycle pause, `disableAnimations` static fallback, and `120px` compact band.
+- **Auth Form (`auth_screens.dart`)**: `46%`/`54%` expanded web split on `paper`/`ink-800`, `440px` `radius 20` hairline card, `"Back to home"` hidden when `kLandingUrl` is empty, `52px` `radius 12` fields with labels above + errors below + `1.5px` `emeraldDeep` + `3px` 20% emerald focus ring, top-aligned privacy checkbox, `emerald` primary button with `40%` disabled look until valid, `AnimatedSize`+crossfade mode switch, and `test/p26_auth_rebuild_test.dart`.

@@ -108,12 +108,12 @@ void main() {
       final heroStateBefore = tester.state(find.byType(AuthOrbitHero));
 
       await tester.enterText(
-        find.widgetWithText(TextField, 'Username'),
+        find.byType(TextField).first,
         'aarav_m',
       );
       await tester.pump();
       await tester.enterText(
-        find.widgetWithText(TextField, 'Password'),
+        find.byType(TextField).last,
         'secret123',
       );
       await tester.pump();

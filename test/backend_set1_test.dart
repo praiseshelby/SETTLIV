@@ -376,6 +376,8 @@ void main() {
       await tester.enterText(find.byType(TextField).at(1), 'password123');
 
       final btnFinder = find.widgetWithText(ElevatedButton, 'Sign in');
+      await tester.ensureVisible(btnFinder);
+      await tester.pumpAndSettle();
       await tester.tap(btnFinder);
       await tester.pumpAndSettle();
 
