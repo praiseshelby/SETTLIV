@@ -4,37 +4,46 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Features — Settliv</title>
-  <meta name="description" content="Settliv features: splits, quick add, bank SMS parsing, groups, UPI settlement and budgets.">
+  <meta name="description" content="Everything Settliv does: shared groups, four split modes, Quick add, Paste bank SMS, UPI settlement, insights, budgets and privacy.">
+  <link rel="canonical" href="https://settliv-home.vercel.app/features">
+  <meta property="og:title" content="Features — Settliv">
+  <meta property="og:description" content="Everything Settliv does: shared groups, four split modes, Quick add, Paste bank SMS, UPI settlement, insights, budgets and privacy.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://settliv-home.vercel.app/features">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Features — Settliv">
+  <meta name="twitter:description" content="Everything Settliv does: shared groups, splits, Quick add, Paste SMS, UPI settlement, insights and privacy.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Instrument+Serif:ital@1&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/main.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
   <script type="module" src="/js/nav.js"></script>
   <script type="module" src="/js/footer.js"></script>
+  <script type="module" src="/js/features.js"></script>
 </head>
 <body>
   <header id="site-nav"></header>
 
   <main>
-    <section class="subpage-shell theme-ink-900">
+    <section class="section theme-ink-900 subpage-hero">
       <div class="container">
         <a href="/" class="mono-label subpage-back">&larr; Back to home</a>
-        <h1 class="section-title">Every <span class="accent-emerald">feature</span>, verified.</h1>
-        <p class="prose">Full interactive feature chapters arrive in Set 3.</p>
+        <p class="mono-label">FEATURES</p>
+        <h1 class="section-title">Everything Settliv <span class="accent-emerald">does.</span></h1>
+        <p class="prose">Every capability listed here is verified in the Settliv app across phone and desktop web layouts.</p>
+        <div id="features-matrix"></div>
       </div>
     </section>
 
-    <section class="section theme-ink-800 closing-band">
-      <div class="container">
-        <p class="mono-label">READY WHEN YOU ARE</p>
-        <h2 class="section-title">Next trip, nobody has to keep <span class="accent-emerald">score.</span></h2>
-        <div class="cta-row" style="margin-top: 24px;">
-          <a href="https://settliv.vercel.app?go=signup" class="btn btn-primary">Create free account</a>
-          <a href="https://settliv.vercel.app?go=explore" class="btn btn-ghost">Try it without signing up</a>
-        </div>
-      </div>
-    </section>
+    <nav id="features-subnav" class="features-subnav" aria-label="Features index"></nav>
+
+    <div id="features-list"></div>
+
+    <div class="settle-divider" data-divider><div class="container settle-divider__inner"><span class="settle-divider__dot settle-divider__dot--e" aria-hidden="true"></span><span class="settle-divider__dot settle-divider__dot--c" aria-hidden="true"></span></div></div>
+
+    <section id="features-closing" class="section theme-ink-800 closing-band" aria-label="Get started"></section>
   </main>
 
   <footer id="site-footer"></footer>

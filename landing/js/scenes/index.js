@@ -5,6 +5,8 @@ import { mount as mountQuickAdd } from './quickadd.js';
 import { mount as mountSms } from './sms.js';
 import { mount as mountGroups } from './groups.js';
 import { mount as mountInsights } from './insights.js';
+import { mount as mountThemes } from './themes.js';
+import { mount as mountPrivacy } from './privacy.js';
 
 export const SCENES = {
   split: {
@@ -55,6 +57,20 @@ export const SCENES = {
     title: 'See where it went.',
     sub: 'Monthly overview, categories and budgets.',
     mount: mountInsights,
+  },
+  themes: {
+    tab: 'THEMES',
+    bgToken: 'paper',
+    title: 'Light or dark.',
+    sub: 'Switch themes anytime in Settings.',
+    mount: mountThemes,
+  },
+  privacy: {
+    tab: 'PRIVACY',
+    bgToken: 'ink-900',
+    title: 'Private by default.',
+    sub: 'Row-level security on cloud sync; demo stays on-device.',
+    mount: mountPrivacy,
   },
 };
 
