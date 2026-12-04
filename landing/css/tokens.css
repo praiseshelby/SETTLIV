@@ -1,21 +1,42 @@
-/* Living Poster — Colour Tokens, Typography & Grid (Single Source of Truth) */
+/* SITE SPEC v2 — Colour Tokens, Typography & Grid (ONLY file with hex values) */
 :root {
-  --ink-950: #04060D;
-  --ink-900: #070B16;
-  --ink-800: #0D1426;
-  --white: #F7FAFF;
-  --text-2: #A7B1C6;
-  --hairline: rgba(247, 250, 255, 0.12);
-  --emerald: #19E3A1;
-  --coral: #FF6A55;
-  --paper: #EEF2F7;
-  --paper-ink: #0A1020;
+  /* Dark navy base (not black) */
+  --ink-900: #0B1230;
+  --ink-800: #121B45;
+  --ink-700: #1A2556;
 
+  /* Light paper surfaces */
+  --paper: #F2F5FA;
+  --paper-2: #E6ECF5;
+
+  /* Ink & secondary text */
+  --white: #F7FAFF;
+  --text-2-dark: #B3BCD6;
+  --text-2-paper: #4A5573;
+
+  /* Accents */
+  --emerald: #19E3A1;
+  --emerald-deep: #0AA878;
+  --coral: #FF6A55;
+  --lime: #D4FF3A;
+
+  /* Hairlines & surfaces */
+  --hairline-dark: rgba(247, 250, 255, 0.14);
+  --hairline-paper: rgba(11, 18, 48, 0.12);
+  --nav-scrolled: rgba(11, 18, 48, 0.88);
+  --glow-emerald: rgba(25, 227, 161, 0.14);
+  --glow-coral: rgba(255, 106, 85, 0.10);
+  --grid-line-dark: rgba(247, 250, 255, 0.045);
+  --shadow-3d-a: rgba(11, 18, 48, 0.24);
+  --shadow-3d-b: rgba(11, 18, 48, 0.14);
+
+  /* Typography */
   --font-display: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
   --font-serif: 'Instrument Serif', Georgia, serif;
   --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
+  /* Layout */
   --container-max: 1280px;
   --gutter: 24px;
   --nav-h: 76px;

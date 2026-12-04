@@ -31,8 +31,8 @@ export function initNav() {
         <svg class="lockup__svg" viewBox="0 0 28 28" aria-hidden="true">
           <circle class="lockup__ring" cx="14" cy="14" r="11" />
           <circle class="lockup__pulse" cx="14" cy="14" r="11" />
-          <circle class="lockup__dot lockup__dot--e" cx="25" cy="14" r="3" fill="#19E3A1" />
-          <circle class="lockup__dot lockup__dot--c" cx="3" cy="14" r="3" fill="#FF6A55" />
+          <circle class="lockup__dot lockup__dot--e" cx="25" cy="14" r="3" />
+          <circle class="lockup__dot lockup__dot--c" cx="3" cy="14" r="3" />
         </svg>
         <span class="lockup__wordmark">SETTLIV</span>
       </a>
@@ -52,7 +52,6 @@ export function initNav() {
     </div>
   `;
 
-  // Mobile sheet
   const sheet = document.createElement('div');
   sheet.id = 'nav-sheet';
   sheet.className = 'nav-sheet';
@@ -62,7 +61,7 @@ export function initNav() {
     <a href="/about">${COPY.nav.about}</a>
     <a href="${tryHref}">${COPY.nav.tryIt}</a>
     <a href="${appLink('signin')}">${COPY.nav.signIn}</a>
-    <a href="${appLink('signup')}" style="color: var(--emerald);">${COPY.nav.createAccount}</a>
+    <a href="${appLink('signup')}" class="nav-sheet__cta">${COPY.nav.createAccount}</a>
   `;
   document.body.appendChild(sheet);
 
@@ -76,14 +75,12 @@ export function initNav() {
   closeBtn.addEventListener('click', () => toggleSheet(false));
   sheet.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => toggleSheet(false)));
 
-  // Scroll blur threshold (24px)
   const updateScroll = () => {
     navHost.classList.toggle('is-scrolled', window.scrollY >= 24);
   };
   updateScroll();
   window.addEventListener('scroll', updateScroll, { passive: true });
 
-  // SVG orbiting dots + ~8s meet pulse + hover merge
   initLockupOrbit(navHost.querySelector('.lockup'));
   initDebugTools();
 }
@@ -94,7 +91,6 @@ function initLockupOrbit(lockup) {
   const dotC = lockup.querySelector('.lockup__dot--c');
   const pulse = lockup.querySelector('.lockup__pulse');
   if (!dotE || !dotC || !pulse) return;
-
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   let angleE = 0;
@@ -116,7 +112,6 @@ function initLockupOrbit(lockup) {
     lastTime = now;
 
     if (hovering) {
-      // Speed up & converge at top (angle -PI/2)
       const target = -Math.PI / 2;
       angleE += (target - angleE) * 0.14;
       angleC += (target - angleC) * 0.14;

@@ -1,79 +1,83 @@
 // 90-frame FPS Governor & ?perf=1 HUD
-// Tiers: 28000 -> 14000 -> 6000 -> CSS fallback (two radial lights + fine dot grid)
+// If average frame time > 22ms over 90 frames (or ?lite=1), switches to LITE mode.
 
-export function createGovernor({ onTierChange, onFallback } = {}) {
+export function createGovernor({ onLite } = {}) {
   const params = new URLSearchParams(window.location.search);
   const showPerf = params.get('perf') === '1';
-  const forceFallback = params.get('fallback') === '1';
+  const forceLite = params.get('lite') === '1';
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const TIERS = [28000, 14000, 6000];
-  let tierIdx = 0;
+  let isLite = forceLite || reducedMotion;
   let frameTimes = [];
   let lastNow = 0;
   let emaFps = 60;
   let emaMs = 16.6;
-  let stopped = forceFallback;
+  let rafId = 0;
 
   let hud = null;
   if (showPerf) {
     hud = document.createElement('div');
     hud.className = 'perf-hud';
     hud.setAttribute('aria-live', 'off');
-    hud.textContent = 'PERF: booting...';
+    hud.textContent = reducedMotion
+      ? 'MODE: REDUCED'
+      : forceLite
+        ? 'MODE: LITE (forced)'
+        : 'MODE: FULL | measuring...';
     document.body.appendChild(hud);
   }
 
-  if (forceFallback && typeof onFallback === 'function') {
-    queueMicrotask(() => onFallback('forced-fallback'));
+  if (isLite && typeof onLite === 'function') {
+    queueMicrotask(() => onLite(reducedMotion ? 'reduced' : 'forced-lite'));
   }
 
-  return {
-    get count() {
-      return TIERS[tierIdx];
-    },
-    get reducedMotion() {
-      return reducedMotion;
-    },
-    get stopped() {
-      return stopped;
-    },
-    tick(now) {
-      if (stopped) return false;
-      if (lastNow === 0) {
-        lastNow = now;
-        return true;
-      }
-      const dt = now - lastNow;
+  const loop = (now) => {
+    rafId = requestAnimationFrame(loop);
+    if (document.hidden) {
       lastNow = now;
-      if (dt <= 0 || dt > 500) return true;
+      return;
+    }
+    if (lastNow === 0) {
+      lastNow = now;
+      return;
+    }
+    const dt = now - lastNow;
+    lastNow = now;
+    if (dt <= 0 || dt > 500) return;
 
-      emaMs = emaMs * 0.9 + dt * 0.1;
-      emaFps = 1000 / Math.max(1, emaMs);
+    emaMs = emaMs * 0.9 + dt * 0.1;
+    emaFps = 1000 / Math.max(1, emaMs);
 
-      if (hud && frameTimes.length % 6 === 0) {
-        hud.textContent = `N=${TIERS[tierIdx]} | ${emaFps.toFixed(1)} fps | ${emaMs.toFixed(1)} ms`;
-      }
+    if (hud && frameTimes.length % 10 === 0) {
+      const label = isLite ? 'LITE' : 'FULL';
+      hud.textContent = `MODE: ${label} | ${emaFps.toFixed(1)} fps | ${emaMs.toFixed(1)} ms`;
+    }
 
-      if (reducedMotion) return true;
-
+    if (!isLite) {
       frameTimes.push(dt);
       if (frameTimes.length >= 90) {
         const avgMs = frameTimes.reduce((a, b) => a + b, 0) / frameTimes.length;
         frameTimes = [];
         if (avgMs > 22) {
-          if (tierIdx < TIERS.length - 1) {
-            tierIdx += 1;
-            if (typeof onTierChange === 'function') onTierChange(TIERS[tierIdx]);
-          } else if (1000 / avgMs < 40) {
-            stopped = true;
-            if (hud) hud.textContent = `CSS FALLBACK (${(1000 / avgMs).toFixed(1)} fps)`;
-            if (typeof onFallback === 'function') onFallback('low-fps');
-            return false;
-          }
+          isLite = true;
+          if (hud) hud.textContent = `MODE: LITE (${avgMs.toFixed(1)} ms avg)`;
+          if (typeof onLite === 'function') onLite('slow-frames');
         }
       }
-      return true;
+    }
+  };
+
+  if (!reducedMotion) {
+    rafId = requestAnimationFrame(loop);
+    window.addEventListener('pagehide', () => cancelAnimationFrame(rafId), { once: true });
+  }
+
+  return {
+    get isLite() {
+      return isLite;
+    },
+    get reducedMotion() {
+      return reducedMotion;
     },
   };
 }
