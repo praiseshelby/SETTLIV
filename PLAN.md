@@ -1050,3 +1050,8 @@ Project root: C:\Users\shelb\Downloads\SETTLIV-X. Never read, write or run anyth
 | See where it went: Monthly spending overview, categories and budgets | `lib/features/insights/presentation/insights_screen.dart` (`InsightsTab.overview`, `InsightsTab.budgets`) | VERIFIED |
 | Roller words: splitting, settling, nudging, tracking, budgeting | `SplitCalculator`, `SettleSheet`, `NudgeSheet`, `ActivityScreen`, `InsightsScreen` | VERIFIED |
 
+| Highlights: Nudges, free core, no ads, no upsells | `lib/features/group_detail/sheets/nudge_sheet.dart`, `landing_features_page.dart` | VERIFIED |
+| Explore without an account (sample data stays on device; groups/invites need account) | `lib/core/auth/auth_provider.dart` (`enterGuestMode`), `lib/core/auth/sharing_needs_account_sheet.dart` | VERIFIED |
+| Simulator: Equal split, integer paise, Indian grouping, BalanceEngine netting | `lib/data/engine/split_calculator.dart`, `lib/data/engine/balance_engine.dart`, `test/p24_balance_fixtures_test.dart` (12/12 parity) | VERIFIED |
+| Devices: Switch between app layout and web layouts after sign in | `lib/core/profile/experience_mode.dart`, `lib/core/widgets/experience_shell.dart` | VERIFIED |
+| FAQ: Offline/local cache, Supabase RLS, UPI settlement, Privacy policy route (`/privacy`) | `persistent_app_repository.dart`, `supabase/migrations/`, `settle_sheet.dart`, `app_router.dart` (`/privacy`) | VERIFIED |

@@ -1,6 +1,7 @@
 import { COPY, HERO_STAGE_SIDE, appLink } from './site-config.js';
 import { createGovernor } from './governor.js';
 import { HERO_SCENE_ORDER, SCENES } from './scenes/index.js';
+import { initSet3Sections } from './sections.js';
 
 export function initHome() {
   const hero = document.getElementById('hero');
@@ -38,8 +39,11 @@ export function initHome() {
     registerCtrl: (c) => activeControllers.add(c),
     unregisterCtrl: (c) => activeControllers.delete(c),
   });
+  initSet3Sections({
+    getIsLite: () => liteMode,
+    reduced: gov.reducedMotion,
+  });
   initSettleDividers(gov.reducedMotion);
-  initClosingBand();
 
   if (heroStageApi && gov.isLite) {
     heroStageApi.pauseAutoplay();

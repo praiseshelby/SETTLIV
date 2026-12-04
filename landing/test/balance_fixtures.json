@@ -1,0 +1,503 @@
+[
+  {
+    "name": "2 people, one pays even",
+    "rows": [
+      {
+        "id": "a",
+        "paidPaise": 10000
+      },
+      {
+        "id": "b",
+        "paidPaise": 0
+      }
+    ],
+    "expected": {
+      "totalPaise": 10000,
+      "netBalances": {
+        "a": 5000,
+        "b": -5000
+      },
+      "debts": [
+        {
+          "fromPersonId": "b",
+          "toPersonId": "a",
+          "amount": 5000
+        }
+      ]
+    }
+  },
+  {
+    "name": "3 people, remainder 1 paisa to payer",
+    "rows": [
+      {
+        "id": "a",
+        "paidPaise": 10000
+      },
+      {
+        "id": "b",
+        "paidPaise": 0
+      },
+      {
+        "id": "c",
+        "paidPaise": 0
+      }
+    ],
+    "expected": {
+      "totalPaise": 10000,
+      "netBalances": {
+        "a": 6666,
+        "b": -3333,
+        "c": -3333
+      },
+      "debts": [
+        {
+          "fromPersonId": "b",
+          "toPersonId": "a",
+          "amount": 3333
+        },
+        {
+          "fromPersonId": "c",
+          "toPersonId": "a",
+          "amount": 3333
+        }
+      ]
+    }
+  },
+  {
+    "name": "3 people, both pay uneven",
+    "rows": [
+      {
+        "id": "a",
+        "paidPaise": 120000
+      },
+      {
+        "id": "b",
+        "paidPaise": 45000
+      },
+      {
+        "id": "c",
+        "paidPaise": 0
+      }
+    ],
+    "expected": {
+      "totalPaise": 165000,
+      "netBalances": {
+        "a": 65000,
+        "b": -10000,
+        "c": -55000
+      },
+      "debts": [
+        {
+          "fromPersonId": "c",
+          "toPersonId": "a",
+          "amount": 55000
+        },
+        {
+          "fromPersonId": "b",
+          "toPersonId": "a",
+          "amount": 10000
+        }
+      ]
+    }
+  },
+  {
+    "name": "4 people, 2 pay with odd paise",
+    "rows": [
+      {
+        "id": "a",
+        "paidPaise": 10001
+      },
+      {
+        "id": "b",
+        "paidPaise": 5003
+      },
+      {
+        "id": "c",
+        "paidPaise": 0
+      },
+      {
+        "id": "d",
+        "paidPaise": 0
+      }
+    ],
+    "expected": {
+      "totalPaise": 15004,
+      "netBalances": {
+        "a": 6249,
+        "b": 1252,
+        "c": -3751,
+        "d": -3750
+      },
+      "debts": [
+        {
+          "fromPersonId": "c",
+          "toPersonId": "a",
+          "amount": 3751
+        },
+        {
+          "fromPersonId": "d",
+          "toPersonId": "a",
+          "amount": 2498
+        },
+        {
+          "fromPersonId": "d",
+          "toPersonId": "b",
+          "amount": 1252
+        }
+      ]
+    }
+  },
+  {
+    "name": "5 people, 3 payers",
+    "rows": [
+      {
+        "id": "a",
+        "paidPaise": 250000
+      },
+      {
+        "id": "b",
+        "paidPaise": 75000
+      },
+      {
+        "id": "c",
+        "paidPaise": 12500
+      },
+      {
+        "id": "d",
+        "paidPaise": 0
+      },
+      {
+        "id": "e",
+        "paidPaise": 0
+      }
+    ],
+    "expected": {
+      "totalPaise": 337500,
+      "netBalances": {
+        "a": 182500,
+        "b": 7500,
+        "c": -55000,
+        "d": -67500,
+        "e": -67500
+      },
+      "debts": [
+        {
+          "fromPersonId": "d",
+          "toPersonId": "a",
+          "amount": 67500
+        },
+        {
+          "fromPersonId": "e",
+          "toPersonId": "a",
+          "amount": 67500
+        },
+        {
+          "fromPersonId": "c",
+          "toPersonId": "a",
+          "amount": 47500
+        },
+        {
+          "fromPersonId": "c",
+          "toPersonId": "b",
+          "amount": 7500
+        }
+      ]
+    }
+  },
+  {
+    "name": "6 people, single payer",
+    "rows": [
+      {
+        "id": "a",
+        "paidPaise": 0
+      },
+      {
+        "id": "b",
+        "paidPaise": 99999
+      },
+      {
+        "id": "c",
+        "paidPaise": 0
+      },
+      {
+        "id": "d",
+        "paidPaise": 0
+      },
+      {
+        "id": "e",
+        "paidPaise": 0
+      },
+      {
+        "id": "f",
+        "paidPaise": 0
+      }
+    ],
+    "expected": {
+      "totalPaise": 99999,
+      "netBalances": {
+        "a": -16667,
+        "b": 83332,
+        "c": -16667,
+        "d": -16666,
+        "e": -16666,
+        "f": -16666
+      },
+      "debts": [
+        {
+          "fromPersonId": "a",
+          "toPersonId": "b",
+          "amount": 16667
+        },
+        {
+          "fromPersonId": "c",
+          "toPersonId": "b",
+          "amount": 16667
+        },
+        {
+          "fromPersonId": "d",
+          "toPersonId": "b",
+          "amount": 16666
+        },
+        {
+          "fromPersonId": "e",
+          "toPersonId": "b",
+          "amount": 16666
+        },
+        {
+          "fromPersonId": "f",
+          "toPersonId": "b",
+          "amount": 16666
+        }
+      ]
+    }
+  },
+  {
+    "name": "3 people, all equal",
+    "rows": [
+      {
+        "id": "a",
+        "paidPaise": 30000
+      },
+      {
+        "id": "b",
+        "paidPaise": 30000
+      },
+      {
+        "id": "c",
+        "paidPaise": 30000
+      }
+    ],
+    "expected": {
+      "totalPaise": 90000,
+      "netBalances": {
+        "a": 0,
+        "b": 0,
+        "c": 0
+      },
+      "debts": []
+    }
+  },
+  {
+    "name": "2 people, zero spend",
+    "rows": [
+      {
+        "id": "a",
+        "paidPaise": 0
+      },
+      {
+        "id": "b",
+        "paidPaise": 0
+      }
+    ],
+    "expected": {
+      "totalPaise": 0,
+      "netBalances": {
+        "a": 0,
+        "b": 0
+      },
+      "debts": []
+    }
+  },
+  {
+    "name": "4 people, large lakh amounts",
+    "rows": [
+      {
+        "id": "a",
+        "paidPaise": 123456700
+      },
+      {
+        "id": "b",
+        "paidPaise": 4500000
+      },
+      {
+        "id": "c",
+        "paidPaise": 0
+      },
+      {
+        "id": "d",
+        "paidPaise": 1250000
+      }
+    ],
+    "expected": {
+      "totalPaise": 129206700,
+      "netBalances": {
+        "a": 91155025,
+        "b": -27801675,
+        "c": -32301675,
+        "d": -31051675
+      },
+      "debts": [
+        {
+          "fromPersonId": "c",
+          "toPersonId": "a",
+          "amount": 32301675
+        },
+        {
+          "fromPersonId": "d",
+          "toPersonId": "a",
+          "amount": 31051675
+        },
+        {
+          "fromPersonId": "b",
+          "toPersonId": "a",
+          "amount": 27801675
+        }
+      ]
+    }
+  },
+  {
+    "name": "6 people, 5 payers mixed",
+    "rows": [
+      {
+        "id": "a",
+        "paidPaise": 15432
+      },
+      {
+        "id": "b",
+        "paidPaise": 8765
+      },
+      {
+        "id": "c",
+        "paidPaise": 4321
+      },
+      {
+        "id": "d",
+        "paidPaise": 9999
+      },
+      {
+        "id": "e",
+        "paidPaise": 100
+      },
+      {
+        "id": "f",
+        "paidPaise": 0
+      }
+    ],
+    "expected": {
+      "totalPaise": 38617,
+      "netBalances": {
+        "a": 8995,
+        "b": 2328,
+        "c": -2116,
+        "d": 3563,
+        "e": -6336,
+        "f": -6434
+      },
+      "debts": [
+        {
+          "fromPersonId": "f",
+          "toPersonId": "a",
+          "amount": 6434
+        },
+        {
+          "fromPersonId": "e",
+          "toPersonId": "a",
+          "amount": 2561
+        },
+        {
+          "fromPersonId": "e",
+          "toPersonId": "d",
+          "amount": 3563
+        },
+        {
+          "fromPersonId": "e",
+          "toPersonId": "b",
+          "amount": 212
+        },
+        {
+          "fromPersonId": "c",
+          "toPersonId": "b",
+          "amount": 2116
+        }
+      ]
+    }
+  },
+  {
+    "name": "3 people, tiny 1 paisa",
+    "rows": [
+      {
+        "id": "a",
+        "paidPaise": 1
+      },
+      {
+        "id": "b",
+        "paidPaise": 0
+      },
+      {
+        "id": "c",
+        "paidPaise": 0
+      }
+    ],
+    "expected": {
+      "totalPaise": 1,
+      "netBalances": {
+        "a": 0,
+        "b": 0,
+        "c": 0
+      },
+      "debts": []
+    }
+  },
+  {
+    "name": "4 people, 2 equal payers",
+    "rows": [
+      {
+        "id": "a",
+        "paidPaise": 50000
+      },
+      {
+        "id": "b",
+        "paidPaise": 50000
+      },
+      {
+        "id": "c",
+        "paidPaise": 0
+      },
+      {
+        "id": "d",
+        "paidPaise": 0
+      }
+    ],
+    "expected": {
+      "totalPaise": 100000,
+      "netBalances": {
+        "a": 25000,
+        "b": 25000,
+        "c": -25000,
+        "d": -25000
+      },
+      "debts": [
+        {
+          "fromPersonId": "c",
+          "toPersonId": "a",
+          "amount": 25000
+        },
+        {
+          "fromPersonId": "d",
+          "toPersonId": "b",
+          "amount": 25000
+        }
+      ]
+    }
+  }
+]

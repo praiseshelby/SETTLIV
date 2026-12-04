@@ -1,0 +1,575 @@
+import { APP_URL, COPY, appLink } from './site-config.js';
+import { computeGroupEqualBalances, formatINR } from './balance-engine.js';
+
+export function initSet3Sections({ getIsLite, reduced } = {}) {
+  renderHighlights({ getIsLite, reduced });
+  renderExplore({ reduced });
+  renderSimulator();
+  renderDevices({ getIsLite, reduced });
+  renderFaq();
+  renderFinalCtaAndWordmark({ reduced });
+}
+
+function renderHighlights({ reduced }) {
+  const host = document.getElementById('highlights');
+  if (!host) return;
+
+  const cells = [
+    {
+      span: 5,
+      title: 'Shared groups',
+      body: 'Separate ledgers for flatmates, trips and office lunches with 8-character join codes.',
+      svg: `
+        <svg class="bento-svg" viewBox="0 0 180 96" aria-hidden="true">
+          <circle cx="90" cy="48" r="32" fill="none" stroke="var(--hairline-dark)" stroke-width="1.5" stroke-dasharray="4 5"/>
+          <g class="bento-orbit">
+            <circle cx="90" cy="16" r="8" fill="var(--emerald)"/>
+            <circle cx="122" cy="48" r="8" fill="var(--coral)"/>
+            <circle cx="90" cy="80" r="8" fill="var(--white)"/>
+          </g>
+        </svg>
+      `,
+    },
+    {
+      span: 7,
+      title: 'Smart capture',
+      body: 'Rule-based Quick add and Paste SMS parsing run on-device to prefill amount, merchant and date.',
+      svg: `
+        <svg class="bento-svg" viewBox="0 0 240 96" aria-hidden="true">
+          <rect x="20" y="20" width="200" height="12" rx="6" fill="var(--hairline-dark)"/>
+          <rect x="20" y="42" width="150" height="12" rx="6" fill="var(--hairline-dark)"/>
+          <rect x="20" y="64" width="175" height="12" rx="6" fill="var(--hairline-dark)"/>
+          <rect class="bento-scan" x="18" y="14" width="4" height="68" rx="2" fill="var(--emerald)"/>
+        </svg>
+      `,
+    },
+    {
+      span: 4,
+      title: 'Settle over UPI',
+      body: 'Opens your UPI app with the recipient and amount prefilled, then records the settlement.',
+      svg: `
+        <svg class="bento-svg" viewBox="0 0 160 96" aria-hidden="true">
+          <circle cx="80" cy="48" r="14" fill="none" stroke="var(--emerald)" stroke-width="1.5" opacity="0.5"/>
+          <circle class="bento-pulse" cx="80" cy="48" r="28" fill="none" stroke="var(--emerald)" stroke-width="1.5"/>
+          <circle cx="80" cy="48" r="5" fill="var(--emerald)"/>
+        </svg>
+      `,
+    },
+    {
+      span: 8,
+      title: 'Insights and budgets',
+      body: 'Monthly category breakdowns, Month in review and budget tracking in one place.',
+      svg: `
+        <svg class="bento-svg" viewBox="0 0 240 96" aria-hidden="true">
+          <rect class="bento-bar" x="24" y="44" width="24" height="36" rx="6" fill="var(--emerald)"/>
+          <rect class="bento-bar" x="62" y="28" width="24" height="52" rx="6" fill="var(--white)" opacity="0.8"/>
+          <rect class="bento-bar" x="100" y="52" width="24" height="28" rx="6" fill="var(--coral)"/>
+          <rect class="bento-bar" x="138" y="22" width="24" height="58" rx="6" fill="var(--emerald)"/>
+          <path class="bento-line" d="M36 40 L74 24 L112 46 L150 18 L206 30" fill="none" stroke="var(--coral)" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+      `,
+    },
+    {
+      span: 7,
+      title: 'Nudges',
+      body: 'Copy a clean payment reminder with the exact rupee balance when someone forgets.',
+      svg: `
+        <svg class="bento-svg" viewBox="0 0 200 96" aria-hidden="true">
+          <circle cx="100" cy="48" r="6" fill="var(--coral)"/>
+          <circle class="bento-ripple" cx="100" cy="48" r="22" fill="none" stroke="var(--coral)" stroke-width="1.5"/>
+          <circle class="bento-ripple bento-ripple--2" cx="100" cy="48" r="38" fill="none" stroke="var(--coral)" stroke-width="1.5"/>
+        </svg>
+      `,
+    },
+    {
+      span: 5,
+      title: 'Free core, no ads, no upsells',
+      body: 'No banners, no promoted loans, no clutter.',
+      svg: `
+        <div class="bento-ticks${reduced ? ' is-static' : ''}">
+          <div class="bento-tick-row"><span>FREE CORE</span><span>&#10003;</span></div>
+          <div class="bento-tick-row"><span>NO ADS</span><span>&#10003;</span></div>
+          <div class="bento-tick-row"><span>NO UPSELLS</span><span>&#10003;</span></div>
+        </div>
+      `,
+    },
+  ];
+
+  host.innerHTML = `
+    <div class="container">
+      <p class="mono-label">HIGHLIGHTS</p>
+      <h2 class="section-title">What you <span class="accent-emerald">get.</span></h2>
+      <div class="grid-12 bento-grid">
+        ${cells
+          .map(
+            (c) => `
+          <article class="bento-cell bento-cell--span${c.span}" data-spotlight>
+            <div class="bento-cell__media">${c.svg}</div>
+            <div>
+              <h3 class="bento-cell__title">${c.title}</h3>
+              <p class="bento-cell__body">${c.body}</p>
+            </div>
+          </article>
+        `,
+          )
+          .join('')}
+      </div>
+    </div>
+  `;
+
+  if (!reduced && navigator.maxTouchPoints === 0) {
+    host.querySelectorAll('[data-spotlight]').forEach((card) => {
+      card.addEventListener('pointermove', (e) => {
+        const r = card.getBoundingClientRect();
+        card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+        card.style.setProperty('--my', `${e.clientY - r.top}px`);
+      }, { passive: true });
+    });
+  }
+}
+
+function renderExplore({ reduced }) {
+  const host = document.getElementById('explore');
+  if (!host) return;
+
+  host.innerHTML = `
+    <div class="container">
+      <div class="grid-12 explore__grid">
+        <div class="explore__copy">
+          <p class="mono-label explore__eyebrow">TRY IT FIRST</p>
+          <h2 class="section-title">Look around <span class="accent-serif-ink">first.</span></h2>
+          <p class="prose explore__body">Open Settliv with sample data that stays on your device. Groups and invites need an account.</p>
+          <div class="cta-row" style="margin-top: 28px;">
+            <a href="${appLink('explore')}" class="btn btn-explore-primary">Explore without an account</a>
+            <a href="${appLink('signup')}" class="explore__link">Create account</a>
+          </div>
+        </div>
+        <div class="explore__art">
+          <svg class="scene-svg explore-svg${reduced ? ' is-static' : ''}" viewBox="0 0 440 440" role="img" aria-label="Concentric settle rings with doorway">
+            <defs>
+              <linearGradient id="exp-ring-grad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="var(--ink-900)" stop-opacity="0.28"/>
+                <stop offset="100%" stop-color="var(--ink-900)" stop-opacity="0.08"/>
+              </linearGradient>
+              <linearGradient id="exp-door-grad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="var(--ink-900)"/>
+                <stop offset="100%" stop-color="var(--ink-700)"/>
+              </linearGradient>
+            </defs>
+            <g data-depth="1">
+              <rect x="44" y="44" width="352" height="352" rx="176" fill="none" stroke="url(#exp-ring-grad)" stroke-width="2"/>
+              <rect x="92" y="92" width="256" height="256" rx="128" fill="none" stroke="var(--ink-900)" stroke-opacity="0.22" stroke-width="1.5" stroke-dasharray="6 8"/>
+            </g>
+            <g data-depth="2" class="explore-door">
+              <rect x="166" y="132" width="108" height="176" rx="54" fill="url(#exp-door-grad)"/>
+              <path d="M180 144 A44 44 0 0 1 260 144" fill="none" stroke="var(--white)" stroke-opacity="0.35" stroke-width="1.5"/>
+              <circle cx="248" cy="224" r="6" fill="var(--emerald)"/>
+            </g>
+            <g data-depth="3" class="explore-orbit">
+              <circle cx="220" cy="44" r="10" fill="var(--emerald-deep)" stroke="var(--white)" stroke-width="2"/>
+              <circle cx="220" cy="396" r="10" fill="var(--coral)" stroke="var(--white)" stroke-width="2"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderSimulator() {
+  const host = document.getElementById('simulator');
+  if (!host) return;
+
+  let rows = [
+    { id: 'p1', name: '', paid: '' },
+    { id: 'p2', name: '', paid: '' },
+  ];
+  let nextId = 3;
+
+  host.innerHTML = `
+    <div class="container">
+      <div class="grid-12 sim__grid">
+        <div class="sim__intro">
+          <p class="mono-label">THE MATHS</p>
+          <h2 class="section-title">Try the <span class="accent-emerald">maths.</span></h2>
+          <p class="prose">Add who paid what. See who owes whom.</p>
+        </div>
+
+        <div class="sim__panel">
+          <div id="sim-rows" class="sim__rows" role="group" aria-label="People and amounts paid"></div>
+          <div class="sim__actions">
+            <button type="button" id="sim-add" class="btn btn-sim-add">Add person</button>
+            <button type="button" id="sim-reset" class="sim__text-btn">Reset</button>
+            <button type="button" id="sim-sample" class="sim__text-btn sim__text-btn--quiet">Fill with sample data</button>
+          </div>
+          <div id="sim-output" class="sim__output" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const rowsEl = host.querySelector('#sim-rows');
+  const outEl = host.querySelector('#sim-output');
+  const addBtn = host.querySelector('#sim-add');
+  const resetBtn = host.querySelector('#sim-reset');
+  const sampleBtn = host.querySelector('#sim-sample');
+
+  const parsePaise = (val) => {
+    const cleaned = String(val || '').replace(/[^0-9.]/g, '');
+    const num = parseFloat(cleaned);
+    if (!Number.isFinite(num) || num <= 0) return 0;
+    return Math.min(10000000000, Math.round(num * 100));
+  };
+
+  const renderOutput = () => {
+    const engineRows = rows.map((r, i) => ({
+      id: r.id,
+      displayName: r.name.trim() || `Person ${i + 1}`,
+      paidPaise: parsePaise(r.paid),
+    }));
+    const res = computeGroupEqualBalances(engineRows);
+    const nameMap = Object.fromEntries(engineRows.map((r) => [r.id, r.displayName]));
+
+    const netHtml = engineRows
+      .map((r) => {
+        const bal = res.netBalances[r.id] || 0;
+        const cls = bal > 0 ? 'is-owed' : bal < 0 ? 'is-owes' : '';
+        const text = bal > 0 ? `+${formatINR(bal)}` : bal < 0 ? `-${formatINR(-bal)}` : formatINR(0);
+        return `<div class="sim__net ${cls}"><span>${esc(r.displayName)}</span><span class="tabular-nums">${text}</span></div>`;
+      })
+      .join('');
+
+    const debtsHtml = res.debts.length === 0
+      ? `<p class="sim__empty">${res.totalPaise === 0 ? 'Enter amounts above to calculate.' : 'Everyone is settled.'}</p>`
+      : res.debts
+          .map(
+            (d) => `
+          <div class="sim__transfer">
+            <span>${esc(nameMap[d.fromPersonId])}</span>
+            <span class="sim__arrow" aria-hidden="true">&#8594;</span>
+            <span>${esc(nameMap[d.toPersonId])}</span>
+            <strong class="tabular-nums">${formatINR(d.amount)}</strong>
+          </div>
+        `,
+          )
+          .join('');
+
+    outEl.innerHTML = `
+      <div class="sim__subhead">Net balance</div>
+      <div class="sim__nets">${netHtml}</div>
+      <div class="sim__subhead" style="margin-top: 16px;">Who pays whom</div>
+      <div class="sim__transfers">${debtsHtml}</div>
+    `;
+  };
+
+  const renderRows = () => {
+    rowsEl.innerHTML = rows
+      .map(
+        (r, i) => `
+      <div class="sim__row">
+        <label class="sr-only" for="sim-name-${r.id}">Person ${i + 1} name</label>
+        <input id="sim-name-${r.id}" type="text" class="sim__input" placeholder="Name" maxlength="24" value="${esc(r.name)}" data-field="name" data-idx="${i}">
+        <label class="sr-only" for="sim-paid-${r.id}">Person ${i + 1} paid amount</label>
+        <input id="sim-paid-${r.id}" type="number" min="0" step="1" class="sim__input sim__input--num tabular-nums" placeholder="Paid" value="${esc(r.paid)}" data-field="paid" data-idx="${i}">
+        ${rows.length > 2 ? `<button type="button" class="sim__del" data-del="${i}" aria-label="Remove person ${i + 1}">&times;</button>` : ''}
+      </div>
+    `,
+      )
+      .join('');
+    addBtn.disabled = rows.length >= 6;
+    renderOutput();
+  };
+
+  rowsEl.addEventListener('input', (e) => {
+    const t = e.target;
+    if (!(t instanceof HTMLInputElement)) return;
+    const idx = Number(t.dataset.idx);
+    if (!Number.isInteger(idx) || !rows[idx]) return;
+    rows[idx][t.dataset.field] = t.value;
+    renderOutput();
+  });
+
+  rowsEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-del]');
+    if (!btn || rows.length <= 2) return;
+    rows.splice(Number(btn.dataset.del), 1);
+    renderRows();
+  });
+
+  addBtn.addEventListener('click', () => {
+    if (rows.length >= 6) return;
+    rows.push({ id: `p${nextId++}`, name: '', paid: '' });
+    renderRows();
+  });
+
+  resetBtn.addEventListener('click', () => {
+    rows = [
+      { id: 'p1', name: '', paid: '' },
+      { id: 'p2', name: '', paid: '' },
+    ];
+    renderRows();
+  });
+
+  sampleBtn.addEventListener('click', () => {
+    rows = [
+      { id: 'p1', name: 'Person A', paid: '1200' },
+      { id: 'p2', name: 'Person B', paid: '450' },
+      { id: 'p3', name: 'Person C', paid: '0' },
+    ];
+    renderRows();
+  });
+
+  renderRows();
+}
+
+function renderDevices({ reduced }) {
+  const host = document.getElementById('devices');
+  if (!host) return;
+
+  const layouts = [
+    {
+      label: 'APP LAYOUT',
+      svg: `
+        <svg class="devices-svg" viewBox="0 0 360 280" role="img" aria-label="Phone app layout outline">
+          <rect x="122" y="20" width="116" height="224" rx="22" fill="none" stroke="var(--emerald)" stroke-width="2" class="device-stroke"/>
+          <rect x="138" y="48" width="84" height="32" rx="8" fill="var(--hairline-dark)"/>
+          <rect x="138" y="92" width="84" height="16" rx="6" fill="var(--hairline-dark)"/>
+          <rect x="138" y="118" width="60" height="16" rx="6" fill="var(--hairline-dark)"/>
+        </svg>
+      `,
+    },
+    {
+      label: 'WEB COMPACT',
+      svg: `
+        <svg class="devices-svg" viewBox="0 0 360 280" role="img" aria-label="Tablet compact web layout outline">
+          <rect x="70" y="28" width="220" height="208" rx="20" fill="none" stroke="var(--coral)" stroke-width="2" class="device-stroke"/>
+          <rect x="92" y="54" width="176" height="36" rx="8" fill="var(--hairline-dark)"/>
+          <rect x="92" y="106" width="80" height="84" rx="8" fill="var(--hairline-dark)"/>
+          <rect x="188" y="106" width="80" height="84" rx="8" fill="var(--hairline-dark)"/>
+        </svg>
+      `,
+    },
+    {
+      label: 'WEB EXPANDED',
+      svg: `
+        <svg class="devices-svg" viewBox="0 0 360 280" role="img" aria-label="Desktop web expanded layout outline">
+          <rect x="34" y="34" width="292" height="184" rx="16" fill="none" stroke="var(--white)" stroke-width="2" class="device-stroke"/>
+          <line x1="20" y1="232" x2="340" y2="232" stroke="var(--hairline-dark)" stroke-width="3" stroke-linecap="round"/>
+          <rect x="52" y="54" width="52" height="144" rx="8" fill="var(--hairline-dark)"/>
+          <rect x="118" y="54" width="190" height="58" rx="8" fill="var(--hairline-dark)"/>
+          <rect x="118" y="126" width="90" height="72" rx="8" fill="var(--hairline-dark)"/>
+          <rect x="218" y="126" width="90" height="72" rx="8" fill="var(--hairline-dark)"/>
+        </svg>
+      `,
+    },
+  ];
+
+  let idx = 0;
+  host.innerHTML = `
+    <div class="container">
+      <div class="grid-12 devices__grid">
+        <div class="devices__copy">
+          <p class="mono-label">EVERY SCREEN</p>
+          <h2 class="section-title">One account. Every <span class="accent-emerald">layout.</span></h2>
+          <p class="prose">Switch between the app layout and the web layouts after you sign in.</p>
+          <div class="devices__pills" role="tablist" aria-label="Layout modes">
+            ${layouts.map((l, i) => `<button type="button" class="devices__pill${i === 0 ? ' is-active' : ''}" data-lidx="${i}" role="tab" aria-selected="${i === 0}">${l.label}</button>`).join('')}
+          </div>
+        </div>
+        <div class="devices__stage">
+          <div id="devices-art"></div>
+          <p id="devices-caption" class="mono-label" style="margin-top: 12px;"></p>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const artEl = host.querySelector('#devices-art');
+  const capEl = host.querySelector('#devices-caption');
+  const pills = Array.from(host.querySelectorAll('.devices__pill'));
+
+  const show = (nextIdx) => {
+    idx = nextIdx;
+    artEl.innerHTML = layouts[idx].svg;
+    capEl.textContent = layouts[idx].label;
+    pills.forEach((p, i) => {
+      p.classList.toggle('is-active', i === idx);
+      p.setAttribute('aria-selected', String(i === idx));
+    });
+  };
+
+  pills.forEach((p) => p.addEventListener('click', () => show(Number(p.dataset.lidx))));
+  show(0);
+
+  if (!reduced) {
+    const timer = window.setInterval(() => {
+      if (document.hidden) return;
+      show((idx + 1) % layouts.length);
+    }, 3200);
+    window.addEventListener('pagehide', () => window.clearInterval(timer), { once: true });
+  }
+}
+
+function renderFaq() {
+  const host = document.getElementById('faq');
+  if (!host) return;
+
+  const items = [
+    {
+      q: 'Is Settliv free?',
+      a: 'Yes. Core splitting, groups, balances and insights are free with no ads or upsells.',
+    },
+    {
+      q: 'Does it work offline?',
+      a: 'Demo mode and local data stay on your device; cloud groups and syncing require a network connection.',
+    },
+    {
+      q: 'Can I use it without an account?',
+      a: 'Yes. Choose Explore without an account to try Settliv with local sample data. Creating or joining shared groups requires an account.',
+    },
+    {
+      q: 'Where is my data kept?',
+      a: 'Signed-in accounts store data in Supabase with row-level security; guest demo data stays on your device.',
+    },
+    {
+      q: 'How does UPI settling work?',
+      a: 'Settliv opens your UPI app with the recipient and amount prefilled (or copies the UPI ID on desktop), then records the settlement once you confirm.',
+    },
+  ];
+
+  host.innerHTML = `
+    <div class="container">
+      <div class="grid-12">
+        <div class="faq__intro">
+          <p class="mono-label">QUESTIONS</p>
+          <h2 class="section-title">Quick <span class="accent-emerald">answers.</span></h2>
+        </div>
+        <div class="faq__list">
+          ${items
+            .map(
+              (item, i) => `
+            <div class="faq__item">
+              <button type="button" class="faq__q" aria-expanded="${i === 0}" aria-controls="faq-a-${i}">
+                <span>${item.q}</span>
+                <span class="faq__icon" aria-hidden="true">+</span>
+              </button>
+              <div id="faq-a-${i}" class="faq__a${i === 0 ? ' is-open' : ''}">
+                <p>${item.a}</p>
+              </div>
+            </div>
+          `,
+            )
+            .join('')}
+        </div>
+      </div>
+    </div>
+  `;
+
+  host.querySelectorAll('.faq__q').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const expanded = btn.getAttribute('aria-expanded') === 'true';
+      btn.setAttribute('aria-expanded', String(!expanded));
+      const panel = document.getElementById(btn.getAttribute('aria-controls'));
+      if (panel) panel.classList.toggle('is-open', !expanded);
+    });
+  });
+}
+
+function renderFinalCtaAndWordmark({ reduced }) {
+  const ctaHost = document.getElementById('final-cta');
+  if (ctaHost) {
+    ctaHost.innerHTML = `
+      <div class="container">
+        <div class="final-cta__eyebrow">
+          <svg width="20" height="20" viewBox="0 0 28 28" aria-hidden="true">
+            <circle cx="14" cy="14" r="11" fill="none" stroke="var(--hairline-dark)" stroke-width="1.5"/>
+            <circle cx="25" cy="14" r="3" fill="var(--emerald)"/>
+            <circle cx="3" cy="14" r="3" fill="var(--coral)"/>
+          </svg>
+          <span class="mono-label">SETTLIV</span>
+        </div>
+        <h2 class="section-title final-cta__title">Settle up. Then <span class="accent-coral">live.</span></h2>
+        <div class="cta-row" style="margin-top: 24px;">
+          <a href="${appLink('signup')}" class="btn btn-primary">${COPY.hero.ctaPrimary}</a>
+          <a href="${appLink('explore')}" class="btn btn-ghost">${COPY.hero.ctaSecondary}</a>
+        </div>
+      </div>
+    `;
+  }
+
+  const wmHost = document.getElementById('big-wordmark');
+  if (wmHost) {
+    const letters = 'SETTLIV'.split('');
+    wmHost.innerHTML = `
+      <div class="container">
+        <span class="sr-only">Settliv</span>
+        <div class="big-wm__wrap" aria-hidden="true">
+          <div class="big-wm__letters" id="big-wm-letters">
+            ${letters.map((ch, i) => `<span class="big-wm__char" data-idx="${i}">${ch}</span>`).join('')}
+          </div>
+          <div class="big-wm__baseline">
+            <span class="big-wm__dot big-wm__dot--e"></span>
+            <span class="big-wm__dot big-wm__dot--c"></span>
+            <span class="big-wm__pulse"></span>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const chars = Array.from(wmHost.querySelectorAll('.big-wm__char'));
+    const wrap = wmHost.querySelector('.big-wm__wrap');
+
+    const fitWordmark = () => {
+      const containerW = wmHost.querySelector('.container')?.clientWidth || 1200;
+      const targetSize = Math.min(260, Math.max(64, Math.floor((containerW - 48) / 4.2)));
+      wrap.style.setProperty('--wm-size', `${targetSize}px`);
+    };
+    fitWordmark();
+    window.addEventListener('resize', fitWordmark, { passive: true });
+
+    if (reduced || !window.gsap || !window.ScrollTrigger) {
+      wrap.classList.add('is-aligned');
+    } else {
+      const gsap = window.gsap;
+      gsap.registerPlugin(window.ScrollTrigger);
+      const offsets = [
+        [-42, -24, -14],
+        [18, 28, 9],
+        [-22, -32, 12],
+        [26, 20, -10],
+        [-18, 34, 15],
+        [30, -22, -8],
+        [44, 18, 11],
+      ];
+
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: wmHost,
+          start: 'top 88%',
+          end: 'top 35%',
+          scrub: 0.6,
+          onLeave: () => wrap.classList.add('is-aligned'),
+          onEnterBack: () => wrap.classList.remove('is-aligned'),
+        },
+      });
+
+      chars.forEach((ch, i) => {
+        const [ox, oy, rot] = offsets[i];
+        tl.fromTo(
+          ch,
+          { x: ox, y: oy, rotation: rot, opacity: 0.45 },
+          { x: 0, y: 0, rotation: 0, opacity: 1, ease: 'none' },
+          0,
+        );
+      });
+    }
+  }
+}
+
+function esc(s) {
+  return String(s || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
