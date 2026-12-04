@@ -1,8 +1,14 @@
 import { APP_URL, COPY, appLink } from './site-config.js';
+import { getEffectiveReducedMotion, setMotionPref } from './governor.js';
 
 export function initFooter() {
   const host = document.getElementById('site-footer');
-  if (!host) return;
+  if (!host || host.dataset.init === '1') return;
+  host.dataset.init = '1';
+
+  const hasSession = document.documentElement.classList.contains('has-session');
+  const reduced = getEffectiveReducedMotion();
+
   host.className = 'site-footer';
   host.innerHTML = `
     <div class="container site-footer__slim">
@@ -16,6 +22,9 @@ export function initFooter() {
           <span class="lockup__wordmark" style="font-size: 20px;">SETTLIV</span>
         </a>
         <span class="mono-label">${COPY.footer.copyright}</span>
+        <button type="button" id="motion-toggle" class="motion-toggle" aria-pressed="${reduced}">
+          Motion: ${reduced ? 'Reduced' : 'Full'}
+        </button>
       </div>
 
       <div class="site-footer__groups mono-label">
@@ -27,16 +36,29 @@ export function initFooter() {
         </div>
         <div class="site-footer__group">
           <span class="site-footer__glabel">Account</span>
-          <a href="${appLink('signin')}">${COPY.nav.signIn}</a>
-          <a href="${appLink('signup')}">${COPY.nav.createAccount}</a>
+          ${
+            hasSession
+              ? `<a href="${APP_URL}">Open Settliv</a>`
+              : `<a href="${appLink('signin')}">${COPY.nav.signIn}</a><a href="${appLink('signup')}">${COPY.nav.createAccount}</a>`
+          }
         </div>
         <div class="site-footer__group">
           <span class="site-footer__glabel">Legal</span>
-          <a href="${APP_URL}/privacy">Privacy policy</a>
+          <a href="${APP_URL}#/privacy">Privacy policy</a>
         </div>
       </div>
     </div>
   `;
+
+  const btn = host.querySelector('#motion-toggle');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      const nextPref = getEffectiveReducedMotion() ? 'full' : 'reduced';
+      const nowReduced = setMotionPref(nextPref);
+      btn.setAttribute('aria-pressed', String(nowReduced));
+      btn.textContent = `Motion: ${nowReduced ? 'Reduced' : 'Full'}`;
+    });
+  }
 }
 
 if (document.readyState === 'loading') {

@@ -271,7 +271,7 @@ function renderSimulator() {
         <input id="sim-name-${r.id}" type="text" class="sim__input" placeholder="Name" maxlength="24" value="${esc(r.name)}" data-field="name" data-idx="${i}">
         <label class="sr-only" for="sim-paid-${r.id}">Person ${i + 1} paid amount</label>
         <input id="sim-paid-${r.id}" type="number" min="0" step="1" class="sim__input sim__input--num tabular-nums" placeholder="Paid" value="${esc(r.paid)}" data-field="paid" data-idx="${i}">
-        ${rows.length > 2 ? `<button type="button" class="sim__del" data-del="${i}" aria-label="Remove person ${i + 1}">&times;</button>` : ''}
+        ${rows.length > 2 ? `<button type="button" class="sim__del" data-del="${i}" aria-label="Remove person ${i + 1}">&times;</button>` : `<button type="button" class="sim__del" disabled aria-label="Minimum 2 people">&times;</button>`}
       </div>
     `,
       )
@@ -465,12 +465,20 @@ function renderFaq() {
     </div>
   `;
 
-  host.querySelectorAll('.faq__q').forEach((btn) => {
+  const faqBtns = Array.from(host.querySelectorAll('.faq__q'));
+  faqBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
-      const expanded = btn.getAttribute('aria-expanded') === 'true';
-      btn.setAttribute('aria-expanded', String(!expanded));
-      const panel = document.getElementById(btn.getAttribute('aria-controls'));
-      if (panel) panel.classList.toggle('is-open', !expanded);
+      const wasOpen = btn.getAttribute('aria-expanded') === 'true';
+      faqBtns.forEach((other) => {
+        other.setAttribute('aria-expanded', 'false');
+        const p = document.getElementById(other.getAttribute('aria-controls'));
+        if (p) p.classList.remove('is-open');
+      });
+      if (!wasOpen) {
+        btn.setAttribute('aria-expanded', 'true');
+        const panel = document.getElementById(btn.getAttribute('aria-controls'));
+        if (panel) panel.classList.add('is-open');
+      }
     });
   });
 }
@@ -521,7 +529,7 @@ function renderFinalCtaAndWordmark({ reduced }) {
 
     const fitWordmark = () => {
       const containerW = wmHost.querySelector('.container')?.clientWidth || 1200;
-      const targetSize = Math.min(260, Math.max(64, Math.floor((containerW - 48) / 4.2)));
+      const targetSize = Math.min(260, Math.max(36, Math.floor((containerW - 48) / 4.5)));
       wrap.style.setProperty('--wm-size', `${targetSize}px`);
     };
     fitWordmark();

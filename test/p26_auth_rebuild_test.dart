@@ -6,7 +6,6 @@ import 'package:settliv/core/auth/auth_provider.dart';
 import 'package:settliv/core/auth/fake_auth_repository.dart';
 import 'package:settliv/core/profile/experience_mode.dart';
 import 'package:settliv/core/theme/app_theme.dart';
-import 'package:settliv/features/auth/presentation/auth_colors.dart';
 import 'package:settliv/features/auth/presentation/auth_screens.dart';
 import 'package:settliv/features/auth/presentation/widgets/auth_orbit_hero.dart';
 
@@ -97,9 +96,7 @@ void main() {
     );
   });
 
-  testWidgets('Back to home link is hidden when kLandingUrl is empty',
-      (tester) async {
-    expect(kLandingUrl, isEmpty);
+  testWidgets('Back to home link follows kIsWeb', (tester) async {
     await pumpAuth(tester, size: const Size(1440, 900), isDark: false);
     expect(find.text('Back to home'), findsNothing);
   });

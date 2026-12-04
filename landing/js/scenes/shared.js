@@ -28,6 +28,14 @@ export function createSceneDefs(uid) {
 }
 
 export function bindSceneTimeline(el, tl, reduced) {
+  if (!tl) {
+    return {
+      play() {},
+      pause() {},
+      reset() {},
+      destroy() { el.innerHTML = ''; },
+    };
+  }
   if (reduced) {
     tl.progress(1).pause();
   } else {

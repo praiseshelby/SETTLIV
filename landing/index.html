@@ -2,14 +2,43 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <script>
+    (function () {
+      try {
+        var h = window.location.hash || '';
+        var s = window.location.search || '';
+        if (/(?:access_token|refresh_token|error|error_description)=|type=(?:signup|recovery|magiclink)/.test(h) || /[?&](?:code|error)=/.test(s)) {
+          window.location.replace('/app/' + s + h);
+          return;
+        }
+        if (h.indexOf('#/') === 0) {
+          window.location.replace('/app/' + s + h);
+          return;
+        }
+        var nowSec = Math.floor(Date.now() / 1000);
+        for (var i = 0; i < window.localStorage.length; i++) {
+          var k = window.localStorage.key(i);
+          if (k && /^sb-.*-auth-token$/.test(k)) {
+            var raw = window.localStorage.getItem(k);
+            if (!raw) continue;
+            var data = JSON.parse(raw);
+            if (data && data.access_token && (!data.expires_at || data.expires_at > nowSec)) {
+              document.documentElement.classList.add('has-session');
+              break;
+            }
+          }
+        }
+      } catch (_) {}
+    })();
+  </script>
   <title>Settliv — We do the splitting. You do the living.</title>
   <meta name="description" content="The free expense splitter for flatmates, trips and teams. Add a bill and Settliv works out who owes whom.">
-  <link rel="canonical" href="https://settliv-home.vercel.app/">
+  <link rel="canonical" href="https://settliv.vercel.app/">
   <meta property="og:title" content="Settliv — We do the splitting. You do the living.">
   <meta property="og:description" content="The free expense splitter for flatmates, trips and teams. Add a bill and Settliv works out who owes whom.">
   <meta property="og:type" content="website">
-  <meta property="og:url" content="https://settliv-home.vercel.app/">
+  <meta property="og:url" content="https://settliv.vercel.app/">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Settliv — We do the splitting. You do the living.">
   <meta name="twitter:description" content="The free expense splitter for flatmates, trips and teams. Add a bill and Settliv works out who owes whom.">
@@ -18,9 +47,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Instrument+Serif:ital@1&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/main.css">
-  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/SplitText.min.js"></script>
+  <script defer src="/vendor/gsap.min.js"></script>
+  <script defer src="/vendor/ScrollTrigger.min.js"></script>
+  <script defer src="/vendor/SplitText.min.js"></script>
   <script type="module" src="/js/nav.js"></script>
   <script type="module" src="/js/footer.js"></script>
   <script type="module" src="/js/app.js"></script>
@@ -43,8 +72,8 @@
             <span id="hero-measure" class="hero__measure" aria-hidden="true"></span>
             <p class="prose hero__sub">The free expense splitter for flatmates, trips and teams. Add a bill and Settliv works out who owes whom.</p>
             <div class="cta-row">
-              <a href="https://settliv.vercel.app?go=signup" class="btn btn-primary">Create free account</a>
-              <a href="https://settliv.vercel.app?go=explore" class="btn btn-ghost">Try it without signing up</a>
+              <a href="/app/?go=signup" class="btn btn-primary">Create free account</a>
+              <a href="/app/?go=explore" class="btn btn-ghost">Try it without signing up</a>
             </div>
             <p class="mono-label hero__micro">FREE CORE &middot; NO ADS</p>
           </div>

@@ -56,3 +56,8 @@ app.*.map.json
 node_modules/
 .supabase/
 .env*
+
+dist/
+deploy/
+tools/e2e/test-results/
+.vercel/

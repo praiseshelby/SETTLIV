@@ -1,28 +1,23 @@
 import { APP_URL, COPY, appLink } from './site-config.js';
 
-export function redirectMobileIfNeeded() {
-  const ua = navigator.userAgent || '';
-  const isMobileUa = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
-  const hasTouch = navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
-  const isNarrow = window.innerWidth < 900;
-  const params = new URLSearchParams(window.location.search);
-  if (params.get('stay') === '1') return false;
-  if (isMobileUa && hasTouch && isNarrow) {
-    window.location.replace(APP_URL);
-    return true;
-  }
-  return false;
-}
-
 export function initNav() {
   const navHost = document.getElementById('site-nav');
-  if (!navHost) return;
+  if (!navHost || navHost.dataset.init === '1') return;
+  navHost.dataset.init = '1';
 
+  const hasSession = document.documentElement.classList.contains('has-session');
   const path = window.location.pathname;
   const isHome = path === '/' || path.endsWith('/index.html');
   const isFeatures = path.endsWith('/features') || path.endsWith('/features.html');
   const isAbout = path.endsWith('/about') || path.endsWith('/about.html');
   const tryHref = isHome ? '#explore' : '/#explore';
+
+  const rightHtml = hasSession
+    ? `<a href="${APP_URL}" class="btn btn-primary site-nav__cta">Open Settliv</a>`
+    : `
+      <a href="${appLink('signin')}" class="site-nav__link">${COPY.nav.signIn}</a>
+      <a href="${appLink('signup')}" class="btn btn-primary site-nav__cta">${COPY.nav.createAccount}</a>
+    `;
 
   navHost.className = 'site-nav';
   navHost.innerHTML = `
@@ -43,37 +38,86 @@ export function initNav() {
         <a href="${tryHref}" class="site-nav__link">${COPY.nav.tryIt}</a>
       </nav>
 
-      <div class="site-nav__right">
-        <a href="${appLink('signin')}" class="site-nav__link">${COPY.nav.signIn}</a>
-        <a href="${appLink('signup')}" class="btn btn-primary site-nav__cta">${COPY.nav.createAccount}</a>
-      </div>
+      <div class="site-nav__right">${rightHtml}</div>
 
       <button type="button" class="site-nav__burger" aria-expanded="false" aria-controls="nav-sheet">Menu</button>
     </div>
   `;
 
-  const sheet = document.createElement('div');
-  sheet.id = 'nav-sheet';
-  sheet.className = 'nav-sheet';
+  if (hasSession) {
+    document.querySelectorAll('a[href^="/app/?go=signup"], a[href^="/app/?go=signin"]').forEach((a) => {
+      a.href = APP_URL;
+      if (a.classList.contains('btn-primary')) {
+        a.textContent = 'Open Settliv';
+      }
+    });
+  }
+
+  let sheet = document.getElementById('nav-sheet');
+  if (!sheet) {
+    sheet = document.createElement('div');
+    sheet.id = 'nav-sheet';
+    sheet.className = 'nav-sheet';
+    sheet.setAttribute('role', 'dialog');
+    sheet.setAttribute('aria-modal', 'true');
+    sheet.setAttribute('aria-label', 'Navigation menu');
+    document.body.appendChild(sheet);
+  }
   sheet.innerHTML = `
     <button type="button" class="nav-sheet__close" aria-label="Close menu">Close</button>
     <a href="/features">${COPY.nav.features}</a>
     <a href="/about">${COPY.nav.about}</a>
     <a href="${tryHref}">${COPY.nav.tryIt}</a>
-    <a href="${appLink('signin')}">${COPY.nav.signIn}</a>
-    <a href="${appLink('signup')}" class="nav-sheet__cta">${COPY.nav.createAccount}</a>
+    ${
+      hasSession
+        ? `<a href="${APP_URL}" class="nav-sheet__cta">Open Settliv</a>`
+        : `<a href="${appLink('signin')}">${COPY.nav.signIn}</a><a href="${appLink('signup')}" class="nav-sheet__cta">${COPY.nav.createAccount}</a>`
+    }
   `;
-  document.body.appendChild(sheet);
 
   const burger = navHost.querySelector('.site-nav__burger');
   const closeBtn = sheet.querySelector('.nav-sheet__close');
+  let prevOverflow = '';
+
   const toggleSheet = (open) => {
     sheet.classList.toggle('is-open', open);
     burger.setAttribute('aria-expanded', String(open));
+    if (open) {
+      prevOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      closeBtn.focus();
+    } else {
+      document.body.style.overflow = prevOverflow;
+      burger.focus();
+    }
   };
+
   burger.addEventListener('click', () => toggleSheet(true));
   closeBtn.addEventListener('click', () => toggleSheet(false));
   sheet.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => toggleSheet(false)));
+
+  const onKeyDown = (e) => {
+    if (!sheet.classList.contains('is-open')) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      toggleSheet(false);
+      return;
+    }
+    if (e.key === 'Tab') {
+      const focusables = Array.from(sheet.querySelectorAll('button, a'));
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  };
+  document.addEventListener('keydown', onKeyDown);
 
   const updateScroll = () => {
     navHost.classList.toggle('is-scrolled', window.scrollY >= 24);
@@ -84,11 +128,10 @@ export function initNav() {
   initLockupOrbit(navHost.querySelector('.lockup'));
   initDebugTools();
 
-  if (APP_URL !== 'https://settliv.vercel.app') {
-    document.querySelectorAll('a[href^="https://settliv.vercel.app"]').forEach((a) => {
-      a.href = a.href.replace('https://settliv.vercel.app', APP_URL);
-    });
-  }
+  window.addEventListener('pagehide', () => {
+    document.removeEventListener('keydown', onKeyDown);
+    document.removeEventListener('scroll', updateScroll);
+  }, { once: true });
 }
 
 function initLockupOrbit(lockup) {
@@ -97,20 +140,21 @@ function initLockupOrbit(lockup) {
   const dotC = lockup.querySelector('.lockup__dot--c');
   const pulse = lockup.querySelector('.lockup__pulse');
   if (!dotE || !dotC || !pulse) return;
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (document.documentElement.classList.contains('is-reduced-motion')) return;
 
   let angleE = 0;
   let angleC = Math.PI;
   let hovering = false;
   let lastTime = performance.now();
   let lastPulse = lastTime;
+  let rafId = 0;
 
   lockup.addEventListener('mouseenter', () => { hovering = true; });
   lockup.addEventListener('mouseleave', () => { hovering = false; });
 
   const tick = (now) => {
-    requestAnimationFrame(tick);
-    if (document.hidden) {
+    rafId = requestAnimationFrame(tick);
+    if (document.hidden || document.documentElement.classList.contains('is-reduced-motion')) {
       lastTime = now;
       return;
     }
@@ -139,13 +183,14 @@ function initLockupOrbit(lockup) {
     }
   };
 
-  requestAnimationFrame(tick);
+  rafId = requestAnimationFrame(tick);
+  window.addEventListener('pagehide', () => cancelAnimationFrame(rafId), { once: true });
 }
 
 function initDebugTools() {
   const params = new URLSearchParams(window.location.search);
 
-  if (params.get('grid') === '1') {
+  if (params.get('grid') === '1' && !document.querySelector('.grid-overlay')) {
     const overlay = document.createElement('div');
     overlay.className = 'grid-overlay';
     overlay.setAttribute('aria-hidden', 'true');
@@ -185,7 +230,6 @@ function initDebugTools() {
   }
 }
 
-redirectMobileIfNeeded();
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initNav);
 } else {

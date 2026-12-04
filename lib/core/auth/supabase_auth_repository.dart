@@ -334,6 +334,7 @@ class SupabaseAuthRepository implements AuthRepository {
       final res = await _client.auth.signUp(
         email: normEmail,
         password: password,
+        emailRedirectTo: kIsWeb ? '${Uri.base.origin}/app/' : null,
         data: {
           'display_name': fullName.trim(),
           'layout': layout,
@@ -407,7 +408,7 @@ class SupabaseAuthRepository implements AuthRepository {
     try {
       await _client.auth.signInWithOAuth(
         sb.OAuthProvider.google,
-        redirectTo: kIsWeb ? Uri.base.origin : null,
+        redirectTo: kIsWeb ? '${Uri.base.origin}/app/' : null,
       );
     } catch (e) {
       final mapped = AuthErrorMapper.map(e);
@@ -420,7 +421,7 @@ class SupabaseAuthRepository implements AuthRepository {
     try {
       await _client.auth.resetPasswordForEmail(
         email.trim().toLowerCase(),
-        redirectTo: kIsWeb ? '${Uri.base.origin}/signin' : null,
+        redirectTo: kIsWeb ? '${Uri.base.origin}/app/' : null,
       );
     } catch (e) {
       final mapped = AuthErrorMapper.map(e);

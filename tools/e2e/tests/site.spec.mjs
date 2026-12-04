@@ -1,0 +1,210 @@
+import { test, expect } from '@playwright/test';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const fixtures = JSON.parse(
+  fs.readFileSync(path.resolve('../../landing/test/balance_fixtures.json'), 'utf8'),
+);
+
+test.describe('a) ROUTES', () => {
+  test('landing routes, cleanUrl redirects, 404, and app forwarding', async ({ page, request }) => {
+    const rHome = await page.goto('/');
+    expect(rHome.status()).toBe(200);
+    await expect(page.locator('#hero-h1')).toBeVisible();
+
+    const rFeat = await page.goto('/features');
+    expect(rFeat.status()).toBe(200);
+    await expect(page.locator('h1')).toContainText('Everything Settliv');
+
+    const rAbout = await page.goto('/about');
+    expect(rAbout.status()).toBe(200);
+    await expect(page.locator('#about-h1')).toBeVisible();
+
+    const rHtmlRedir = await request.get('/features.html', { maxRedirects: 0 });
+    expect(rHtmlRedir.status()).toBe(308);
+    expect(rHtmlRedir.headers()['location']).toBe('/features');
+
+    const rAppRedir = await request.get('/app', { maxRedirects: 0 });
+    expect(rAppRedir.status()).toBe(308);
+    expect(rAppRedir.headers()['location']).toBe('/app/');
+
+    const r404 = await page.goto('/zzz');
+    expect(r404.status()).toBe(404);
+    await expect(page.getByRole('link', { name: 'Back to home' })).toBeVisible();
+
+    await page.goto('/#/welcome');
+    await page.waitForURL(/\/app\/#\/welcome/);
+
+    await page.goto('/?code=abc');
+    await page.waitForURL(/\/app\/\?code=abc/);
+
+    await page.goto('/#access_token=x');
+    await page.waitForURL(/\/app\/#access_token=x/);
+  });
+});
+
+test.describe('b) DEVICES', () => {
+  const viewports = [
+    [1920, 1080],
+    [1440, 900],
+    [1280, 720],
+    [820, 1180],
+    [390, 844],
+    [360, 800],
+    [320, 568],
+  ];
+
+  for (const [w, h] of viewports) {
+    test(`viewport ${w}x${h}: landing hero, 0 overflow, 0 errors, nav & CTAs`, async ({ page }) => {
+      const consoleErrors = [];
+      const pageErrors = [];
+      const failedReqs = [];
+      page.on('console', (msg) => {
+        if (msg.type() === 'error') consoleErrors.push(msg.text());
+      });
+      page.on('pageerror', (err) => pageErrors.push(String(err)));
+      page.on('requestfailed', (req) => failedReqs.push(`${req.url()} (${req.failure()?.errorText})`));
+
+      await page.setViewportSize({ width: w, height: h });
+      await page.goto('/');
+      await expect(page.locator('#hero-h1')).toBeVisible();
+
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      );
+      expect(overflow).toBe(false);
+
+      if (w < 900) {
+        const burger = page.locator('.site-nav__burger');
+        await expect(burger).toBeVisible();
+        await burger.click();
+        await expect(page.locator('#nav-sheet')).toHaveClass(/is-open/);
+        await page.keyboard.press('Escape');
+        await expect(page.locator('#nav-sheet')).not.toHaveClass(/is-open/);
+      }
+
+      await expect(page.locator('#hero a[href="/app/?go=signup"]')).toBeVisible();
+      await expect(page.locator('#hero a[href="/app/?go=explore"]')).toBeVisible();
+
+      expect(consoleErrors).toEqual([]);
+      expect(pageErrors).toEqual([]);
+      expect(failedReqs).toEqual([]);
+    });
+  }
+});
+
+test.describe('c) MOTION', () => {
+  test('hero scene & roller advance, governor stays FULL', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/?debug=1');
+    const firstWord = await page.locator('.hero__slot-word.is-active').textContent();
+    await expect
+      .poll(async () => page.locator('.hero__slot-word.is-active').textContent(), { timeout: 4500 })
+      .not.toBe(firstWord);
+
+    await expect
+      .poll(async () => page.locator('.hero-tab.is-active').getAttribute('data-scene'), { timeout: 8000 })
+      .not.toBe('split');
+
+    await page.waitForTimeout(4200);
+    const hudText = await page.locator('.perf-hud').textContent();
+    expect(hudText).toContain('GOV: FULL');
+  });
+
+  test('reducedMotion cycles hero scenes by fade and keeps content visible', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+    await expect(page.locator('#hero-h1')).toBeVisible();
+    await expect
+      .poll(async () => page.locator('.hero-tab.is-active').getAttribute('data-scene'), { timeout: 8000 })
+      .not.toBe('split');
+  });
+});
+
+test.describe('d) INTERACTIONS', () => {
+  test('hero tabs, feature toggles, FAQ, simulator parity, and sub-nav', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+
+    await page.locator('.hero-tab[data-scene="upi"]').click();
+    await expect(page.locator('#hero-stage')).toHaveAttribute('data-bg', 'lime');
+
+    await page.locator('#capture .scene-toggle__btn', { hasText: 'Paste SMS' }).click();
+    await expect(page.locator('#capture [data-stage-panel]')).toHaveAttribute('data-bg', 'coral');
+
+    // FAQ single open at a time
+    const faq1 = page.locator('.faq__q').nth(1);
+    await faq1.click();
+    await expect(faq1).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('.faq__q').nth(0)).toHaveAttribute('aria-expanded', 'false');
+
+    // Simulator: starts with 2 empty rows, sample button fills, Reset clears, fixture parity
+    await expect(page.locator('#sim-rows .sim__row')).toHaveCount(2);
+    await page.locator('#sim-sample').click();
+    await expect(page.locator('#sim-rows .sim__row')).toHaveCount(3);
+    await page.locator('#sim-reset').click();
+    await expect(page.locator('#sim-rows .sim__row')).toHaveCount(2);
+
+    // Check fixture #3 (3 people, 1200 & 450 & 0 -> 120000, 45000, 0)
+    await page.locator('#sim-add').click();
+    const inputs = page.locator('#sim-rows input[type="number"]');
+    await inputs.nth(0).fill('1200');
+    await inputs.nth(1).fill('450');
+    await inputs.nth(2).fill('0');
+    await expect(page.locator('#sim-output')).toContainText('₹550');
+    expect(fixtures.length).toBeGreaterThanOrEqual(10);
+
+    // Features sub-nav scroll-spy
+    await page.goto('/features');
+    await page.locator('.subnav__link[data-sub="splitting"]').click();
+    await expect(page.locator('#splitting')).toBeInViewport();
+  });
+});
+
+test.describe('e) STALE-VERSION DEFENCE', () => {
+  test('version.json matches meta, no-cache headers, kill switch, old main.dart.js 404', async ({ page, request }) => {
+    await page.goto('/');
+    const metaBuild = await page.locator('meta[name="build"]').getAttribute('content');
+    const rVer = await request.get('/version.json');
+    expect(rVer.status()).toBe(200);
+    const verJson = await rVer.json();
+    expect(verJson.build).toBe(metaBuild);
+
+    const rRoot = await request.get('/');
+    expect(rRoot.headers()['cache-control']).toContain('max-age=0');
+
+    const rSw = await request.get('/flutter_service_worker.js');
+    expect(rSw.status()).toBe(200);
+    expect(await rSw.text()).toContain('unregister');
+
+    const rOldMain = await request.get('/main.dart.js');
+    expect(rOldMain.status()).toBe(404);
+  });
+});
+
+test.describe('f) APP', () => {
+  test('/app/?go=signup, signin, explore boot cleanly', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+
+    await page.goto('/app/?go=signup');
+    await expect(page.locator('flutter-view, flt-glass-pane').first()).toBeAttached({ timeout: 20000 });
+
+    await page.goto('/app/?go=signin');
+    await expect(page.locator('flutter-view, flt-glass-pane').first()).toBeAttached({ timeout: 20000 });
+
+    await page.goto('/app/?go=explore');
+    await expect(page.locator('flutter-view, flt-glass-pane').first()).toBeAttached({ timeout: 20000 });
+
+    const regs = await page.evaluate(async () => {
+      if (!navigator.serviceWorker) return [];
+      const list = await navigator.serviceWorker.getRegistrations();
+      return list.map((r) => r.scope);
+    });
+    for (const scope of regs) {
+      expect(scope).toContain('/app/');
+    }
+    expect(errors).toEqual([]);
+  });
+});

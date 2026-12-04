@@ -2,14 +2,17 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <script>
+    (function(){try{var n=Math.floor(Date.now()/1000);for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&/^sb-.*-auth-token$/.test(k)){var d=JSON.parse(localStorage.getItem(k)||'null');if(d&&d.access_token&&(!d.expires_at||d.expires_at>n)){document.documentElement.classList.add('has-session');break;}}}}catch(_){}})();
+  </script>
   <title>Features — Settliv</title>
   <meta name="description" content="Everything Settliv does: shared groups, four split modes, Quick add, Paste bank SMS, UPI settlement, insights, budgets and privacy.">
-  <link rel="canonical" href="https://settliv-home.vercel.app/features">
+  <link rel="canonical" href="https://settliv.vercel.app/features">
   <meta property="og:title" content="Features — Settliv">
   <meta property="og:description" content="Everything Settliv does: shared groups, four split modes, Quick add, Paste bank SMS, UPI settlement, insights, budgets and privacy.">
   <meta property="og:type" content="website">
-  <meta property="og:url" content="https://settliv-home.vercel.app/features">
+  <meta property="og:url" content="https://settliv.vercel.app/features">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Features — Settliv">
   <meta name="twitter:description" content="Everything Settliv does: shared groups, splits, Quick add, Paste SMS, UPI settlement, insights and privacy.">
@@ -18,7 +21,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Instrument+Serif:ital@1&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/main.css">
-  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
+  <script defer src="/vendor/gsap.min.js"></script>
   <script type="module" src="/js/nav.js"></script>
   <script type="module" src="/js/footer.js"></script>
   <script type="module" src="/js/features.js"></script>

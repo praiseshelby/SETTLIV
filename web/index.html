@@ -2,31 +2,6 @@
 <html style="background:#070914">
 <head>
   <base href="$FLUTTER_BASE_HREF">
-  <script>
-    (function () {
-      // Placeholder until the static landing site is deployed to Vercel.
-      var LANDING_URL = 'https://settliv-home.vercel.app';
-      try {
-        if (!LANDING_URL || LANDING_URL.indexOf('http') !== 0) return;
-        if (window.location.origin === new URL(LANDING_URL).origin) return;
-        var ua = navigator.userAgent || '';
-        var isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
-        var hasTouch = (navigator.maxTouchPoints > 0 || 'ontouchstart' in window) && window.innerWidth < 900;
-        if (isMobile || hasTouch) return;
-        var p = window.location.pathname || '/';
-        var h = window.location.hash || '';
-        if ((p !== '/' && p !== '/index.html') || (h !== '' && h !== '#/')) return;
-        var q = new URLSearchParams(window.location.search);
-        if (q.has('go') || q.has('noland') || q.has('code')) return;
-        if (window.localStorage.getItem('flutter.settliv_guest_mode') === 'true') return;
-        for (var i = 0; i < window.localStorage.length; i++) {
-          var k = window.localStorage.key(i);
-          if (k && /^sb-.*-auth-token$/.test(k) && window.localStorage.getItem(k)) return;
-        }
-        window.location.replace(LANDING_URL);
-      } catch (_) {}
-    })();
-  </script>
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <title>Settliv — Shared expenses, settled cleanly.</title>

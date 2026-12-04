@@ -385,7 +385,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
   }
 
   Future<void> _openLandingHome() async {
-    final uri = Uri.tryParse(kLandingUrl);
+    final uri = Uri.tryParse('${Uri.base.origin}/');
     if (uri != null) {
       await launchUrl(uri, webOnlyWindowName: '_self');
     }
@@ -465,7 +465,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
         ? leftHero
         : FadeTransition(opacity: _entranceCtrl, child: leftHero);
 
-    final showBackToHome = isDesktopWeb && kLandingUrl.isNotEmpty;
+    final showBackToHome = kIsWeb;
 
     return Scaffold(
       backgroundColor: rightBg,

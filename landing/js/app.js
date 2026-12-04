@@ -1,56 +1,84 @@
 import { COPY, HERO_STAGE_SIDE, appLink } from './site-config.js';
-import { createGovernor } from './governor.js';
+import { createGovernor, getEffectiveReducedMotion } from './governor.js';
 import { HERO_SCENE_ORDER, SCENES } from './scenes/index.js';
 import { initSet3Sections } from './sections.js';
 
+let homeInited = false;
+let activeSceneIdx = 0;
+
 export function initHome() {
+  if (homeInited) return;
+  homeInited = true;
+
+  if (!window.gsap) {
+    console.warn('[settliv] GSAP failed to load; rendering static fallback layout.');
+  }
+
   const hero = document.getElementById('hero');
   if (hero && HERO_STAGE_SIDE === 'left') {
     hero.classList.add('is-stage-left');
   }
 
   let liteMode = false;
-  const activeControllers = new Set();
-
   const gov = createGovernor({
+    getActiveSceneIndex: () => activeSceneIdx,
     onLite: () => {
       liteMode = true;
-      activeControllers.forEach((ctrl) => ctrl.reset());
       const heroStageCol = document.getElementById('hero-stage-col');
       if (heroStageCol) heroStageCol.classList.add('is-paused');
     },
   });
   liteMode = gov.isLite;
 
-  initHeroRoller(gov.reducedMotion);
-  initHeroEntrance(gov.reducedMotion);
-  const heroStageApi = initHeroStage({
+  initHeroRoller(() => getEffectiveReducedMotion());
+  initHeroEntrance(getEffectiveReducedMotion());
+  initHeroStage({
     getIsLite: () => liteMode,
-    reduced: gov.reducedMotion,
-    registerCtrl: (c) => activeControllers.add(c),
-    unregisterCtrl: (c) => activeControllers.delete(c),
+    getReduced: () => getEffectiveReducedMotion(),
   });
 
   renderTicker();
-  renderHowItWorks(gov.reducedMotion);
+  renderHowItWorks(getEffectiveReducedMotion());
   renderFeatureSections({
     getIsLite: () => liteMode,
-    reduced: gov.reducedMotion,
-    registerCtrl: (c) => activeControllers.add(c),
-    unregisterCtrl: (c) => activeControllers.delete(c),
+    getReduced: () => getEffectiveReducedMotion(),
   });
   initSet3Sections({
     getIsLite: () => liteMode,
-    reduced: gov.reducedMotion,
+    reduced: getEffectiveReducedMotion(),
   });
-  initSettleDividers(gov.reducedMotion);
+  initSettleDividers(getEffectiveReducedMotion());
 
-  if (heroStageApi && gov.isLite) {
-    heroStageApi.pauseAutoplay();
+  const refreshST = () => {
+    if (window.ScrollTrigger) window.ScrollTrigger.refresh();
+  };
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(refreshST);
   }
+  window.addEventListener('load', refreshST, { once: true });
+
+  let resizeTimer = 0;
+  const onResize = () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(refreshST, 180);
+  };
+  window.addEventListener('resize', onResize, { passive: true });
+
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) refreshST();
+  });
+
+  window.addEventListener('pagehide', () => {
+    window.removeEventListener('resize', onResize);
+    clearTimeout(resizeTimer);
+    if (window.ScrollTrigger) {
+      window.ScrollTrigger.getAll().forEach((st) => st.kill());
+    }
+    homeInited = false;
+  }, { once: true });
 }
 
-function initHeroRoller(reduced) {
+function initHeroRoller(getReduced) {
   const h1 = document.getElementById('hero-h1');
   const slot = document.getElementById('hero-slot');
   if (!h1 || !slot) return;
@@ -94,14 +122,18 @@ function initHeroRoller(reduced) {
   }
   window.addEventListener('resize', fitHeadline, { passive: true });
 
-  if (reduced) return;
-
   const timer = window.setInterval(() => {
     if (document.hidden) return;
     const prev = spans[idx];
     idx = (idx + 1) % spans.length;
     const next = spans[idx];
     slot.style.width = `${Math.ceil(next.getBoundingClientRect().width)}px`;
+    if (getReduced()) {
+      prev.classList.remove('is-active', 'is-exit');
+      next.classList.remove('is-exit');
+      next.classList.add('is-active');
+      return;
+    }
     prev.classList.remove('is-active');
     prev.classList.add('is-exit');
     next.classList.remove('is-exit');
@@ -131,7 +163,7 @@ function initHeroEntrance(reduced) {
   }
 }
 
-function initHeroStage({ getIsLite, reduced, registerCtrl, unregisterCtrl }) {
+function initHeroStage({ getIsLite, getReduced }) {
   const col = document.getElementById('hero-stage-col');
   const panel = document.getElementById('hero-stage');
   const art = document.getElementById('hero-stage-art');
@@ -153,30 +185,34 @@ function initHeroStage({ getIsLite, reduced, registerCtrl, unregisterCtrl }) {
   let activeIdx = 0;
   let currentCtrl = null;
   let hovering = false;
-  let autoTimer = null;
+  let idleUntil = 0;
 
   const mountKey = (key, wipe = true) => {
     const def = SCENES[key];
     if (!def) return;
-    if (currentCtrl) {
-      unregisterCtrl(currentCtrl);
-      currentCtrl.destroy();
-    }
+    if (currentCtrl) currentCtrl.destroy();
     panel.dataset.bg = def.bgToken;
     titleEl.textContent = def.title;
     subEl.textContent = def.sub;
-    if (wipe && !reduced && window.gsap) {
-      window.gsap.fromTo(art, { opacity: 0.35, y: 8 }, { opacity: 1, y: 0, duration: 0.35, ease: 'power2.out' });
+    const reduced = getReduced();
+    if (wipe && window.gsap) {
+      window.gsap.fromTo(
+        art,
+        { opacity: 0.25, y: reduced ? 0 : 8 },
+        { opacity: 1, y: 0, duration: reduced ? 0.3 : 0.35, ease: 'power2.out' },
+      );
     }
-    currentCtrl = def.mount(art, { reduced: reduced || getIsLite() });
-    registerCtrl(currentCtrl);
-    if (!reduced && !getIsLite()) currentCtrl.play();
+    currentCtrl = window.gsap ? def.mount(art, { reduced }) : null;
+    if (currentCtrl && !reduced) currentCtrl.play();
 
     tabs.forEach((t, i) => {
       const active = t.dataset.scene === key;
       t.classList.toggle('is-active', active);
       t.setAttribute('aria-selected', String(active));
-      if (active) activeIdx = i;
+      if (active) {
+        activeIdx = i;
+        activeSceneIdx = i;
+      }
     });
   };
 
@@ -184,11 +220,12 @@ function initHeroStage({ getIsLite, reduced, registerCtrl, unregisterCtrl }) {
 
   tabs.forEach((tab) => {
     tab.addEventListener('click', () => {
+      idleUntil = Date.now() + 8000;
       mountKey(tab.dataset.scene, true);
     });
   });
 
-  attachStageParallax(panel, art, getIsLite, reduced);
+  attachStageParallax(panel, art, getIsLite, getReduced());
 
   col.addEventListener('mouseenter', () => {
     hovering = true;
@@ -196,17 +233,15 @@ function initHeroStage({ getIsLite, reduced, registerCtrl, unregisterCtrl }) {
   });
   col.addEventListener('mouseleave', () => {
     hovering = false;
-    if (!getIsLite()) col.classList.remove('is-paused');
+    col.classList.remove('is-paused');
   });
 
-  if (!reduced) {
-    autoTimer = window.setInterval(() => {
-      if (document.hidden || hovering || getIsLite()) return;
-      const next = (activeIdx + 1) % HERO_SCENE_ORDER.length;
-      mountKey(HERO_SCENE_ORDER[next], true);
-    }, 5500);
-    window.addEventListener('pagehide', () => window.clearInterval(autoTimer), { once: true });
-  }
+  const autoTimer = window.setInterval(() => {
+    if (document.hidden || hovering || Date.now() < idleUntil) return;
+    const next = (activeIdx + 1) % HERO_SCENE_ORDER.length;
+    mountKey(HERO_SCENE_ORDER[next], true);
+  }, 5500);
+  window.addEventListener('pagehide', () => window.clearInterval(autoTimer), { once: true });
 
   return {
     pauseAutoplay: () => col.classList.add('is-paused'),
@@ -294,7 +329,7 @@ function renderHowItWorks(reduced) {
   io.observe(track);
 }
 
-function renderFeatureSections({ getIsLite, reduced, registerCtrl }) {
+function renderFeatureSections({ getIsLite, getReduced }) {
   const container = document.getElementById('feature-sections');
   if (!container) return;
 
@@ -353,6 +388,7 @@ function renderFeatureSections({ getIsLite, reduced, registerCtrl }) {
     const titleEl = sec.querySelector('[data-stage-title]');
     const subEl = sec.querySelector('[data-stage-sub]');
     let ctrl = null;
+    const reduced = getReduced();
 
     const mountScene = (key) => {
       const def = SCENES[key];
@@ -361,8 +397,7 @@ function renderFeatureSections({ getIsLite, reduced, registerCtrl }) {
       panel.dataset.bg = def.bgToken;
       titleEl.textContent = def.title;
       subEl.textContent = def.sub;
-      ctrl = def.mount(art, { reduced: reduced || getIsLite() });
-      registerCtrl(ctrl);
+      ctrl = window.gsap ? def.mount(art, { reduced: getReduced() }) : null;
     };
 
     mountScene(f.scene);
@@ -373,33 +408,31 @@ function renderFeatureSections({ getIsLite, reduced, registerCtrl }) {
         sec.querySelectorAll('.scene-toggle__btn').forEach((b) => b.classList.remove('is-active'));
         btn.classList.add('is-active');
         mountScene(btn.dataset.target);
-        if (!reduced && !getIsLite() && ctrl) ctrl.play();
+        if (!getReduced() && ctrl) ctrl.play();
       });
     });
 
-    if (!reduced) {
-      const io = new IntersectionObserver(
-        (entries) => {
-          if (!ctrl || getIsLite()) return;
-          if (entries[0]?.isIntersecting) ctrl.play();
-          else ctrl.pause();
-        },
-        { threshold: 0.3 },
-      );
-      io.observe(sec);
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!ctrl || getReduced()) return;
+        if (entries[0]?.isIntersecting) ctrl.play();
+        else ctrl.pause();
+      },
+      { threshold: 0.3 },
+    );
+    io.observe(sec);
 
-      if (window.gsap && window.ScrollTrigger) {
-        window.gsap.registerPlugin(window.ScrollTrigger);
-        window.gsap.fromTo(
-          panel,
-          { y: 12 },
-          {
-            y: -12,
-            ease: 'none',
-            scrollTrigger: { trigger: sec, start: 'top bottom', end: 'bottom top', scrub: 0.6 },
-          },
-        );
-      }
+    if (!reduced && window.gsap && window.ScrollTrigger) {
+      window.gsap.registerPlugin(window.ScrollTrigger);
+      window.gsap.fromTo(
+        panel,
+        { y: 12 },
+        {
+          y: -12,
+          ease: 'none',
+          scrollTrigger: { trigger: sec, start: 'top bottom', end: 'bottom top', scrub: 0.6 },
+        },
+      );
     }
   });
 }
