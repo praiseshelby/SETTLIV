@@ -1,4 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'core/auth/auth_callback_classifier.dart';
 
 /// Supabase project configuration.
 ///
@@ -12,6 +13,7 @@ class SupabaseConfig {
 
   static bool isInitialized = false;
   static String? pendingOAuthError;
+  static AuthCallbackResult? pendingCallbackResult;
 
   static bool get isSupabaseConfigured {
     if (supabaseUrl.isEmpty || supabasePublishableKey.isEmpty) return false;

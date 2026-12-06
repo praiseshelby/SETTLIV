@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'core/auth/auth_callback_classifier.dart';
 import 'core/auth/auth_provider.dart';
 import 'core/auth/auth_repository.dart';
 import 'core/auth/lock_screen.dart';
@@ -41,21 +42,42 @@ void main() async {
     }
   }
   if (kIsWeb && SupabaseConfig.isInitialized) {
-    final code = Uri.base.queryParameters['code'];
-    if (code != null && code.isNotEmpty) {
-      try {
-        if (Supabase.instance.client.auth.currentSession == null) {
-          await Supabase.instance.client.auth.exchangeCodeForSession(code);
+    final preResult = classifyAuthCallback(Uri.base);
+    if (preResult.hasCallbackParams) {
+      if (preResult.errorCode != null ||
+          preResult.reasonCode != null ||
+          preResult.kind == AuthCallbackKind.emailLinkExpired ||
+          preResult.kind == AuthCallbackKind.linkUsedOrInvalid ||
+          preResult.kind == AuthCallbackKind.accessDenied) {
+        debugPrint('Auth callback error: ${preResult.reasonCode ?? preResult.kind.name}');
+        SupabaseConfig.pendingCallbackResult = preResult;
+      } else if (preResult.code != null && preResult.code!.isNotEmpty) {
+        try {
+          if (Supabase.instance.client.auth.currentSession == null) {
+            await Supabase.instance.client.auth
+                .exchangeCodeForSession(preResult.code!);
+          }
+          if (preResult.kind == AuthCallbackKind.recovery) {
+            SupabaseConfig.pendingCallbackResult = preResult;
+          } else if (Supabase.instance.client.auth.currentSession == null &&
+              preResult.kind == AuthCallbackKind.signupConfirmed) {
+            SupabaseConfig.pendingCallbackResult = preResult;
+          }
+        } catch (e) {
+          final errResult = classifyAuthCallback(Uri.base, exchangeError: e);
+          debugPrint('Auth callback exchange failed: ${errResult.reasonCode ?? errResult.kind.name}');
+          SupabaseConfig.pendingCallbackResult = errResult;
         }
-      } catch (e, st) {
-        if (kDebugMode) {
-          debugPrint('OAuth exchangeCodeForSession error: $e\n$st');
+      } else if (preResult.accessToken != null &&
+          preResult.accessToken!.isNotEmpty) {
+        if (preResult.kind == AuthCallbackKind.recovery) {
+          SupabaseConfig.pendingCallbackResult = preResult;
+        } else if (Supabase.instance.client.auth.currentSession == null &&
+            preResult.kind == AuthCallbackKind.signupConfirmed) {
+          SupabaseConfig.pendingCallbackResult = preResult;
         }
-        SupabaseConfig.pendingOAuthError =
-            'Google sign-in could not be completed. Try again.';
-      } finally {
-        clearOAuthCodeFromUrl();
       }
+      cleanAuthCallbackFromUrl();
     }
   }
 

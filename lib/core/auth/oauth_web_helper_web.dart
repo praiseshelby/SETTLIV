@@ -1,19 +1,19 @@
 import 'package:web/web.dart' as web;
+import 'auth_callback_classifier.dart';
 
-void clearOAuthCodeFromUrl() {
+void clearOAuthCodeFromUrl() => cleanAuthCallbackFromUrl();
+
+void cleanAuthCallbackFromUrl() {
   final uri = Uri.tryParse(web.window.location.href);
-  if (uri == null || !uri.queryParameters.containsKey('code')) return;
-  final nextParams = Map<String, String>.from(uri.queryParameters)
-    ..remove('code')
-    ..remove('state');
-  final cleaned = uri.replace(
-    queryParameters: nextParams.isEmpty ? null : nextParams,
-  );
+  if (uri == null) return;
+  final cleaned = cleanAuthCallbackUri(uri);
   var nextUrl = cleaned.toString();
   if (nextUrl.endsWith('?')) {
     nextUrl = nextUrl.substring(0, nextUrl.length - 1);
   }
-  web.window.history.replaceState(null, '', nextUrl);
+  if (nextUrl != web.window.location.href) {
+    web.window.history.replaceState(null, '', nextUrl);
+  }
 }
 
 void replaceUrlToWelcome() {
