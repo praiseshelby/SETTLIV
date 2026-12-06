@@ -97,8 +97,12 @@ $projName = if ($Target -eq 'prod') { $ProdProject } else { $StageProject }
 
 if ($Target -eq 'prod') {
   Write-Host "==> Checking Vercel project settings for $projName..."
+  $prevEAP = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
   $inspectOut = (npx vercel project inspect $projName 2>&1) | Out-String
-  if ($LASTEXITCODE -ne 0) { throw "vercel project inspect failed for $projName" }
+  $inspectExit = $LASTEXITCODE
+  $ErrorActionPreference = $prevEAP
+  if ($inspectExit -ne 0) { throw "vercel project inspect failed for $projName" }
   if (-not $ConfirmSettings -and ($inspectOut -notmatch 'Root Directory\s+\.' -or $inspectOut -notmatch 'Output Directory\s+\.')) {
     throw "Unexpected Vercel project settings for $projName. Re-run with -ConfirmSettings after verifying in Vercel dashboard."
   }
