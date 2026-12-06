@@ -37,7 +37,7 @@ abstract class AppColors {
   static const Color emeraldTintDark = Color(0x2E0FA37F);
 
   static const Color coral = Color(0xFFEF5B48);
-  static const Color textCoralLight = Color(0xFFBD3222);   // High contrast on light
+  static const Color textCoralLight = Color(0xFFB22C1C);   // High contrast on light
   static const Color textCoralDark = Color(0xFFFF8D7C);    // On-dark coral
   static const Color coralTintLight = Color(0x1FEF5B48);
   static const Color coralTintDark = Color(0x2EEF5B48);

@@ -229,7 +229,7 @@ void main() {
       // Overview tab is default
       expect(find.text('Overview'), findsOneWidget);
       expect(find.text('Budgets'), findsOneWidget);
-      expect(find.text('Month in Review'), findsOneWidget);
+      expect(find.textContaining('MONTH IN REVIEW'), findsOneWidget);
       expect(find.text('Spending Calendar'), findsOneWidget);
 
       // Tap Budgets tab

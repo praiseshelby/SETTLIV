@@ -315,48 +315,44 @@ class _InsightsWebViewState extends ConsumerState<InsightsWebView> {
                 ),
                 const SizedBox(height: 24),
                 // Row 3: By category (7 cols) | Spending calendar + By group (5 cols)
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        flex: 7,
-                        child: _buildCategoryCard(
-                          context,
-                          theme,
-                          activeCategories,
-                          totalYourSpend,
-                        ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      flex: 7,
+                      child: _buildCategoryCard(
+                        context,
+                        theme,
+                        activeCategories,
+                        totalYourSpend,
                       ),
-                      const SizedBox(width: 24),
-                      Expanded(
-                        flex: 5,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            SpendingCalendar(
-                              expenses: allExpenses,
-                              currentUserId: currentUserId,
-                              initialDate: now,
-                              compactCells: true,
-                              padding: const EdgeInsets.all(24),
-                              uppercaseHeader: true,
-                            ),
-                            const SizedBox(height: 24),
-                            Expanded(
-                              child: _buildByGroupCard(
-                                context,
-                                theme,
-                                activeGroupEntries,
-                                groupMap,
-                                totalYourSpend,
-                              ),
-                            ),
-                          ],
-                        ),
+                    ),
+                    const SizedBox(width: 24),
+                    Expanded(
+                      flex: 5,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SpendingCalendar(
+                            expenses: allExpenses,
+                            currentUserId: currentUserId,
+                            initialDate: now,
+                            compactCells: true,
+                            padding: const EdgeInsets.all(24),
+                            uppercaseHeader: true,
+                          ),
+                          const SizedBox(height: 24),
+                          _buildByGroupCard(
+                            context,
+                            theme,
+                            activeGroupEntries,
+                            groupMap,
+                            totalYourSpend,
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ],
             ],

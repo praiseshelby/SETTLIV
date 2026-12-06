@@ -42,6 +42,7 @@ class BackNavigation {
       return;
     }
 
+    if (GoRouter.maybeOf(context) == null) return;
     final path = currentPath ?? GoRouterState.of(context).matchedLocation;
     final parent = getParentRoute(path) ?? '/';
     context.go(parent);

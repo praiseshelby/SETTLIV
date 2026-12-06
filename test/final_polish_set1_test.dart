@@ -121,7 +121,7 @@ void main() {
 
         // Change profile name
         container.read(appStateProvider.notifier).updateCurrentUser(name: 'Riya Sharma');
-        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
 
         expect(find.text('Riya Sharma'), findsWidgets);
         // Home avatar initials should reflect RS
@@ -149,7 +149,7 @@ void main() {
                 date: DateTime.now(),
               ),
             );
-        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
 
         expect(
           container.read(userOverallBalanceProvider).netBalance,
@@ -190,8 +190,16 @@ void main() {
 
         // Scroll to and tap Screen & biometric lock
         final lockTile = find.text('Screen & biometric lock');
-        await tester.ensureVisible(lockTile);
-        await tester.tap(lockTile);
+        await tester.scrollUntilVisible(
+          lockTile,
+          200,
+          scrollable: find.descendant(
+            of: find.byType(SettingsScreen),
+            matching: find.byType(Scrollable),
+          ).first,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(lockTile, warnIfMissed: false);
         await tester.pumpAndSettle();
 
         final sheetFinder = find.byType(FeatureComingSheet);

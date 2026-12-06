@@ -38,7 +38,7 @@ void main() {
         password: 'password123',
         layout: 'app',
       );
-      await Future<void>.delayed(Duration.zero);
+      await tester.pump();
 
       final refresh = ChangeNotifier();
       container.listen<bool>(onboardingPendingProvider, (_, __) {
@@ -61,19 +61,22 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pump(const Duration(milliseconds: 350));
 
       expect(router.routeInformationProvider.value.uri.path, '/tour');
       expect(find.text('Hi Riya.'), findsOneWidget);
 
       // Step 1 -> 2a -> 2b -> 3a -> 3b -> 4a -> 4b -> 5a -> 5b -> 6
       await tester.tap(find.text('Start'));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pump(const Duration(milliseconds: 350));
       expect(find.text('Your whole position, one number.'), findsOneWidget);
 
-      while (find.text('Your account is empty and ready.').evaluate().isEmpty) {
+      for (var i = 0; i < 15 && find.text('Your account is empty and ready.').evaluate().isEmpty; i++) {
         await tester.tap(find.text('Next'));
-        await tester.pumpAndSettle();
+        await tester.pump(const Duration(milliseconds: 350));
+        await tester.pump(const Duration(milliseconds: 350));
       }
 
       expect(find.text('Add first expense'), findsOneWidget);
@@ -82,7 +85,7 @@ void main() {
 
       await tester.tap(find.text('Go to Home'));
       await tester.pump(const Duration(milliseconds: 600));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 400));
 
       expect(router.routeInformationProvider.value.uri.path, '/');
       expect(container.read(onboardingPendingProvider), isFalse);
@@ -123,19 +126,23 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pump(const Duration(milliseconds: 350));
 
       expect(find.text('Hi there.'), findsOneWidget);
       await tester.tap(find.text('Start'));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pump(const Duration(milliseconds: 350));
 
-      while (find.text('Your account is empty and ready.').evaluate().isEmpty) {
+      for (var i = 0; i < 15 && find.text('Your account is empty and ready.').evaluate().isEmpty; i++) {
         await tester.tap(find.text('Next'));
-        await tester.pumpAndSettle();
+        await tester.pump(const Duration(milliseconds: 350));
+        await tester.pump(const Duration(milliseconds: 350));
       }
 
       await tester.tap(find.text('Finish'));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pump(const Duration(milliseconds: 350));
 
       expect(find.text('Keep what you build.'), findsOneWidget);
       expect(find.text('Create account'), findsOneWidget);
@@ -144,7 +151,7 @@ void main() {
 
       await tester.tap(find.text('Continue exploring'));
       await tester.pump(const Duration(milliseconds: 400));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 400));
 
       expect(router.routeInformationProvider.value.uri.path, '/');
       expect(container.read(onboardingPendingProvider), isFalse);

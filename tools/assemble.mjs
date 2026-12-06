@@ -27,11 +27,12 @@ const buildId = `${stamp}-${sha}`;
 fs.rmSync(distDir, { recursive: true, force: true });
 fs.mkdirSync(distDir, { recursive: true });
 
-const EXCLUDE_LANDING = new Set(['tools', 'test', 'README.md', 'vercel.json', '.vercel', 'node_modules']);
+const EXCLUDE_LANDING = new Set(['tools', 'test', 'README.md', 'vercel.json', 'node_modules', 'package.json', 'package-lock.json']);
 
 function copyRecursive(src, dst, filterRoot = false) {
   fs.mkdirSync(dst, { recursive: true });
   for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+    if (entry.name.startsWith('.')) continue;
     if (filterRoot && EXCLUDE_LANDING.has(entry.name)) continue;
     const s = path.join(src, entry.name);
     const d = path.join(dst, entry.name);
@@ -104,11 +105,7 @@ self.addEventListener('fetch', (event) => {
   'utf8',
 );
 
-// Merge existing vercel.json + Step 2d rules into dist/vercel.json
-const baseVercel = fs.existsSync(path.join(root, 'vercel.json'))
-  ? JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'))
-  : {};
-
+// Write dist/vercel.json with ONLY cleanUrls, redirects, rewrites, headers
 const noCacheHeaders = [
   { key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' },
 ];
@@ -126,7 +123,6 @@ const noCachePaths = [
 ];
 
 const distVercel = {
-  ...baseVercel,
   cleanUrls: true,
   redirects: [
     { source: '/app', destination: '/app/', permanent: true },
@@ -152,4 +148,44 @@ fs.writeFileSync(
   'utf8',
 );
 
-console.log(`Assembled dist/ (build: ${buildId})`);
+// Secret & dotfile scan on dist/
+const TEXT_EXTS = new Set(['.html', '.js', '.mjs', '.css', '.json', '.txt', '.xml', '.svg', '.md', '.map']);
+const JWT_RE = /eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g;
+const violations = [];
+
+function scanDist(dir) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    const rel = path.relative(distDir, full);
+    if (entry.name.startsWith('.')) {
+      violations.push(`Dotfile/dotdir in dist/: ${rel}`);
+      continue;
+    }
+    if (entry.isDirectory()) {
+      scanDist(full);
+      continue;
+    }
+    const ext = path.extname(entry.name).toLowerCase();
+    if (!TEXT_EXTS.has(ext)) continue;
+    const content = fs.readFileSync(full, 'utf8');
+    if (content.includes('service_role') || content.includes('sb_secret_') || content.includes('-----BEGIN')) {
+      violations.push(`Forbidden secret pattern in ${rel}`);
+    }
+    for (const m of content.matchAll(JWT_RE)) {
+      try {
+        const payload = JSON.parse(Buffer.from(m[0].split('.')[1], 'base64url').toString('utf8'));
+        if (payload?.role === 'service_role') {
+          violations.push(`service_role JWT found in ${rel}`);
+        }
+      } catch (_) {}
+    }
+  }
+}
+
+scanDist(distDir);
+if (violations.length > 0) {
+  console.error('dist/ cleanliness/secret scan FAILED:\n' + violations.join('\n'));
+  process.exit(1);
+}
+
+console.log(`Assembled dist/ cleanly (build: ${buildId})`);

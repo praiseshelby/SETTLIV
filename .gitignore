@@ -61,3 +61,4 @@ dist/
 deploy/
 tools/e2e/test-results/
 .vercel/
+tools/test-out.txt

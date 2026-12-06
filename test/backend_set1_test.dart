@@ -307,7 +307,9 @@ void main() {
       authStream.add(sb.AuthState(sb.AuthChangeEvent.signedIn, session));
       authStream.add(sb.AuthState(sb.AuthChangeEvent.signedIn, session));
 
-      await Future<void>.delayed(const Duration(milliseconds: 60));
+      for (var i = 0; i < 25 && repo.currentStatus is! AuthSignedIn; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
 
       expect(insertCalls, 1);
       expect(insertedRow?['id'], 'uid_1');

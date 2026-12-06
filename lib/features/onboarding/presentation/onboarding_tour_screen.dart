@@ -239,7 +239,13 @@ class _OnboardingTourScreenState extends ConsumerState<OnboardingTourScreen> {
     }
     final topLeft = targetBox.localToGlobal(Offset.zero, ancestor: stageBox);
     final nextRect = topLeft & targetBox.size;
-    if (_measuredTargetRect != nextRect) {
+    final prev = _measuredTargetRect;
+    final changed = prev == null ||
+        (prev.left - nextRect.left).abs() > 0.5 ||
+        (prev.top - nextRect.top).abs() > 0.5 ||
+        (prev.width - nextRect.width).abs() > 0.5 ||
+        (prev.height - nextRect.height).abs() > 0.5;
+    if (changed) {
       setState(() => _measuredTargetRect = nextRect);
     }
   }

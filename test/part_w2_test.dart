@@ -34,7 +34,7 @@ void main() {
       final textWidget = tester.widget<Text>(find.text('SETTLIV'));
       expect(textWidget.style?.fontFamily, equals(AppTypography.fontBrand));
       expect(textWidget.style?.fontWeight, equals(FontWeight.w800));
-      expect(textWidget.style?.letterSpacing, closeTo(18 * 0.18, 0.01));
+      expect(textWidget.style?.letterSpacing, closeTo(18 * 0.28, 0.01));
     });
 
     testWidgets('Rotated wordmark in medium rail rotates 90 degrees bottom-to-top', (tester) async {

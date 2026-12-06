@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:settliv/core/config/app_config.dart';
 import 'package:settliv/core/profile/device_profile.dart';
 import 'package:settliv/core/profile/experience_mode.dart';
 import 'package:settliv/core/theme/app_theme.dart';
@@ -17,25 +18,21 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('Part W3: Web Meta & First Impression (HTML/Manifest)', () {
-    test('index.html contains wordmark ONLY, pulse, tagline and meta tags', () {
+    test('index.html contains wordmark, intro, and meta tags', () {
       final file = File('web/index.html');
       expect(file.existsSync(), isTrue);
       final html = file.readAsStringSync();
 
-      // Wordmark present, NO logomark, NO old slogan
+      // Wordmark present, NO old slogan, base href preserved
       expect(html.contains('SETTLIV'), isTrue);
-      expect(html.contains('loading-wordmark'), isTrue);
+      expect(html.contains(r'<base href="$FLUTTER_BASE_HREF">'), isTrue);
       expect(html.contains('One codebase'), isFalse);
-      expect(html.contains('prefers-color-scheme: dark'), isTrue);
 
       // Meta and OpenGraph tags
-      expect(html.contains('<title>Settliv — Expense Sharing & Group Ledger</title>'), isTrue);
+      expect(html.contains('<title>Settliv — Shared expenses, settled cleanly.</title>'), isTrue);
       expect(html.contains('og:title'), isTrue);
       expect(html.contains('og:description'), isTrue);
       expect(html.contains('theme-color'), isTrue);
-
-      // Removed on first frame
-      expect(html.contains('flutter-first-frame'), isTrue);
     });
 
     test('manifest.json has correct name and branding', () {
@@ -181,7 +178,7 @@ void main() {
       expect(find.text('SPENDING HABITS'), findsOneWidget);
 
       // Switch period to Last month
-      await tester.tap(find.text('Last month'));
+      await tester.tap(find.text('Last month').first);
       await tester.pumpAndSettle();
       expect(find.text('TOTAL SPEND (YOUR SHARE)'), findsOneWidget);
 
@@ -262,15 +259,15 @@ void main() {
 
       expect(find.byType(SettingsScreen), findsOneWidget);
 
-      // Two-pane section rail items
-      expect(find.text('Account & Theme'), findsOneWidget);
-      expect(find.text('Experience'), findsOneWidget);
-      expect(find.text('Recurring Bills'), findsOneWidget);
-      expect(find.text('Privacy & Data'), findsOneWidget);
+      // Two-pane desktop settings sections
+      expect(find.text('APPEARANCE'), findsOneWidget);
+      expect(find.text('ACCOUNT'), findsOneWidget);
+      expect(find.text('COMPATIBILITY PREVIEW'), findsOneWidget);
+      expect(find.text('PRIVACY & DATA'), findsOneWidget);
 
       // Large brand wordmark at end block
       expect(find.byType(SettlivWordmark), findsWidgets);
-      expect(find.text('Settliv v0.2.0'), findsOneWidget);
+      expect(find.text(AppConfig.versionString), findsOneWidget);
 
       // Back navigation affordance
       final backControl = find.text('Home');

@@ -165,7 +165,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Explore without an account'));
+      final exploreBtn = find.text('Explore without an account');
+      await tester.ensureVisible(exploreBtn);
+      await tester.tap(exploreBtn);
       await tester.pumpAndSettle();
 
       expect(find.text('Want a one-minute tour?'), findsOneWidget);

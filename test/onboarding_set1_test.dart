@@ -125,7 +125,7 @@ void main() {
         password: 'password123',
         layout: 'app',
       );
-      await Future<void>.delayed(Duration.zero);
+      await tester.pump();
       expect(container.read(onboardingPendingProvider), isTrue);
 
       final refresh = ChangeNotifier();
@@ -149,22 +149,26 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pump(const Duration(milliseconds: 350));
 
       expect(router.routeInformationProvider.value.uri.path, '/tour');
       expect(find.text('1 / 6'), findsOneWidget);
 
       // Navigate with Next, keyboard ArrowRight, and Back
       await tester.tap(find.text('Start'));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pump(const Duration(milliseconds: 350));
       expect(find.text('2 / 6'), findsOneWidget);
 
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pump(const Duration(milliseconds: 350));
       expect(find.text('2 / 6'), findsOneWidget);
 
-      await tester.tap(find.text('Back'));
-      await tester.pumpAndSettle();
+      await tester.tap(find.text('Back').last);
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pump(const Duration(milliseconds: 350));
       expect(find.text('2 / 6'), findsOneWidget);
 
       // Real repository must have zero writes during the tour
@@ -172,7 +176,9 @@ void main() {
 
       // Skip clears flag, marks onboarded, lands on Home, real ledger stays empty
       await tester.tap(find.text('Skip'));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
 
       expect(container.read(onboardingPendingProvider), isFalse);
       expect(

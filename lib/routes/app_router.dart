@@ -19,7 +19,6 @@ import '../features/settings/presentation/settings_screen.dart';
 import '../features/settings/presentation/recurring_expenses_screen.dart';
 import '../features/auth/presentation/auth_screens.dart';
 import '../features/auth/presentation/privacy_policy_screen.dart';
-import '../features/landing/presentation/landing_pages.dart';
 import '../features/onboarding/presentation/onboarding_tour_screen.dart';
 import '../core/auth/auth_repository.dart';
 import '../core/widgets/experience_shell.dart';
@@ -218,20 +217,7 @@ GoRouter createAppRouter({
           routes: [
             GoRoute(
               path: '/',
-              builder: (context, state) {
-                final status = readAuthStatus?.call();
-                final showLanding =
-                    (isDesktopWebLandingEligible ?? _defaultLandingEligible)() &&
-                        (status is AuthSignedOut ||
-                            status is AuthGuest ||
-                            status is AuthLoading);
-                if (showLanding) {
-                  return LandingHomePage(
-                    showPerf: state.uri.queryParameters['perf'] == '1',
-                  );
-                }
-                return const HomeScreen();
-              },
+              builder: (context, state) => const HomeScreen(),
             ),
             GoRoute(
               path: '/app',
@@ -394,20 +380,6 @@ GoRouter createAppRouter({
       parentNavigatorKey: rootNavigatorKey,
       path: '/tour',
       builder: (context, state) => const OnboardingTourScreen(),
-    ),
-    GoRoute(
-      parentNavigatorKey: rootNavigatorKey,
-      path: '/features',
-      builder: (context, state) => LandingFeaturesPage(
-        showPerf: state.uri.queryParameters['perf'] == '1',
-      ),
-    ),
-    GoRoute(
-      parentNavigatorKey: rootNavigatorKey,
-      path: '/about',
-      builder: (context, state) => LandingAboutPage(
-        showPerf: state.uri.queryParameters['perf'] == '1',
-      ),
     ),
     GoRoute(
       parentNavigatorKey: rootNavigatorKey,

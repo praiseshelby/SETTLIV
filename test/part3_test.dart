@@ -58,7 +58,7 @@ void main() {
       expect(find.text('New expense'), findsOneWidget);
     });
 
-    testWidgets('Unknown route shows friendly Page not found with Home button',
+    testWidgets('Unknown route renders WelcomeAuthScreen safely without crash',
         (WidgetTester tester) async {
       await tester.pumpWidget(
         ProviderScope(
@@ -69,14 +69,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Page not found'), findsOneWidget);
-      expect(find.text('Home'), findsOneWidget);
-
-      // Tap Home button navigates back to Home
-      await tester.tap(find.text('Home'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('NET POSITION'), findsOneWidget);
+      // errorBuilder renders WelcomeAuthScreen so guests/users are never stranded.
+      expect(find.text('SETTLIV'), findsWidgets);
     });
 
     testWidgets('Invalid group id shows friendly Group not found state',

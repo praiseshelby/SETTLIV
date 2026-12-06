@@ -189,7 +189,7 @@ class _StaticBackdropPainter extends CustomPainter {
       Offset.zero & size,
       Paint()
         ..shader = const RadialGradient(
-          colors: [AuthColors.glowEmerald, Colors.transparent],
+          colors: [AuthColors.glowEmerald, AuthColors.transparent],
         ).createShader(emeraldRect),
     );
 
@@ -202,7 +202,7 @@ class _StaticBackdropPainter extends CustomPainter {
       Offset.zero & size,
       Paint()
         ..shader = const RadialGradient(
-          colors: [AuthColors.glowCoral, Colors.transparent],
+          colors: [AuthColors.glowCoral, AuthColors.transparent],
         ).createShader(coralRect),
     );
 
@@ -348,7 +348,7 @@ class _SettleOrbitIllustrationPainter extends CustomPainter {
       discCenter + const Offset(0, 12),
       32,
       Paint()
-        ..color = Colors.black.withOpacity(0.32)
+        ..color = AuthColors.black.withOpacity(0.32)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18),
     );
     final discRect = Rect.fromCircle(center: discCenter, radius: 30);

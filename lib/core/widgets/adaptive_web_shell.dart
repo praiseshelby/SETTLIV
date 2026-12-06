@@ -452,8 +452,12 @@ class _AdaptiveWebShellState extends ConsumerState<AdaptiveWebShell> {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final wordmarkSlotHeight = (constraints.maxHeight - 424).clamp(36.0, 96.0);
-          return Column(
-            children: [
+          return SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: IntrinsicHeight(
+                child: Column(
+                  children: [
               SizedBox(
                 width: 51,
                 height: wordmarkSlotHeight,
@@ -532,8 +536,11 @@ class _AdaptiveWebShellState extends ConsumerState<AdaptiveWebShell> {
             },
           ),
           const SizedBox(height: 16),
-        ],
-      );
+                  ],
+                ),
+              ),
+            ),
+          );
         },
       ),
     );

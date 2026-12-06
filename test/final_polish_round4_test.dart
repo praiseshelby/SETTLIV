@@ -42,7 +42,7 @@ void main() {
 
       expect(find.text('TOTAL SPEND (YOUR SHARE)'), findsOneWidget);
       expect(find.text('SPENDING HABITS'), findsOneWidget);
-      expect(find.text('MONTH IN REVIEW'), findsOneWidget);
+      expect(find.textContaining('MONTH IN REVIEW'), findsOneWidget);
       expect(find.text('DEBTS & SETTLEMENTS'), findsOneWidget);
       expect(find.text('BY CATEGORY'), findsOneWidget);
       expect(find.text('SPENDING CALENDAR'), findsOneWidget);

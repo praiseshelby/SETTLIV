@@ -591,7 +591,11 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
         tour.onInterceptRoute?.call('saved:${expense.id}');
         return;
       }
-      context.pop(expense.id);
+      if (GoRouter.maybeOf(context) != null) {
+        context.pop(expense.id);
+      } else {
+        Navigator.of(context).maybePop(expense.id);
+      }
       UndoSnackbar.show(
         context: context,
         message:
@@ -2490,18 +2494,16 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
       child: Column(
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               for (int i = 0; i < 4; i++)
-                _buildCategoryGridItem(categories[i], theme),
+                Expanded(child: _buildCategoryGridItem(categories[i], theme)),
             ],
           ),
           const SizedBox(height: 12),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               for (int i = 4; i < 8; i++)
-                _buildCategoryGridItem(categories[i], theme),
+                Expanded(child: _buildCategoryGridItem(categories[i], theme)),
             ],
           ),
         ],

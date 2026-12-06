@@ -118,9 +118,14 @@ class GroupDetailWebView extends ConsumerWidget {
             top: 16,
             left: 24,
             right: 24,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
+            child: SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 8,
+                children: [
                 // Back control: ‹ Groups on desktop
                 InkWell(
                   onTap: () => BackNavigation.handleBack(
@@ -249,6 +254,7 @@ class GroupDetailWebView extends ConsumerWidget {
                     ],
                   ),
               ],
+              ),
             ),
           ),
           // Bottom Title Block

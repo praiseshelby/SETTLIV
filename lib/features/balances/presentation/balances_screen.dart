@@ -680,6 +680,7 @@ class _BalancesScreenState extends ConsumerState<BalancesScreen> {
                             style: TextStyle(
                               fontFamily: AppTypography.fontDisplay,
                               fontSize: 16,
+                              height: 1.15,
                               fontWeight: FontWeight.w700,
                               color: isOwedToUser
                                   ? theme.textEmerald
@@ -1056,10 +1057,12 @@ class _BalancesScreenState extends ConsumerState<BalancesScreen> {
                       child: Text(isOwedToUser ? 'View IOU' : 'Settle', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                     )
                   else if (isOwedToUser)
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
+                    Flexible(
+                      child: Wrap(
+                        alignment: WrapAlignment.end,
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
                         OutlinedButton(
                           style: OutlinedButton.styleFrom(
                             side: BorderSide(color: theme.hairline),
@@ -1084,6 +1087,7 @@ class _BalancesScreenState extends ConsumerState<BalancesScreen> {
                           child: const Text('Mark received', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                         ),
                       ],
+                      ),
                     )
                   else
                     ElevatedButton(

@@ -50,7 +50,8 @@ void main() {
       // Primary submit button should be prefilled with full owed amount
       final submitBtn = find.byType(ElevatedButton).last;
       await tester.tap(submitBtn);
-      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 200));
       await tester.pumpAndSettle();
 
       // Balance & hero totals updated immediately
@@ -95,7 +96,8 @@ void main() {
       await tester.pump();
 
       await tester.tap(find.text('Mark ₹200 received'));
-      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 200));
       await tester.pumpAndSettle();
 
       final summariesAfter = PersonBalanceEngine.computePersonSummaries(repo);
@@ -111,6 +113,7 @@ void main() {
 
       // Undo restores exact previous state
       await tester.tap(find.text('Undo').last);
+      await tester.pump(const Duration(milliseconds: 300));
       await tester.pumpAndSettle();
 
       final summariesRestored = PersonBalanceEngine.computePersonSummaries(repo);

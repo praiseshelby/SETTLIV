@@ -211,7 +211,7 @@ void main() {
       expect(find.text('23 November'), findsNothing);
 
       // 2. Dial shows "7" (30 - 23 = 7 days left in November)
-      expect(find.text('7'), findsNothing); // painter paints text via TextPainter
+      expect(find.text('7'), findsOneWidget);
       // Verify semantics/tooltip has days left message
       final semanticsFinder = find.byWidgetPredicate(
         (w) => w is Semantics && (w.properties.label?.contains('7 days left') ?? false),

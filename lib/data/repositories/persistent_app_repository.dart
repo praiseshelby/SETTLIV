@@ -324,9 +324,20 @@ class PersistentAppRepository implements AppRepository {
   }) {
     final user = currentUser;
     if (user != null) {
+      String? newInitials;
+      if (name != null && name.trim().isNotEmpty) {
+        final parts = name.trim().split(RegExp(r'\s+'));
+        if (parts.length >= 2) {
+          newInitials = '${parts.first[0]}${parts[1][0]}'.toUpperCase();
+        } else {
+          final w = parts.first;
+          newInitials = (w.length >= 2 ? w.substring(0, 2) : w).toUpperCase();
+        }
+      }
       final updated = user.copyWith(
         name: name ?? user.name,
         upiId: upiId ?? user.upiId,
+        avatarInitials: newInitials,
         avatarKind: avatarKind ?? user.avatarKind,
         avatarRef: avatarRef,
         clearAvatarRef: clearAvatarRef,

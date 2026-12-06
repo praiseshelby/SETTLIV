@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:settliv/core/profile/experience_mode.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:settliv/main.dart';
@@ -64,12 +65,15 @@ void main() {
   group('Set 2 Verification: Add Expense Shared | Personal Toggle', () {
     testWidgets('Add Expense shows Shared | Personal toggle and scan button',
         (WidgetTester tester) async {
-      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.physicalSize = const Size(430, 1400);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
       await tester.pumpWidget(
         ProviderScope(
+          overrides: [
+            effectiveExperienceProvider.overrideWithValue(EffectiveExperience.app),
+          ],
           child: SettlivApp(router: createAppRouter(initialLocation: '/add')),
         ),
       );
