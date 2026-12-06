@@ -9,6 +9,8 @@ import '../core/auth/oauth_web_helper_stub.dart'
     if (dart.library.js_interop) '../core/auth/oauth_web_helper_web.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/groups/presentation/groups_screen.dart';
+import '../features/groups/presentation/widgets/join_and_invites_sheets.dart';
+import '../data/repositories/join_code_helper.dart';
 import '../features/activity/presentation/activity_screen.dart';
 import '../features/insights/presentation/insights_screen.dart';
 import '../features/plan/presentation/plan_screen.dart';
@@ -57,6 +59,7 @@ GoRouter createAppRouter({
   bool Function()? hasPendingOAuthCode,
   bool Function()? isOnboardingPending,
   bool Function()? isDesktopWebLandingEligible,
+  String? Function()? readPendingJoinCode,
 }) => GoRouter(
   navigatorKey: rootNavigatorKey,
   initialLocation: initialLocation,
@@ -128,6 +131,11 @@ GoRouter createAppRouter({
         return traceReturn('/', 'signed_in_tour_done');
       }
       if (isAuthRoute || isLoadingRoute) {
+        final pendingJoin = readPendingJoinCode?.call() ??
+            extractJoinCodeFromUri(Uri.base);
+        if (pendingJoin != null && pendingJoin.isNotEmpty) {
+          return traceReturn('/join?code=$pendingJoin', 'signed_in_pending_join');
+        }
         final from = state.uri.queryParameters['from'];
         if (from != null &&
             from.startsWith('/') &&
@@ -140,6 +148,15 @@ GoRouter createAppRouter({
         }
         return traceReturn('/', 'signed_in_home');
       }
+      final urlJoin = state.uri.queryParameters['join'] ??
+          readPendingJoinCode?.call() ??
+          extractJoinCodeFromUri(Uri.base);
+      if (urlJoin != null &&
+          urlJoin.isNotEmpty &&
+          loc != '/join' &&
+          !loc.startsWith('/join/')) {
+        return traceReturn('/join?code=$urlJoin', 'signed_in_url_join');
+      }
       return traceReturn(null, 'signed_in_allow');
     }
 
@@ -150,6 +167,7 @@ GoRouter createAppRouter({
       }
       if (loc == '/join' ||
           loc.startsWith('/join/') ||
+          state.uri.queryParameters.containsKey('join') ||
           state.uri.queryParameters.containsKey('joinCode') ||
           state.uri.queryParameters.containsKey('invite')) {
         return traceReturn('/groups?sharingGate=1', 'guest_sharing_gate');
@@ -398,6 +416,21 @@ GoRouter createAppRouter({
       parentNavigatorKey: rootNavigatorKey,
       path: '/reset-password',
       builder: (context, state) => const SetNewPasswordScreen(),
+    ),
+    GoRoute(
+      parentNavigatorKey: rootNavigatorKey,
+      path: '/join',
+      builder: (context, state) => JoinLinkPage(
+        code: state.uri.queryParameters['code'] ??
+            state.uri.queryParameters['join'],
+      ),
+    ),
+    GoRoute(
+      parentNavigatorKey: rootNavigatorKey,
+      path: '/join/:code',
+      builder: (context, state) => JoinLinkPage(
+        code: state.pathParameters['code'],
+      ),
     ),
   ],
 );

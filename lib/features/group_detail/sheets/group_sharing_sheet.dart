@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../data/repositories/join_code_helper.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/adaptive_presenter.dart';
@@ -257,7 +259,7 @@ class _GroupSharingSheetState extends ConsumerState<GroupSharingSheet> {
                         ),
                       ),
                     ),
-                    if (group.joinCodeEnabled && group.joinCode != null)
+                    if (group.joinCodeEnabled && group.joinCode != null) ...[
                       IconButton(
                         tooltip: 'Copy join code',
                         icon: Icon(
@@ -271,6 +273,21 @@ class _GroupSharingSheetState extends ConsumerState<GroupSharingSheet> {
                           setState(() => _copiedCode = true);
                         },
                       ),
+                      IconButton(
+                        tooltip: 'Copy invite link',
+                        icon: Icon(Icons.link_rounded, color: theme.accent),
+                        onPressed: () {
+                          final link = buildInviteLink(
+                            group.joinCode!,
+                            origin: kIsWeb ? Uri.base.origin : null,
+                          );
+                          Clipboard.setData(ClipboardData(text: link));
+                          setState(() {
+                            _statusMessage = 'Copied invite link: $link';
+                          });
+                        },
+                      ),
+                    ],
                   ],
                 ),
                 if (isAdmin) ...[

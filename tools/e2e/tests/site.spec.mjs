@@ -40,6 +40,9 @@ test.describe('a) ROUTES', () => {
 
     await page.goto('/#access_token=x');
     await page.waitForURL(/\/app\/#access_token=x/);
+
+    await page.goto('/?join=ABC23456');
+    await page.waitForURL(/\/app\/\?join=ABC23456/);
   });
 });
 

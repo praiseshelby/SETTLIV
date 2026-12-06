@@ -290,7 +290,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
           _formError = msg;
           if (lower.contains('confirm your email')) {
             _emailNotConfirmedNeedsResend = true;
-            _resendEmail = identifier;
+            _resendEmail = _identifierController.text.trim();
           }
         });
       }
@@ -835,8 +835,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
                       ),
                     ),
                     const SizedBox(height: 10),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 4,
                       children: [
                         TextButton(
                           onPressed: (_isSubmitting || _resendCooldownSeconds > 0)
@@ -884,150 +887,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
     final isSignUp = _mode == AuthFormMode.signUp;
     final disableAnimations =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-
-    if (_showForgotPanel) {
-      return Container(
-        decoration: BoxDecoration(
-          color: cardSurface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: cardBorder, width: 1),
-        ),
-        padding: EdgeInsets.all(isMobile ? 24 : 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Reset your password',
-              textAlign: TextAlign.center,
-              style: AppTypography.titleLarge.copyWith(
-                color: inkColor,
-                fontSize: 24,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              _showRecoveryCodeStep
-                  ? 'Enter the 6-digit code from your email and choose a new password.'
-                  : 'Enter your account email to receive a reset link and 6-digit code.',
-              textAlign: TextAlign.center,
-              style: AppTypography.caption.copyWith(color: ink2Color),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _identifierController,
-              keyboardType: TextInputType.emailAddress,
-              style: TextStyle(color: inkColor),
-              decoration: const InputDecoration(labelText: 'Email address'),
-            ),
-            if (_showRecoveryCodeStep) ...[
-              const SizedBox(height: 12),
-              TextField(
-                controller: _otpController,
-                keyboardType: TextInputType.number,
-                maxLength: 6,
-                style: TextStyle(color: inkColor, letterSpacing: 4),
-                decoration: const InputDecoration(
-                  labelText: '6-digit code',
-                  counterText: '',
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _newPasswordController,
-                obscureText: true,
-                style: TextStyle(color: inkColor),
-                decoration: const InputDecoration(labelText: 'New password'),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _confirmPasswordController,
-                obscureText: true,
-                style: TextStyle(color: inkColor),
-                decoration: const InputDecoration(labelText: 'Confirm password'),
-              ),
-            ],
-            if (_formError != null) ...[
-              const SizedBox(height: 10),
-              Text(
-                _formError!,
-                textAlign: TextAlign.center,
-                style: AppTypography.caption.copyWith(
-                  color: errorColor,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-            if (_infoMessage != null) ...[
-              const SizedBox(height: 10),
-              Text(
-                _infoMessage!,
-                textAlign: TextAlign.center,
-                style: AppTypography.caption.copyWith(
-                  color: linkColor,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-            const SizedBox(height: 16),
-            SizedBox(
-              height: 50,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AuthColors.emerald,
-                  foregroundColor: AuthColors.ink900,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                onPressed: _isSubmitting
-                    ? null
-                    : (_showRecoveryCodeStep
-                        ? _submitVerifyRecoveryAndReset
-                        : _submitForgotPassword),
-                child: Text(
-                  _showRecoveryCodeStep
-                      ? 'Reset password'
-                      : (_resendCooldownSeconds > 0
-                          ? 'Resend (${_resendCooldownSeconds}s)'
-                          : 'Send reset link & code'),
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: _isSubmitting
-                  ? null
-                  : () => setState(() {
-                        _showRecoveryCodeStep = !_showRecoveryCodeStep;
-                        _formError = null;
-                      }),
-              child: Text(
-                _showRecoveryCodeStep
-                    ? 'Send reset link instead'
-                    : 'Enter the 6-digit code from the email',
-                style: AppTypography.caption.copyWith(color: linkColor),
-              ),
-            ),
-            TextButton(
-              onPressed: _isSubmitting
-                  ? null
-                  : () => setState(() {
-                        _showForgotPanel = false;
-                        _showRecoveryCodeStep = false;
-                        _formError = null;
-                        _infoMessage = null;
-                      }),
-              child: Text(
-                'Back to sign in',
-                style: AppTypography.caption.copyWith(color: ink2Color),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
     final inkColor = isDark ? AuthColors.white : AuthColors.ink900;
     final ink2Color =
         isDark ? AuthColors.text2OnDark : AuthColors.text2OnPaper;
@@ -1036,6 +895,142 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
     final hairlineColor =
         isDark ? AuthColors.hairlineDark : AuthColors.hairlinePaper;
     final fieldFill = isDark ? AuthColors.ink900 : AuthColors.paper;
+
+    if (_showForgotPanel) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Reset your password',
+            textAlign: TextAlign.center,
+            style: AppTypography.titleLarge.copyWith(
+              color: inkColor,
+              fontSize: 24,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            _showRecoveryCodeStep
+                ? 'Enter the 6-digit code from your email and choose a new password.'
+                : 'Enter your account email to receive a reset link and 6-digit code.',
+            textAlign: TextAlign.center,
+            style: AppTypography.caption.copyWith(color: ink2Color),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _identifierController,
+            keyboardType: TextInputType.emailAddress,
+            style: TextStyle(color: inkColor),
+            decoration: const InputDecoration(labelText: 'Email address'),
+          ),
+          if (_showRecoveryCodeStep) ...[
+            const SizedBox(height: 12),
+            TextField(
+              controller: _otpController,
+              keyboardType: TextInputType.number,
+              maxLength: 6,
+              style: TextStyle(color: inkColor, letterSpacing: 4),
+              decoration: const InputDecoration(
+                labelText: '6-digit code',
+                counterText: '',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _newPasswordController,
+              obscureText: true,
+              style: TextStyle(color: inkColor),
+              decoration: const InputDecoration(labelText: 'New password'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _confirmPasswordController,
+              obscureText: true,
+              style: TextStyle(color: inkColor),
+              decoration: const InputDecoration(labelText: 'Confirm password'),
+            ),
+          ],
+          if (_formError != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              _formError!,
+              textAlign: TextAlign.center,
+              style: AppTypography.caption.copyWith(
+                color: errorColor,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+          if (_infoMessage != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              _infoMessage!,
+              textAlign: TextAlign.center,
+              style: AppTypography.caption.copyWith(
+                color: linkColor,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 50,
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AuthColors.emerald,
+                foregroundColor: AuthColors.ink900,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              onPressed: _isSubmitting
+                  ? null
+                  : (_showRecoveryCodeStep
+                      ? _submitVerifyRecoveryAndReset
+                      : _submitForgotPassword),
+              child: Text(
+                _showRecoveryCodeStep
+                    ? 'Reset password'
+                    : (_resendCooldownSeconds > 0
+                        ? 'Resend (${_resendCooldownSeconds}s)'
+                        : 'Send reset link & code'),
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: _isSubmitting
+                ? null
+                : () => setState(() {
+                      _showRecoveryCodeStep = !_showRecoveryCodeStep;
+                      _formError = null;
+                    }),
+            child: Text(
+              _showRecoveryCodeStep
+                  ? 'Send reset link instead'
+                  : 'Enter the 6-digit code from the email',
+              style: AppTypography.caption.copyWith(color: linkColor),
+            ),
+          ),
+          TextButton(
+            onPressed: _isSubmitting
+                ? null
+                : () => setState(() {
+                      _showForgotPanel = false;
+                      _showRecoveryCodeStep = false;
+                      _formError = null;
+                      _infoMessage = null;
+                    }),
+            child: Text(
+              'Back to sign in',
+              style: AppTypography.caption.copyWith(color: ink2Color),
+            ),
+          ),
+        ],
+      );
+    }
 
     return AnimatedSize(
       duration:

@@ -36,7 +36,7 @@ void main() {
       type: GroupType.trip,
       memberIds: ['u_owner', 'p_old'],
       ownerId: 'u_owner',
-      joinCode: 'GOA23456',
+      joinCode: 'GA234567',
       joinCodeEnabled: true,
     ));
 
@@ -69,7 +69,7 @@ void main() {
     await tester.tap(find.text('Open Join'));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextField), 'GOA23456');
+    await tester.enterText(find.byType(TextField), 'GA234567');
     await tester.tap(find.text('Join group').last);
     await tester.pumpAndSettle();
 

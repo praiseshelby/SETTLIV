@@ -10,6 +10,27 @@ import '../models/settlement.dart';
 import '../models/sharing_models.dart';
 import 'app_repository.dart';
 import 'in_memory_app_repository.dart';
+import 'join_code_helper.dart';
+
+class GroupPreview {
+  final String id;
+  final String name;
+  final String avatar;
+  final int memberCount;
+  final bool isArchived;
+  final bool isMember;
+  final bool joinCodeEnabled;
+
+  const GroupPreview({
+    required this.id,
+    required this.name,
+    this.avatar = '',
+    this.memberCount = 1,
+    this.isArchived = false,
+    this.isMember = false,
+    this.joinCodeEnabled = true,
+  });
+}
 
 abstract class SharingRepository {
   Future<List<UserSearchHit>> searchUsersForInvite(String query);
@@ -17,6 +38,11 @@ abstract class SharingRepository {
     required String groupId,
     required String inviteeId,
   });
+  Future<String> inviteUserByUsername({
+    required String groupId,
+    required String username,
+  });
+  Future<GroupPreview?> previewGroupByCode(String code);
   Future<List<GroupInvite>> getIncomingInvites();
   Future<List<GroupInvite>> getGroupPendingInvites(String groupId);
   Future<String> respondToInvite({
@@ -339,6 +365,41 @@ class InMemorySharingRepository implements SharingRepository {
   }
 
   @override
+  Future<String> inviteUserByUsername({
+    required String groupId,
+    required String username,
+  }) async {
+    final norm = username.trim().replaceFirst(RegExp(r'^@'), '').toLowerCase();
+    final hits = await searchUsersForInvite(norm);
+    final exact = hits
+        .where((h) => h.username.toLowerCase() == norm)
+        .firstOrNull;
+    if (exact == null) {
+      throw const SharingException('No user found with that username.');
+    }
+    return inviteUser(groupId: groupId, inviteeId: exact.id);
+  }
+
+  @override
+  Future<GroupPreview?> previewGroupByCode(String code) async {
+    final normalized = normalizeJoinCode(code);
+    final groups = appRepository?.getGroups() ?? const <Group>[];
+    final match = groups.where((g) {
+      return !g.isPersonal && g.joinCode?.toUpperCase() == normalized;
+    }).firstOrNull;
+    if (match == null) return null;
+    return GroupPreview(
+      id: match.id,
+      name: match.name,
+      avatar: '',
+      memberCount: match.memberIds.length,
+      isArchived: match.isArchived,
+      isMember: match.memberIds.contains(currentUserId),
+      joinCodeEnabled: match.joinCodeEnabled,
+    );
+  }
+
+  @override
   Future<String> regenerateJoinCode(String groupId) async {
     if (!_isAdmin(groupId)) {
       throw const SharingException('Only group admins can regenerate join codes');
@@ -546,10 +607,43 @@ class SupabaseSharingRepository implements SharingRepository {
           msg.contains('Could not find the function') ||
           msg.contains('does not exist')) {
         return const SharingException(
-          'Sharing setup is not complete yet on the server. Apply migration 004 first.',
+          'Sharing setup is not complete yet on the server. Run the groups & invites SQL fix first.',
         );
       }
+      if (msg.contains('INVALID_CODE:')) {
+        return const SharingException('Invalid or disabled join code.');
+      }
+      if (msg.contains('GROUP_ARCHIVED:')) {
+        return const SharingException('This group has been archived.');
+      }
+      if (msg.contains('USER_NOT_FOUND:')) {
+        return const SharingException('No such user found.');
+      }
+      if (msg.contains('SELF_INVITE:')) {
+        return const SharingException('You cannot invite yourself.');
+      }
+      if (msg.contains('ALREADY_MEMBER:')) {
+        return const SharingException('That user is already a member.');
+      }
+      if (msg.contains('ALREADY_INVITED:')) {
+        return const SharingException('That user is already invited.');
+      }
+      if (msg.contains('INVITES_DISABLED:')) {
+        return const SharingException('This user is not accepting username invites.');
+      }
+      if (msg.contains('RATE_LIMITED:')) {
+        return const SharingException('Too many failed attempts. Try again in an hour.');
+      }
       return SharingException(msg.isNotEmpty ? msg : fallback);
+    }
+    final raw = error.toString().toLowerCase();
+    if (raw.contains('socketexception') ||
+        raw.contains('failed host lookup') ||
+        raw.contains('network') ||
+        raw.contains('clientexception')) {
+      return const SharingException(
+        'You appear to be offline. Check your connection and try again.',
+      );
     }
     return SharingException(fallback);
   }
@@ -594,17 +688,78 @@ class SupabaseSharingRepository implements SharingRepository {
   }
 
   @override
+  Future<String> inviteUserByUsername({
+    required String groupId,
+    required String username,
+  }) async {
+    try {
+      final res = await _client.rpc(
+        'invite_user_to_group',
+        params: {'p_group_id': groupId, 'p_username': username.trim()},
+      );
+      return res.toString();
+    } catch (e) {
+      throw _mapError(e, 'Could not send invite');
+    }
+  }
+
+  @override
+  Future<GroupPreview?> previewGroupByCode(String code) async {
+    try {
+      final rows = await _client.rpc(
+        'preview_group_by_code',
+        params: {'p_code': normalizeJoinCode(code)},
+      );
+      if (rows is! List || rows.isEmpty) return null;
+      final r = rows.first as Map<String, dynamic>;
+      return GroupPreview(
+        id: r['id'].toString(),
+        name: (r['name'] as String?) ?? 'Shared group',
+        avatar: (r['avatar'] as String?) ?? '',
+        memberCount: (r['member_count'] as int?) ?? 1,
+        isArchived: (r['is_archived'] as bool?) ?? false,
+        isMember: (r['is_member'] as bool?) ?? false,
+        joinCodeEnabled: (r['join_code_enabled'] as bool?) ?? true,
+      );
+    } catch (e) {
+      throw _mapError(e, 'Could not look up group');
+    }
+  }
+
+  @override
   Future<List<GroupInvite>> getIncomingInvites() async {
     try {
-      final rows = await _client
-          .from('group_invites')
-          .select()
-          .eq('invitee_id', _uid)
-          .eq('status', 'pending')
-          .order('created_at', ascending: false);
-      return _parseInvites(rows as List);
-    } catch (_) {
+      final rows = await _client.rpc('rpc_get_incoming_invites');
+      if (rows is List) {
+        return rows.map((r) {
+          return GroupInvite(
+            id: r['id'].toString(),
+            groupId: r['group_id'].toString(),
+            groupName: (r['group_name'] as String?) ?? 'Shared group',
+            inviterId: r['inviter_id'].toString(),
+            inviterName: (r['inviter_name'] as String?) ?? 'Group member',
+            inviteeId: r['invitee_id'].toString(),
+            status: GroupInviteStatus.fromDb(r['status'] as String?),
+            createdAt: DateTime.tryParse(r['created_at']?.toString() ?? '') ??
+                DateTime.now(),
+            expiresAt: DateTime.tryParse(r['expires_at']?.toString() ?? '') ??
+                DateTime.now().add(const Duration(days: 14)),
+          );
+        }).toList();
+      }
       return const [];
+    } catch (_) {
+      try {
+        final rows = await _client
+            .from('group_invites')
+            .select()
+            .eq('invitee_id', _uid)
+            .eq('status', 'pending')
+            .order('created_at', ascending: false);
+        return _parseInvites(rows as List);
+      } catch (_) {
+        return const [];
+      }
     }
   }
 
@@ -679,8 +834,8 @@ class SupabaseSharingRepository implements SharingRepository {
   Future<String> joinByCode(String code) async {
     try {
       final res = await _client.rpc(
-        'rpc_join_by_code',
-        params: {'p_code': code.trim().toUpperCase()},
+        'join_group_by_code',
+        params: {'p_code': normalizeJoinCode(code)},
       );
       return res.toString();
     } catch (e) {

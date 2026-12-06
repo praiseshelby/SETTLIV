@@ -8,7 +8,7 @@
       try {
         var h = window.location.hash || '';
         var s = window.location.search || '';
-        if (/(?:access_token|refresh_token|error|error_description)=|type=(?:signup|recovery|magiclink)/.test(h) || /[?&](?:code|error)=/.test(s)) {
+        if (/(?:access_token|refresh_token|error|error_description)=|type=(?:signup|recovery|magiclink)/.test(h) || /[?&](?:code|error|join)=/.test(s)) {
           window.location.replace('/app/' + s + h);
           return;
         }

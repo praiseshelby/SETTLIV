@@ -197,15 +197,20 @@ class FakeAuthRepository implements AuthRepository {
     }
     final norm = email.trim().toLowerCase();
     final existing = _usersByEmail[norm];
-    final user = existing ??
+    final user = existing?.user ??
         AuthUser(
           id: 'uid_${norm.hashCode.abs()}',
           displayName: norm.split('@').first,
           email: norm,
-          provider: AuthProviderKind.email,
+          provider: AuthProviderKind.passwordEmail,
           lastLoginAtMs: DateTime.now().millisecondsSinceEpoch,
         );
-    _usersByEmail[norm] = user;
+    _usersByEmail[norm] = (
+      id: user.id,
+      password: existing?.password ?? 'password123',
+      confirmed: true,
+      user: user,
+    );
     _emit(AuthSignedIn(user));
   }
 
@@ -227,12 +232,12 @@ class FakeAuthRepository implements AuthRepository {
     }
     final cur = _status;
     final email = cur is AuthRecoveryPending ? cur.email : 'user@example.com';
-    final user = (email != null ? _usersByEmail[email] : null) ??
+    final user = (email != null ? _usersByEmail[email]?.user : null) ??
         AuthUser(
           id: 'uid_recovered',
           displayName: (email ?? 'User').split('@').first,
           email: email,
-          provider: AuthProviderKind.email,
+          provider: AuthProviderKind.passwordEmail,
           lastLoginAtMs: DateTime.now().millisecondsSinceEpoch,
         );
     _emit(AuthSignedIn(user));

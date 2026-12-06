@@ -20,6 +20,7 @@ import 'core/theme/theme_provider.dart';
 import 'core/widgets/experience_transition_overlay.dart';
 import 'core/widgets/phone_frame.dart';
 import 'data/repositories/in_memory_app_repository.dart';
+import 'data/repositories/join_code_helper.dart';
 import 'intro_handshake_stub.dart'
     if (dart.library.js_interop) 'intro_handshake_web.dart';
 import 'routes/app_router.dart';
@@ -34,6 +35,12 @@ void main() async {
   try {
     prefs = await SharedPreferences.getInstance();
   } catch (_) {}
+  if (prefs != null) {
+    final joinCode = extractJoinCodeFromUri(Uri.base);
+    if (joinCode != null && joinCode.isNotEmpty) {
+      await PendingJoinCodeStore(prefs).save(joinCode);
+    }
+  }
   try {
     await SupabaseConfig.initializeIfConfigured();
   } catch (e, st) {
@@ -217,6 +224,8 @@ class _SettlivAppState extends ConsumerState<SettlivApp>
           readAuthStatus: () => ref.read(authStateProvider),
           refreshListenable: _authRefresh,
           isOnboardingPending: () => ref.read(onboardingPendingProvider),
+          readPendingJoinCode: () =>
+              PendingJoinCodeStore(ref.read(sharedPreferencesProvider)).read(),
         ));
 
     return MaterialApp.router(
