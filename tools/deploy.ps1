@@ -73,11 +73,13 @@ if ($Target -eq 'prod') {
     }
   } else {
     $stagePass = Get-Content 'deploy\stage-pass.json' -Raw | ConvertFrom-Json
-    if ($stagePass.build -ne $expectedBuild) {
+    $currentSha = (git rev-parse --short HEAD).Trim()
+    $stageSha = if ($stagePass.sha) { $stagePass.sha } elseif ($stagePass.build -match '-([0-9a-f]+)$') { $Matches[1] } else { '' }
+    if ($stageSha -ne $currentSha) {
       if ($DryRun) {
-        Write-Host "DRY RUN NOTE: stage-pass.json build ($($stagePass.build)) != current build ($expectedBuild)."
+        Write-Host "DRY RUN NOTE: stage-pass.json sha ($stageSha) != current sha ($currentSha)."
       } else {
-        throw "stage-pass.json build ($($stagePass.build)) does not match current build ($expectedBuild). Re-run stage deploy first."
+        throw "stage-pass.json commit ($stageSha) does not match current HEAD ($currentSha). Re-run stage deploy first."
       }
     }
   }
@@ -140,6 +142,7 @@ if ($Target -eq 'stage') {
     url           = $verifyUrl
     deploymentUrl = $deployUrl
     build         = $expectedBuild
+    sha           = (git rev-parse --short HEAD).Trim()
     passedAt      = (Get-Date).ToString('o')
     checksPassed  = 12
   } | ConvertTo-Json -Depth 4 | Set-Content 'deploy\stage-pass.json' -Encoding utf8
