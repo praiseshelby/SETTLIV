@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -5,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../core/auth/auth_callback_classifier.dart';
 import '../../../core/auth/auth_provider.dart';
 import '../../../core/auth/auth_repository.dart';
 import '../../../core/layout/adaptive_layout.dart';
@@ -57,6 +59,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
   final _nameController = TextEditingController();
   final _identifierController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _otpController = TextEditingController();
+  final _newPasswordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
   final _nameFocus = FocusNode();
   final _identifierFocus = FocusNode();
   final _passwordFocus = FocusNode();
@@ -67,6 +72,13 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
   bool _consentChecked = false;
   bool _hasAttempted = false;
   bool _isSubmitting = false;
+  bool _showForgotPanel = false;
+  bool _showRecoveryCodeStep = false;
+  bool _expiredLinkNeedsResend = false;
+  bool _emailNotConfirmedNeedsResend = false;
+  String? _resendEmail;
+  int _resendCooldownSeconds = 0;
+  Timer? _cooldownTimer;
   String? _formError;
   String? _infoMessage;
 
@@ -74,6 +86,21 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
   void initState() {
     super.initState();
     _mode = widget.initialMode;
+    final cb = SupabaseConfig.pendingCallbackResult;
+    if (cb != null) {
+      SupabaseConfig.pendingCallbackResult = null;
+      if (cb.kind == AuthCallbackKind.signupConfirmed ||
+          cb.kind == AuthCallbackKind.pkceVerifierMissing) {
+        _infoMessage = authCallbackUserMessage(cb);
+        _tab = _AuthIdentifierTab.email;
+      } else if (cb.kind == AuthCallbackKind.emailLinkExpired) {
+        _formError = authCallbackUserMessage(cb);
+        _expiredLinkNeedsResend = true;
+        _tab = _AuthIdentifierTab.email;
+      } else {
+        _formError = authCallbackUserMessage(cb);
+      }
+    }
     if (SupabaseConfig.pendingOAuthError != null) {
       _formError = SupabaseConfig.pendingOAuthError;
       SupabaseConfig.pendingOAuthError = null;
@@ -116,14 +143,35 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
 
   @override
   void dispose() {
+    _cooldownTimer?.cancel();
     _entranceCtrl.dispose();
     _nameController.dispose();
     _identifierController.dispose();
     _passwordController.dispose();
+    _otpController.dispose();
+    _newPasswordController.dispose();
+    _confirmPasswordController.dispose();
     _nameFocus.dispose();
     _identifierFocus.dispose();
     _passwordFocus.dispose();
     super.dispose();
+  }
+
+  void _startCooldown([int seconds = 60]) {
+    _cooldownTimer?.cancel();
+    setState(() => _resendCooldownSeconds = seconds);
+    _cooldownTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) {
+        t.cancel();
+        return;
+      }
+      if (_resendCooldownSeconds <= 1) {
+        t.cancel();
+        setState(() => _resendCooldownSeconds = 0);
+      } else {
+        setState(() => _resendCooldownSeconds -= 1);
+      }
+    });
   }
 
   String _currentLayoutValue(WidgetRef ref) {
@@ -237,7 +285,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
         isUsernameFlow: _tab == _AuthIdentifierTab.username,
       );
       if (mounted && msg != null) {
-        setState(() => _formError = msg);
+        final lower = msg.toLowerCase();
+        setState(() {
+          _formError = msg;
+          if (lower.contains('confirm your email')) {
+            _emailNotConfirmedNeedsResend = true;
+            _resendEmail = identifier;
+          }
+        });
       }
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
@@ -267,12 +322,55 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
 
   Future<void> _submitForgotPassword() async {
     if (_isSubmitting) return;
-    final email = _identifierController.text.trim();
-    if (email.isEmpty || !email.contains('@')) {
+    final raw = _identifierController.text.trim();
+    if (raw.isNotEmpty && !raw.contains('@')) {
       setState(() {
-        _hasAttempted = true;
-        _formError = 'Enter your email address above first';
+        _formError = 'Use Google or an email account if you want recovery.';
       });
+      return;
+    }
+    if (raw.isEmpty) {
+      setState(() {
+        _showForgotPanel = true;
+        _showRecoveryCodeStep = false;
+        _formError = null;
+        _infoMessage = null;
+      });
+      return;
+    }
+    setState(() {
+      _showForgotPanel = true;
+      _isSubmitting = true;
+      _formError = null;
+      _infoMessage = null;
+    });
+    try {
+      await ref.read(authStateProvider.notifier).sendPasswordReset(email: raw);
+      if (mounted) {
+        setState(() {
+          _infoMessage =
+              "If an account exists for that email, we've sent a reset link and code.";
+        });
+        _startCooldown(60);
+      }
+    } catch (e) {
+      final msg = AuthErrorMapper.map(e);
+      if (mounted) {
+        setState(() => _formError = msg ?? 'Could not send reset email.');
+        if (msg != null && msg.contains('60 seconds')) {
+          _startCooldown(60);
+        }
+      }
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
+  Future<void> _submitResendSignup(String email) async {
+    if (_isSubmitting || _resendCooldownSeconds > 0) return;
+    final norm = email.trim();
+    if (norm.isEmpty || !norm.contains('@')) {
+      setState(() => _formError = 'Enter your email address first.');
       return;
     }
     setState(() {
@@ -281,17 +379,94 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
       _infoMessage = null;
     });
     try {
-      await ref.read(authStateProvider.notifier).sendPasswordReset(email: email);
+      await ref
+          .read(authStateProvider.notifier)
+          .resendSignupConfirmation(email: norm);
       if (mounted) {
         setState(() {
-          _infoMessage =
-              'If an account exists for $email, a password reset link has been sent.';
+          _infoMessage = 'Confirmation email sent to $norm.';
+          _expiredLinkNeedsResend = false;
+        });
+        _startCooldown(60);
+      }
+    } catch (e) {
+      final msg = AuthErrorMapper.map(e);
+      if (mounted) {
+        setState(() => _formError = msg ?? 'Could not resend email.');
+        if (msg != null && msg.contains('60 seconds')) {
+          _startCooldown(60);
+        }
+      }
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
+  Future<void> _submitVerifySignupOtp(String email) async {
+    if (_isSubmitting) return;
+    final token = _otpController.text.trim();
+    if (token.length < 6) {
+      setState(() => _formError = 'Enter the 6-digit code from your email.');
+      return;
+    }
+    setState(() {
+      _isSubmitting = true;
+      _formError = null;
+    });
+    try {
+      await ref
+          .read(authStateProvider.notifier)
+          .verifySignupOtp(email: email, token: token);
+    } catch (e) {
+      final msg = AuthErrorMapper.map(e);
+      if (mounted) {
+        setState(() => _formError = msg ?? 'Invalid or expired code.');
+      }
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
+  Future<void> _submitVerifyRecoveryAndReset() async {
+    if (_isSubmitting) return;
+    final email = _identifierController.text.trim();
+    final token = _otpController.text.trim();
+    final pw = _newPasswordController.text;
+    final confirm = _confirmPasswordController.text;
+    if (email.isEmpty || !email.contains('@')) {
+      setState(() => _formError = 'Enter your email address.');
+      return;
+    }
+    if (token.length < 6) {
+      setState(() => _formError = 'Enter the 6-digit code from your email.');
+      return;
+    }
+    if (pw.length < 8) {
+      setState(() => _formError = 'Password must be at least 8 characters.');
+      return;
+    }
+    if (pw != confirm) {
+      setState(() => _formError = 'Passwords do not match.');
+      return;
+    }
+    setState(() {
+      _isSubmitting = true;
+      _formError = null;
+    });
+    try {
+      final notifier = ref.read(authStateProvider.notifier);
+      await notifier.verifyRecoveryOtp(email: email, token: token);
+      await notifier.updatePassword(newPassword: pw);
+      if (mounted) {
+        setState(() {
+          _showForgotPanel = false;
+          _showRecoveryCodeStep = false;
         });
       }
     } catch (e) {
       final msg = AuthErrorMapper.map(e);
-      if (mounted && msg != null) {
-        setState(() => _formError = msg);
+      if (mounted) {
+        setState(() => _formError = msg ?? 'Invalid or expired code.');
       }
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
@@ -587,7 +762,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'Confirm your email',
+                      'Check your email',
                       textAlign: TextAlign.center,
                       style: AppTypography.titleLarge.copyWith(
                         color: inkColor,
@@ -596,11 +771,49 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      pending.message,
+                      'We sent a confirmation link and 6-digit code to ${pending.email}.',
                       textAlign: TextAlign.center,
                       style: AppTypography.body.copyWith(color: ink2Color),
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: _otpController,
+                      keyboardType: TextInputType.number,
+                      maxLength: 6,
+                      style: TextStyle(color: inkColor, letterSpacing: 4),
+                      textAlign: TextAlign.center,
+                      decoration: const InputDecoration(
+                        labelText: 'Enter the 6-digit code',
+                        counterText: '',
+                      ),
+                    ),
+                    if (_formError != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        _formError!,
+                        textAlign: TextAlign.center,
+                        style: AppTypography.caption.copyWith(
+                          color: isDark
+                              ? AuthColors.coral
+                              : AuthColors.errorOnPaper,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                    if (_infoMessage != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        _infoMessage!,
+                        textAlign: TextAlign.center,
+                        style: AppTypography.caption.copyWith(
+                          color: isDark
+                              ? AuthColors.emerald
+                              : AuthColors.emeraldDeep,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 16),
                     SizedBox(
                       height: 52,
                       child: ElevatedButton(
@@ -612,17 +825,45 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
                           ),
                           elevation: 0,
                         ),
-                        onPressed: () {
-                          ref
-                              .read(authStateProvider.notifier)
-                              .clearConfirmationPending();
-                          setState(() => _mode = AuthFormMode.signIn);
-                        },
+                        onPressed: _isSubmitting
+                            ? null
+                            : () => _submitVerifySignupOtp(pending.email),
                         child: const Text(
-                          'Back to sign in',
+                          'Confirm email',
                           style: TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        TextButton(
+                          onPressed: (_isSubmitting || _resendCooldownSeconds > 0)
+                              ? null
+                              : () => _submitResendSignup(pending.email),
+                          child: Text(
+                            _resendCooldownSeconds > 0
+                                ? 'Resend (${_resendCooldownSeconds}s)'
+                                : 'Resend',
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: _isSubmitting
+                              ? null
+                              : () {
+                                  ref
+                                      .read(authStateProvider.notifier)
+                                      .clearConfirmationPending();
+                                  setState(() {
+                                    _mode = AuthFormMode.signUp;
+                                    _formError = null;
+                                    _infoMessage = null;
+                                  });
+                                },
+                          child: const Text('Use a different email'),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -643,6 +884,150 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
     final isSignUp = _mode == AuthFormMode.signUp;
     final disableAnimations =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+
+    if (_showForgotPanel) {
+      return Container(
+        decoration: BoxDecoration(
+          color: cardSurface,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: cardBorder, width: 1),
+        ),
+        padding: EdgeInsets.all(isMobile ? 24 : 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Reset your password',
+              textAlign: TextAlign.center,
+              style: AppTypography.titleLarge.copyWith(
+                color: inkColor,
+                fontSize: 24,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _showRecoveryCodeStep
+                  ? 'Enter the 6-digit code from your email and choose a new password.'
+                  : 'Enter your account email to receive a reset link and 6-digit code.',
+              textAlign: TextAlign.center,
+              style: AppTypography.caption.copyWith(color: ink2Color),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _identifierController,
+              keyboardType: TextInputType.emailAddress,
+              style: TextStyle(color: inkColor),
+              decoration: const InputDecoration(labelText: 'Email address'),
+            ),
+            if (_showRecoveryCodeStep) ...[
+              const SizedBox(height: 12),
+              TextField(
+                controller: _otpController,
+                keyboardType: TextInputType.number,
+                maxLength: 6,
+                style: TextStyle(color: inkColor, letterSpacing: 4),
+                decoration: const InputDecoration(
+                  labelText: '6-digit code',
+                  counterText: '',
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _newPasswordController,
+                obscureText: true,
+                style: TextStyle(color: inkColor),
+                decoration: const InputDecoration(labelText: 'New password'),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _confirmPasswordController,
+                obscureText: true,
+                style: TextStyle(color: inkColor),
+                decoration: const InputDecoration(labelText: 'Confirm password'),
+              ),
+            ],
+            if (_formError != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                _formError!,
+                textAlign: TextAlign.center,
+                style: AppTypography.caption.copyWith(
+                  color: errorColor,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+            if (_infoMessage != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                _infoMessage!,
+                textAlign: TextAlign.center,
+                style: AppTypography.caption.copyWith(
+                  color: linkColor,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+            const SizedBox(height: 16),
+            SizedBox(
+              height: 50,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AuthColors.emerald,
+                  foregroundColor: AuthColors.ink900,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                onPressed: _isSubmitting
+                    ? null
+                    : (_showRecoveryCodeStep
+                        ? _submitVerifyRecoveryAndReset
+                        : _submitForgotPassword),
+                child: Text(
+                  _showRecoveryCodeStep
+                      ? 'Reset password'
+                      : (_resendCooldownSeconds > 0
+                          ? 'Resend (${_resendCooldownSeconds}s)'
+                          : 'Send reset link & code'),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextButton(
+              onPressed: _isSubmitting
+                  ? null
+                  : () => setState(() {
+                        _showRecoveryCodeStep = !_showRecoveryCodeStep;
+                        _formError = null;
+                      }),
+              child: Text(
+                _showRecoveryCodeStep
+                    ? 'Send reset link instead'
+                    : 'Enter the 6-digit code from the email',
+                style: AppTypography.caption.copyWith(color: linkColor),
+              ),
+            ),
+            TextButton(
+              onPressed: _isSubmitting
+                  ? null
+                  : () => setState(() {
+                        _showForgotPanel = false;
+                        _showRecoveryCodeStep = false;
+                        _formError = null;
+                        _infoMessage = null;
+                      }),
+              child: Text(
+                'Back to sign in',
+                style: AppTypography.caption.copyWith(color: ink2Color),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     final inkColor = isDark ? AuthColors.white : AuthColors.ink900;
     final ink2Color =
         isDark ? AuthColors.text2OnDark : AuthColors.text2OnPaper;
@@ -961,6 +1346,25 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
                   fontWeight: FontWeight.w600,
                 ),
               ),
+              if (_expiredLinkNeedsResend || _emailNotConfirmedNeedsResend)
+                Center(
+                  child: TextButton(
+                    onPressed: (_isSubmitting || _resendCooldownSeconds > 0)
+                        ? null
+                        : () => _submitResendSignup(
+                              _resendEmail ?? _identifierController.text,
+                            ),
+                    child: Text(
+                      _resendCooldownSeconds > 0
+                          ? 'Send a new link (${_resendCooldownSeconds}s)'
+                          : 'Send a new link',
+                      style: AppTypography.caption.copyWith(
+                        color: linkColor,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
             ],
             if (_infoMessage != null) ...[
               const SizedBox(height: 8),

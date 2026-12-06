@@ -88,6 +88,11 @@ class AuthSignedIn extends AuthStatus {
   const AuthSignedIn(this.user);
 }
 
+class AuthRecoveryPending extends AuthStatus {
+  final String? email;
+  const AuthRecoveryPending({this.email});
+}
+
 class AuthFriendlyException implements Exception {
   final String message;
   const AuthFriendlyException(this.message);
@@ -146,11 +151,16 @@ class AuthErrorMapper {
     if (raw.contains('email_address_not_authorized')) {
       return 'Email delivery is restricted in this project setup. Use Google or a username account.';
     }
+    if (raw.contains('otp_expired') || raw.contains('expired')) {
+      return 'That link or code has expired. Request a new one.';
+    }
     if (raw.contains('rate_limit') ||
         raw.contains('too many requests') ||
         raw.contains('over_email_send_rate_limit') ||
+        raw.contains('for security purposes') ||
+        raw.contains('60 seconds') ||
         raw.contains('429')) {
-      return 'Too many attempts. Please wait a moment and try again.';
+      return 'Too many attempts. Please wait 60 seconds and try again.';
     }
     if (raw.contains('user already registered') ||
         raw.contains('already been registered') ||
@@ -205,6 +215,14 @@ abstract class AuthRepository {
   Future<void> signInWithGoogle({required String layout});
 
   Future<void> sendPasswordReset({required String email});
+
+  Future<void> resendSignupConfirmation({required String email});
+
+  Future<void> verifySignupOtp({required String email, required String token});
+
+  Future<void> verifyRecoveryOtp({required String email, required String token});
+
+  Future<void> updatePassword({required String newPassword});
 
   Future<void> signOut();
 

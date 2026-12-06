@@ -19,6 +19,7 @@ import '../features/settings/presentation/settings_screen.dart';
 import '../features/settings/presentation/recurring_expenses_screen.dart';
 import '../features/auth/presentation/auth_screens.dart';
 import '../features/auth/presentation/privacy_policy_screen.dart';
+import '../features/auth/presentation/set_new_password_screen.dart';
 import '../features/onboarding/presentation/onboarding_tour_screen.dart';
 import '../core/auth/auth_repository.dart';
 import '../core/widgets/experience_shell.dart';
@@ -108,6 +109,13 @@ GoRouter createAppRouter({
       return traceReturn(
         '/auth-loading?from=${Uri.encodeComponent(fullUri)}',
         'auth_loading_from',
+      );
+    }
+
+    if (status is AuthRecoveryPending) {
+      return traceReturn(
+        loc == '/reset-password' ? null : '/reset-password',
+        'recovery_pending',
       );
     }
 
@@ -385,6 +393,11 @@ GoRouter createAppRouter({
       parentNavigatorKey: rootNavigatorKey,
       path: '/privacy',
       builder: (context, state) => const PrivacyPolicyScreen(),
+    ),
+    GoRoute(
+      parentNavigatorKey: rootNavigatorKey,
+      path: '/reset-password',
+      builder: (context, state) => const SetNewPasswordScreen(),
     ),
   ],
 );

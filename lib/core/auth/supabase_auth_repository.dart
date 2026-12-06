@@ -42,9 +42,12 @@ class SupabaseAuthRepository implements AuthRepository {
     _sub = stream.listen((data) {
       final session = data.session;
       if (session == null) {
-        if (_status is! AuthConfirmationPending) {
+        if (_status is! AuthConfirmationPending &&
+            _status is! AuthRecoveryPending) {
           _emit(const AuthSignedOut());
         }
+      } else if (data.event == sb.AuthChangeEvent.passwordRecovery) {
+        _emit(AuthRecoveryPending(email: session.user.email));
       } else {
         _processSession(
           session,
@@ -418,14 +421,106 @@ class SupabaseAuthRepository implements AuthRepository {
 
   @override
   Future<void> sendPasswordReset({required String email}) async {
+    final norm = email.trim().toLowerCase();
+    if (!norm.contains('@') || UsernameHelper.isSyntheticEmail(norm)) {
+      throw const AuthFriendlyException(
+        'Use Google or an email account if you want recovery.',
+      );
+    }
     try {
       await _client.auth.resetPasswordForEmail(
-        email.trim().toLowerCase(),
+        norm,
         redirectTo: kIsWeb ? '${Uri.base.origin}/app/' : null,
       );
     } catch (e) {
       final mapped = AuthErrorMapper.map(e);
       if (mapped != null) throw AuthFriendlyException(mapped);
+      throw const AuthFriendlyException('Could not send reset email. Please try again.');
+    }
+  }
+
+  @override
+  Future<void> resendSignupConfirmation({required String email}) async {
+    final norm = email.trim().toLowerCase();
+    try {
+      await _client.auth.resend(
+        type: sb.OtpType.signup,
+        email: norm,
+        emailRedirectTo: kIsWeb ? '${Uri.base.origin}/app/' : null,
+      );
+    } catch (e) {
+      final mapped = AuthErrorMapper.map(e);
+      if (mapped != null) throw AuthFriendlyException(mapped);
+      throw const AuthFriendlyException('Could not resend confirmation email. Please try again.');
+    }
+  }
+
+  @override
+  Future<void> verifySignupOtp({
+    required String email,
+    required String token,
+  }) async {
+    final norm = email.trim().toLowerCase();
+    try {
+      final res = await _client.auth.verifyOTP(
+        type: sb.OtpType.signup,
+        email: norm,
+        token: token.trim(),
+      );
+      if (res.session != null) {
+        await _awaitSessionProcessed(res.session!);
+      } else {
+        _emit(const AuthSignedOut());
+      }
+    } catch (e) {
+      final mapped = AuthErrorMapper.map(e);
+      if (mapped != null) throw AuthFriendlyException(mapped);
+      throw const AuthFriendlyException('Invalid or expired code. Please try again.');
+    }
+  }
+
+  @override
+  Future<void> verifyRecoveryOtp({
+    required String email,
+    required String token,
+  }) async {
+    final norm = email.trim().toLowerCase();
+    try {
+      final res = await _client.auth.verifyOTP(
+        type: sb.OtpType.recovery,
+        email: norm,
+        token: token.trim(),
+      );
+      if (res.session != null || _client.auth.currentSession != null) {
+        _emit(AuthRecoveryPending(email: norm));
+      } else {
+        throw const AuthFriendlyException('Invalid or expired code. Please try again.');
+      }
+    } catch (e) {
+      if (e is AuthFriendlyException) rethrow;
+      final mapped = AuthErrorMapper.map(e);
+      if (mapped != null) throw AuthFriendlyException(mapped);
+      throw const AuthFriendlyException('Invalid or expired code. Please try again.');
+    }
+  }
+
+  @override
+  Future<void> updatePassword({required String newPassword}) async {
+    if (newPassword.length < 8) {
+      throw const AuthFriendlyException('Password must be at least 8 characters.');
+    }
+    try {
+      await _client.auth.updateUser(sb.UserAttributes(password: newPassword));
+      final session = _client.auth.currentSession;
+      if (session != null) {
+        await _processSession(session, updateLogin: true);
+      } else {
+        _emit(const AuthSignedOut());
+      }
+    } catch (e) {
+      final mapped = AuthErrorMapper.map(e);
+      if (mapped != null) throw AuthFriendlyException(mapped);
+      throw const AuthFriendlyException('Could not update password. Please try again.');
     }
   }
 

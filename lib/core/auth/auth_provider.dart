@@ -232,6 +232,52 @@ class AuthStateNotifier extends Notifier<AuthStatus> {
     await repo.sendPasswordReset(email: email);
   }
 
+  Future<void> resendSignupConfirmation({required String email}) async {
+    final repo = ref.read(authRepositoryProvider);
+    if (repo == null) {
+      throw const AuthFriendlyException(
+        'Cloud accounts are not set up in this build',
+      );
+    }
+    await repo.resendSignupConfirmation(email: email);
+  }
+
+  Future<void> verifySignupOtp({
+    required String email,
+    required String token,
+  }) async {
+    final repo = ref.read(authRepositoryProvider);
+    if (repo == null) {
+      throw const AuthFriendlyException(
+        'Cloud accounts are not set up in this build',
+      );
+    }
+    await repo.verifySignupOtp(email: email, token: token);
+  }
+
+  Future<void> verifyRecoveryOtp({
+    required String email,
+    required String token,
+  }) async {
+    final repo = ref.read(authRepositoryProvider);
+    if (repo == null) {
+      throw const AuthFriendlyException(
+        'Cloud accounts are not set up in this build',
+      );
+    }
+    await repo.verifyRecoveryOtp(email: email, token: token);
+  }
+
+  Future<void> updatePassword({required String newPassword}) async {
+    final repo = ref.read(authRepositoryProvider);
+    if (repo == null) {
+      throw const AuthFriendlyException(
+        'Cloud accounts are not set up in this build',
+      );
+    }
+    await repo.updatePassword(newPassword: newPassword);
+  }
+
   void forceSignedOut() {
     final prefs = ref.read(sharedPreferencesProvider);
     prefs?.setBool(_guestPrefKey, false);

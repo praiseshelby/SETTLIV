@@ -165,11 +165,77 @@ class FakeAuthRepository implements AuthRepository {
 
   @override
   Future<void> sendPasswordReset({required String email}) async {
+    final norm = email.trim().toLowerCase();
+    if (!norm.contains('@') || UsernameHelper.isSyntheticEmail(norm)) {
+      throw const AuthFriendlyException(
+        'Use Google or an email account if you want recovery.',
+      );
+    }
     if (simulateSmtpRestriction) {
       throw const AuthFriendlyException(
         'Email delivery is restricted in this project setup. Use Google or a username account.',
       );
     }
+  }
+
+  @override
+  Future<void> resendSignupConfirmation({required String email}) async {
+    if (simulateSmtpRestriction) {
+      throw const AuthFriendlyException(
+        'Email delivery is restricted in this project setup. Use Google or a username account.',
+      );
+    }
+  }
+
+  @override
+  Future<void> verifySignupOtp({
+    required String email,
+    required String token,
+  }) async {
+    if (token.trim().length != 6) {
+      throw const AuthFriendlyException('Enter the 6-digit code from your email.');
+    }
+    final norm = email.trim().toLowerCase();
+    final existing = _usersByEmail[norm];
+    final user = existing ??
+        AuthUser(
+          id: 'uid_${norm.hashCode.abs()}',
+          displayName: norm.split('@').first,
+          email: norm,
+          provider: AuthProviderKind.email,
+          lastLoginAtMs: DateTime.now().millisecondsSinceEpoch,
+        );
+    _usersByEmail[norm] = user;
+    _emit(AuthSignedIn(user));
+  }
+
+  @override
+  Future<void> verifyRecoveryOtp({
+    required String email,
+    required String token,
+  }) async {
+    if (token.trim().length != 6) {
+      throw const AuthFriendlyException('Enter the 6-digit code from your email.');
+    }
+    _emit(AuthRecoveryPending(email: email.trim().toLowerCase()));
+  }
+
+  @override
+  Future<void> updatePassword({required String newPassword}) async {
+    if (newPassword.length < 8) {
+      throw const AuthFriendlyException('Password must be at least 8 characters.');
+    }
+    final cur = _status;
+    final email = cur is AuthRecoveryPending ? cur.email : 'user@example.com';
+    final user = (email != null ? _usersByEmail[email] : null) ??
+        AuthUser(
+          id: 'uid_recovered',
+          displayName: (email ?? 'User').split('@').first,
+          email: email,
+          provider: AuthProviderKind.email,
+          lastLoginAtMs: DateTime.now().millisecondsSinceEpoch,
+        );
+    _emit(AuthSignedIn(user));
   }
 
   @override
