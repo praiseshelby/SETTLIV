@@ -576,9 +576,10 @@ function renderFinalCtaAndWordmark({ reduced }) {
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: wmHost,
-          start: 'top 92%',
-          end: 'bottom 96%',
-          scrub: 0.4,
+          start: 'top 95%',
+          end: 'top 72%',
+          scrub: 0.35,
+          invalidateOnRefresh: true,
           onLeave: () => wrap.classList.add('is-aligned'),
           onEnterBack: () => wrap.classList.remove('is-aligned'),
         },

@@ -7,6 +7,7 @@
     (function(){try{var n=Math.floor(Date.now()/1000);for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&/^sb-.*-auth-token$/.test(k)){var d=JSON.parse(localStorage.getItem(k)||'null');if(d&&d.access_token&&(!d.expires_at||d.expires_at>n)){document.documentElement.classList.add('has-session');break;}}}}catch(_){}})();
   </script>
   <title>About — Settliv</title>
+  <meta name="author" content="Praise Shelby">
   <meta name="theme-color" content="#08090D">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -91,6 +92,15 @@
             </ul>
           </div>
         </div>
+      </div>
+    </section>
+
+    <div class="settle-divider ledger-rule" data-divider><div class="container ledger-rule__inner"><span class="ledger-rule__left"></span><span class="ledger-rule__step" aria-hidden="true"></span><span class="ledger-rule__right"></span></div></div>
+
+    <section id="maker" class="section theme-ink-800 maker-band" aria-label="Maker credit">
+      <div class="container">
+        <p class="mono-label">DESIGNED AND BUILT BY</p>
+        <h2 class="maker__name" id="maker-name">Praise Shelby<span class="maker__underline" aria-hidden="true"></span></h2>
       </div>
     </section>
 

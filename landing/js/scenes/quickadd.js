@@ -1,36 +1,37 @@
 import { createSceneDefs, bindSceneTimeline } from './shared.js';
 
-// Scene 4: Quick add — skeleton text bars type with caret, split into amount block, rect category glyph, and split tracks with light sweep
+// Scene 4: Quick add — glowing input plate, blinking caret, typed skeleton bars, extruded module fields & light sweep
 export function mount(el, { reduced = false } = {}) {
   const uid = `qa-${Math.random().toString(36).slice(2, 7)}`;
   el.innerHTML = `
     <svg class="scene-svg" viewBox="0 0 560 400" role="img" aria-label="Plain sentence bar splitting into structured expense fields" style="pointer-events:none">
       ${createSceneDefs(uid)}
-      <!-- Composer glass plate -->
-      <polygon points="88,76 456,76 472,92 472,150 88,150" fill="url(#${uid}-glass)" stroke="url(#${uid}-edge)" stroke-width="1.5" />
-      <rect id="${uid}-t1" x="112" y="106" width="90" height="10" rx="1" fill="var(--white)" opacity="0.85" />
-      <rect id="${uid}-t2" x="212" y="106" width="64" height="10" rx="1" fill="var(--emerald)" />
-      <rect id="${uid}-t3" x="286" y="106" width="110" height="10" rx="1" fill="var(--white)" opacity="0.55" />
-      <rect id="${uid}-caret" x="404" y="100" width="3" height="22" fill="var(--emerald)" />
+      <g data-plane="back">
+        <rect x="76" y="338" width="408" height="12" fill="url(#${uid}-shadow)" />
+        <polygon points="76,56 468,56 484,72 484,148 76,148" fill="url(#${uid}-glass)" stroke="var(--scene-emerald)" stroke-width="1.5" />
+      </g>
 
-      <!-- Structured output plate -->
-      <g id="${uid}-out">
-        <polygon points="88,184 456,184 472,200 472,318 88,318" fill="url(#${uid}-glass)" stroke="url(#${uid}-edge)" stroke-width="1.5" />
-        <!-- Amount block -->
-        <rect x="112" y="208" width="108" height="32" rx="2" fill="url(#${uid}-emerald)" />
-        <!-- Category glyph (built from rectangles) -->
-        <g transform="translate(244, 208)">
-          <rect x="0" y="0" width="32" height="32" rx="2" fill="none" stroke="var(--white)" stroke-opacity="0.4" stroke-width="1.5" />
-          <rect x="6" y="8" width="20" height="5" fill="var(--white)" opacity="0.85" />
-          <rect x="6" y="17" width="12" height="5" fill="var(--emerald)" />
+      <g data-plane="mid">
+        <rect id="${uid}-t1" x="100" y="96" width="94" height="11" rx="1" fill="var(--scene-ink)" opacity="0.85" />
+        <rect id="${uid}-t2" x="206" y="96" width="68" height="11" rx="1" fill="var(--scene-emerald)" />
+        <rect id="${uid}-t3" x="286" y="96" width="116" height="11" rx="1" fill="var(--scene-muted)" />
+        <rect id="${uid}-caret" x="410" y="90" width="3" height="23" fill="var(--scene-emerald)" />
+      </g>
+
+      <g data-plane="front" id="${uid}-out">
+        <polygon points="76,178 468,178 484,194 484,334 76,334" fill="url(#${uid}-glass)" stroke="url(#${uid}-edge)" stroke-width="1.5" />
+        <rect x="76" y="334" width="408" height="4" fill="var(--scene-emerald)" opacity="0.4" />
+        <rect x="100" y="204" width="114" height="34" rx="2" fill="url(#${uid}-emerald)" />
+        <g transform="translate(236, 204)">
+          <rect x="0" y="0" width="34" height="34" rx="2" fill="none" stroke="url(#${uid}-edge)" stroke-width="1.5" />
+          <rect x="7" y="8" width="20" height="6" fill="var(--scene-ink)" />
+          <rect x="7" y="18" width="13" height="6" fill="var(--scene-emerald)" />
         </g>
-        <!-- Split tracks -->
-        <rect x="112" y="258" width="336" height="12" rx="1" fill="var(--white)" opacity="0.16" />
-        <rect id="${uid}-tr1" x="112" y="258" width="160" height="12" rx="1" fill="var(--emerald)" />
-        <rect x="112" y="280" width="336" height="12" rx="1" fill="var(--white)" opacity="0.16" />
-        <rect id="${uid}-tr2" x="112" y="280" width="112" height="12" rx="1" fill="var(--coral)" />
-        <!-- Light sweep -->
-        <polygon id="${uid}-sweep" points="60,184 110,184 90,318 40,318" fill="url(#${uid}-sweep)" opacity="0" />
+        <rect x="100" y="258" width="356" height="14" rx="1" fill="var(--scene-ink)" opacity="0.14" />
+        <rect x="100" y="258" width="176" height="14" rx="1" fill="var(--scene-emerald)" />
+        <rect x="100" y="284" width="356" height="14" rx="1" fill="var(--scene-ink)" opacity="0.14" />
+        <rect x="100" y="284" width="124" height="14" rx="1" fill="var(--scene-coral)" />
+        <polygon id="${uid}-sweep" points="60,178 112,178 92,334 40,334" fill="url(#${uid}-sweep)" opacity="0" />
       </g>
     </svg>
   `;
@@ -44,14 +45,14 @@ export function mount(el, { reduced = false } = {}) {
   const sweep = el.querySelector(`#${uid}-sweep`);
 
   const tl = gsap.timeline({ repeat: -1, repeatDelay: 0.7 });
-  tl.fromTo(tokens, { scaleX: 0, transformOrigin: 'left center', opacity: 0 }, { scaleX: 1, opacity: 0.85, stagger: 0.25, duration: 0.45, ease: 'power2.out' })
-    .fromTo(caret, { x: -290 }, { x: 0, duration: 1.0, ease: 'steps(10)' }, 0)
+  tl.fromTo(tokens, { scaleX: 0, transformOrigin: 'left center', opacity: 0 }, { scaleX: 1, opacity: 0.9, stagger: 0.25, duration: 0.45 })
+    .fromTo(caret, { x: -300 }, { x: 0, duration: 1.0, ease: 'steps(10)' }, 0)
     .to(caret, { opacity: 0, repeat: 3, yoyo: true, duration: 0.22 }, 1.0)
-    .fromTo(out, { y: 14, opacity: 0.15 }, { y: 0, opacity: 1, duration: 0.65, ease: 'power3.out' }, 1.2)
-    .fromTo(sweep, { x: 0, opacity: 0 }, { x: 380, opacity: 1, duration: 1.0, ease: 'power2.inOut' }, 1.9)
-    .to(sweep, { opacity: 0, duration: 0.2 }, 2.8)
+    .fromTo(out, { y: 14, opacity: 0.2 }, { y: 0, opacity: 1, duration: 0.65, ease: 'back.out(1.2)' }, 1.2)
+    .fromTo(sweep, { x: 0, opacity: 0 }, { x: 390, opacity: 1, duration: 0.95, ease: 'power2.inOut' }, 1.9)
+    .to(sweep, { opacity: 0, duration: 0.2 }, 2.75)
     .to({}, { duration: 2.0 })
-    .to([out, ...tokens], { opacity: 0.15, duration: 0.5 });
+    .to([out, ...tokens], { opacity: 0.2, duration: 0.5 });
 
   return bindSceneTimeline(el, tl, reduced);
 }

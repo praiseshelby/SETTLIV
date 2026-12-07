@@ -1,4 +1,4 @@
-/* VISUAL SYSTEM — Colour Tokens, Typography, Liquid Glass & Grid (ONLY file with hex values) */
+/* VISUAL SYSTEM — Colour Tokens, Typography, Liquid Glass & Band Token Sets (ONLY file with hex values) */
 @font-face {
   font-family: 'BricolageFallback';
   src: local('Arial Black'), local('Segoe UI Bold'), local('Helvetica Neue Bold'), local('Liberation Sans Bold');
@@ -11,6 +11,7 @@
 :root {
   /* Graphite surfaces */
   --graphite: #08090D;
+  --stage-dark: #0C0E14;
   --surface-1: #0E1016;
   --surface-2: #151823;
   --ink-900: #08090D;
@@ -33,6 +34,18 @@
   --emerald-deep: #0AA878;
   --emerald-ink: #077554;
   --coral: #FF6A55;
+  --coral-ink: #B83322;
+
+  /* Band-scoped semantic tokens (dark default) */
+  --text: #F4F6FA;
+  --edge: rgba(255, 255, 255, 0.10);
+  --plane: #0E1016;
+  --scene-ink: #F4F6FA;
+  --scene-plane: rgba(255, 255, 255, 0.06);
+  --scene-edge: rgba(255, 255, 255, 0.34);
+  --scene-muted: rgba(244, 246, 250, 0.48);
+  --scene-emerald: #19E3A1;
+  --scene-coral: #FF6A55;
 
   /* Pearl-chrome gradient */
   --pearl-chrome: linear-gradient(135deg, #fff 0%, #C9D1E0 35%, #8E98AE 55%, #E9EDF5 80%, #fff 100%);
@@ -44,12 +57,12 @@
   --glow-coral: rgba(255, 106, 85, 0.15);
   --glow-pearl: rgba(233, 237, 245, 0.08);
 
-  /* Liquid glass spec */
-  --glass-bg: rgba(255, 255, 255, 0.055);
-  --glass-bg-nav: rgba(14, 16, 22, 0.72);
+  /* Polished dark liquid glass spec (fill <= 3%) */
+  --glass-bg: rgba(255, 255, 255, 0.025);
+  --glass-bg-nav: rgba(12, 14, 20, 0.78);
   --glass-edge: linear-gradient(135deg, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0.10) 45%, rgba(255, 255, 255, 0.04) 100%);
-  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.16);
-  --glass-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.6);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  --glass-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.65);
   --shadow-3d-a: rgba(0, 0, 0, 0.32);
   --shadow-3d-b: rgba(0, 0, 0, 0.18);
 
@@ -64,6 +77,20 @@
   --gutter: 24px;
   --nav-h: 76px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ticker-blur: 0px;
+}
+
+.theme-paper {
+  --text: #0B0D14;
+  --muted: #424B5E;
+  --edge: rgba(11, 13, 20, 0.14);
+  --plane: #FFFFFF;
+  --scene-ink: #0B0D14;
+  --scene-plane: #FFFFFF;
+  --scene-edge: rgba(11, 13, 20, 0.24);
+  --scene-muted: #556075;
+  --scene-emerald: #077554;
+  --scene-coral: #B83322;
 }
 
 @view-transition {

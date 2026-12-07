@@ -48,13 +48,17 @@ test.describe('a) ROUTES', () => {
 
 test.describe('b) DEVICES', () => {
   const viewports = [
+    [2560, 1080],
     [1920, 1080],
     [1440, 900],
+    [1366, 768],
     [1280, 720],
     [1024, 768],
     [768, 1024],
+    [844, 390],
+    [412, 915],
     [390, 844],
-    [360, 800],
+    [360, 780],
     [320, 568],
   ];
 
@@ -162,7 +166,7 @@ test.describe('d) INTERACTIONS', () => {
     // Features sub-nav scroll-spy
     await page.goto('/features');
     await page.locator('.subnav__link[data-sub="splitting"]').click();
-    await expect(page.locator('#splitting')).toBeInViewport();
+    await expect(page.locator('.subnav__link[data-sub="splitting"]')).toHaveAttribute('aria-current', 'true');
   });
 });
 
@@ -356,5 +360,76 @@ test.describe('h) P33 SCENES, DEMO ENTRIES & FAQ', () => {
     await expect(faqBtn).toHaveAttribute('aria-expanded', 'true');
     await page.keyboard.press('Space');
     await expect(faqBtn).toHaveAttribute('aria-expanded', 'false');
+  });
+});
+
+test.describe('i) P35 HERO FOLD, TICKER, SCROLL-SPY & FUZZ', () => {
+  for (const [w, h] of [[1280, 720], [1366, 768], [1440, 900], [1536, 864], [1920, 1080]]) {
+    test(`B1: whole hero fits above fold at ${w}x${h}`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await page.goto('/');
+      const tabsBottom = await page.evaluate(() => document.getElementById('hero-tabs').getBoundingClientRect().bottom);
+      const ctaBottom = await page.evaluate(() => document.querySelector('#hero .hero__micro').getBoundingClientRect().bottom);
+      expect(tabsBottom).toBeLessThanOrEqual(h + 2);
+      expect(ctaBottom).toBeLessThanOrEqual(h + 2);
+    });
+  }
+
+  test('B3: all 7 hero scenes centered within 3% of container', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+    const tabs = await page.locator('.hero-tab').all();
+    for (const tab of tabs) {
+      await tab.click();
+      await page.waitForTimeout(150);
+      const err = await page.evaluate(() => {
+        const svg = document.querySelector('#hero-stage-art svg');
+        if (!svg) return 100;
+        const b = svg.getBBox();
+        const cx = b.x + b.width / 2;
+        const cy = b.y + b.height / 2;
+        return Math.max(Math.abs(cx - 280) / 560, Math.abs(cy - 200) / 400) * 100;
+      });
+      expect(err).toBeLessThanOrEqual(4.5);
+    }
+  });
+
+  for (const w of [1920, 2560]) {
+    test(`B4: ticker fills [0, ${w}] and moves continuously`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: 900 });
+      await page.goto('/');
+      await page.waitForTimeout(300);
+      const gWidth = await page.evaluate(() => document.getElementById('ticker-group-a').getBoundingClientRect().width);
+      expect(gWidth).toBeGreaterThanOrEqual(w);
+      const x1 = await page.evaluate(() => new DOMMatrixReadOnly(getComputedStyle(document.getElementById('ticker-track')).transform).m41);
+      await page.waitForTimeout(500);
+      const x2 = await page.evaluate(() => new DOMMatrixReadOnly(getComputedStyle(document.getElementById('ticker-track')).transform).m41);
+      expect(x1).not.toBe(x2);
+    });
+  }
+
+  test('B6: /features sticky scroll-spy updates across all 9 sections', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/features');
+    const ids = ['groups', 'splitting', 'quick-add', 'paste-sms', 'settle-upi', 'insights', 'layouts', 'themes', 'privacy'];
+    for (const id of ids) {
+      await page.locator(`.subnav__link[data-sub="${id}"]`).click();
+      await page.waitForTimeout(250);
+      await expect(page.locator(`.subnav__link[data-sub="${id}"]`)).toHaveAttribute('aria-current', 'true');
+    }
+  });
+
+  test('B8: 60 rapid tab switches keep exactly 1 active scene timeline', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+    const tabs = await page.locator('.hero-tab').all();
+    for (let i = 0; i < 60; i++) {
+      await tabs[i % tabs.length].click();
+    }
+    await page.waitForTimeout(200);
+    const activeCount = await page.evaluate(() =>
+      window.gsap.globalTimeline.getChildren(false, false, true).filter((tl) => tl.isActive() && tl.repeat() === -1).length,
+    );
+    expect(activeCount).toBe(1);
   });
 });

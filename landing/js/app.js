@@ -1,6 +1,7 @@
 import { COPY, HERO_STAGE_SIDE, appLink } from './site-config.js';
 import { createGovernor, getEffectiveReducedMotion } from './governor.js';
 import { HERO_SCENE_ORDER, SCENES } from './scenes/index.js';
+import { createSceneManager } from './scene-lifecycle.js';
 import { initSet3Sections } from './sections.js';
 
 let homeInited = false;
@@ -37,7 +38,7 @@ export function initHome() {
     getReduced: () => getEffectiveReducedMotion(),
   });
 
-  renderTicker();
+  initTicker({ getIsLite: () => liteMode });
   renderHowItWorks(getEffectiveReducedMotion());
   renderFeatureSections({
     getIsLite: () => liteMode,
@@ -48,6 +49,7 @@ export function initHome() {
     reduced: getEffectiveReducedMotion(),
   });
   initSettleDividers(getEffectiveReducedMotion());
+  initScrollPolish({ getIsLite: () => liteMode, getReduced: () => getEffectiveReducedMotion() });
 
   const refreshST = () => {
     if (window.ScrollTrigger) window.ScrollTrigger.refresh();
@@ -195,15 +197,16 @@ function initHeroStage({ getIsLite, getReduced }) {
   ).join('');
 
   const tabs = Array.from(tabsEl.querySelectorAll('.hero-tab'));
+  const manager = createSceneManager({ getReduced, getIsLite });
   let activeIdx = 0;
-  let currentCtrl = null;
   let hovering = false;
   let idleUntil = 0;
+  let stageToken = 0;
 
   const mountKey = (key, wipe = true) => {
     const def = SCENES[key];
     if (!def) return;
-    if (currentCtrl) currentCtrl.destroy();
+    const token = ++stageToken;
     panel.dataset.bg = def.bgToken;
     titleEl.textContent = def.title;
     subEl.textContent = def.sub;
@@ -215,8 +218,9 @@ function initHeroStage({ getIsLite, getReduced }) {
         { opacity: 1, x: 0, filter: 'blur(0px)', duration: reduced ? 0.2 : 0.36, ease: 'power2.out', clearProps: 'filter', overwrite: true },
       );
     }
-    currentCtrl = window.gsap ? def.mount(art, { reduced }) : null;
-    if (currentCtrl && !reduced) currentCtrl.play();
+    if (token !== stageToken) return;
+    manager.mount(art, def);
+    manager.activate();
 
     tabs.forEach((t, i) => {
       const active = t.dataset.scene === key;
@@ -256,16 +260,17 @@ function initHeroStage({ getIsLite, getReduced }) {
     const next = (activeIdx + 1) % HERO_SCENE_ORDER.length;
     mountKey(HERO_SCENE_ORDER[next], true);
   }, 6000);
-  window.addEventListener('pagehide', () => window.clearInterval(autoTimer), { once: true });
+  window.addEventListener('pagehide', () => {
+    window.clearInterval(autoTimer);
+    manager.destroy();
+  }, { once: true });
 
   const heroSec = document.getElementById('hero');
   if (heroSec) {
     const heroIo = new IntersectionObserver(
       (entries) => {
-        const vis = entries[0]?.isIntersecting;
-        if (!currentCtrl) return;
-        if (vis && !getReduced()) currentCtrl.play();
-        else currentCtrl.pause();
+        if (entries[0]?.isIntersecting) manager.activate();
+        else manager.pause();
       },
       { threshold: 0.1 },
     );
@@ -277,16 +282,80 @@ function initHeroStage({ getIsLite, getReduced }) {
   };
 }
 
-function renderTicker() {
+function initTicker({ getIsLite }) {
   const host = document.getElementById('ticker');
-  if (!host) return;
-  const items = COPY.ticker.map((w) => `<span>${w}</span><span class="ticker__sep" aria-hidden="true">/</span>`).join('');
-  host.innerHTML = `
-    <div class="ticker__track">
-      <div class="ticker__group">${items}</div>
-      <div class="ticker__group" aria-hidden="true">${items}</div>
-    </div>
-  `;
+  const track = document.getElementById('ticker-track');
+  const groupA = document.getElementById('ticker-group-a');
+  const groupB = document.getElementById('ticker-group-b');
+  if (!host || !track || !groupA || !groupB) return;
+
+  const baseItems = COPY.ticker.map((w) => `<span>${w}</span><span class="ticker__sep" aria-hidden="true">/</span>`).join('');
+
+  const measureAndBuild = () => {
+    groupA.innerHTML = baseItems;
+    const vw = window.innerWidth || 1440;
+    const unitW = Math.max(200, groupA.getBoundingClientRect().width);
+    const repeats = Math.max(2, Math.ceil((vw + unitW) / unitW) + 1);
+    const html = baseItems.repeat(repeats);
+    groupA.innerHTML = html;
+    groupB.innerHTML = html;
+    const groupW = groupA.getBoundingClientRect().width;
+    track.style.setProperty('--ticker-w', `-${groupW}px`);
+    track.style.setProperty('--ticker-dur', `${(groupW / 72).toFixed(2)}s`);
+  };
+
+  measureAndBuild();
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(measureAndBuild);
+  }
+
+  let resizeTimer = 0;
+  const ro = new ResizeObserver(() => {
+    clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(measureAndBuild, 150);
+  });
+  ro.observe(document.documentElement);
+
+  // Velocity-based blur (<= 3px, once per rAF, off in lite tier)
+  let lastY = window.scrollY;
+  let blurVal = 0;
+  let rafPending = false;
+  const decay = () => {
+    rafPending = false;
+    if (getIsLite() || blurVal < 0.08) {
+      blurVal = 0;
+      track.style.setProperty('--ticker-blur', '0px');
+      return;
+    }
+    blurVal *= 0.82;
+    track.style.setProperty('--ticker-blur', `${blurVal.toFixed(2)}px`);
+    rafPending = true;
+    requestAnimationFrame(decay);
+  };
+  const onScroll = () => {
+    if (getIsLite()) return;
+    const dy = Math.abs(window.scrollY - lastY);
+    lastY = window.scrollY;
+    blurVal = Math.min(3, Math.max(blurVal, dy * 0.04));
+    if (!rafPending) {
+      rafPending = true;
+      requestAnimationFrame(decay);
+    }
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+
+  const ensureRunning = () => {
+    if (document.hidden) return;
+    track.style.animationPlayState = 'running';
+  };
+  document.addEventListener('visibilitychange', ensureRunning);
+  window.addEventListener('pageshow', ensureRunning);
+  window.addEventListener('pagehide', () => {
+    ro.disconnect();
+    window.removeEventListener('scroll', onScroll);
+    document.removeEventListener('visibilitychange', ensureRunning);
+    window.removeEventListener('pageshow', ensureRunning);
+  }, { once: true });
 }
 
 function renderHowItWorks(reduced) {
@@ -398,22 +467,7 @@ function renderFeatureSections({ getIsLite, getReduced }) {
     const titleEl = sec.querySelector('[data-stage-title]');
     const subEl = sec.querySelector('[data-stage-sub]');
     let activeKey = f.scene;
-    let ctrl = null;
-    const reduced = getReduced();
-
-    const mountScene = (key) => {
-      activeKey = key;
-      const def = SCENES[key];
-      if (!def) return;
-      if (ctrl) {
-        ctrl.destroy();
-        ctrl = null;
-      }
-      panel.dataset.bg = def.bgToken;
-      titleEl.textContent = def.title;
-      subEl.textContent = def.sub;
-      ctrl = window.gsap ? def.mount(art, { reduced: getReduced() }) : null;
-    };
+    const mgr = createSceneManager({ getReduced, getIsLite });
 
     const setMeta = (key) => {
       const def = SCENES[key];
@@ -429,27 +483,26 @@ function renderFeatureSections({ getIsLite, getReduced }) {
       btn.addEventListener('click', () => {
         sec.querySelectorAll('.scene-toggle__btn').forEach((b) => b.classList.remove('is-active'));
         btn.classList.add('is-active');
-        mountScene(btn.dataset.target);
-        if (!getReduced() && ctrl) ctrl.play();
+        setMeta(btn.dataset.target);
+        mgr.mount(art, SCENES[activeKey]);
+        mgr.activate();
       });
     });
 
     const io = new IntersectionObserver(
       (entries) => {
-        const visible = entries[0]?.isIntersecting;
-        if (visible) {
-          if (!ctrl) mountScene(activeKey);
-          if (!getReduced() && ctrl) ctrl.play();
-        } else if (ctrl) {
-          ctrl.destroy();
-          ctrl = null;
+        if (entries[0]?.isIntersecting) {
+          if (mgr.getState() === 'idle') mgr.mount(art, SCENES[activeKey]);
+          mgr.activate();
+        } else {
+          mgr.unmount();
         }
       },
-      { threshold: 0.15 },
+      { threshold: 0.12 },
     );
     io.observe(sec);
 
-    if (!reduced && window.gsap && window.ScrollTrigger) {
+    if (!getReduced() && window.gsap && window.ScrollTrigger) {
       window.gsap.registerPlugin(window.ScrollTrigger);
       window.gsap.fromTo(
         panel,
@@ -482,6 +535,57 @@ function initSettleDividers(reduced) {
     { threshold: 0.5 },
   );
   dividers.forEach((d) => io.observe(d));
+}
+
+function initScrollPolish({ getIsLite, getReduced }) {
+  const revealTargets = document.querySelectorAll('.section-title, .stage-panel, .bento-cell');
+  const rio = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((e) => {
+        if (e.isIntersecting) {
+          e.target.classList.add('is-revealed');
+          rio.unobserve(e.target);
+        }
+      });
+    },
+    { threshold: 0.2 },
+  );
+  revealTargets.forEach((t) => rio.observe(t));
+
+  // B10: Scroll-linked 8-12px depth shift between back and front planes (off in lite/reduced)
+  let rafId = 0;
+  const updateDepth = () => {
+    rafId = 0;
+    if (getIsLite() || getReduced()) return;
+    const vh = window.innerHeight || 900;
+    const backs = document.querySelectorAll('[data-plane="back"]');
+    const fronts = document.querySelectorAll('[data-plane="front"]');
+    const writes = [];
+    backs.forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > vh) return;
+      const p = ((r.top + r.height * 0.5) / vh - 0.5) * -8;
+      writes.push([el, p.toFixed(1)]);
+    });
+    fronts.forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > vh) return;
+      const p = ((r.top + r.height * 0.5) / vh - 0.5) * 10;
+      writes.push([el, p.toFixed(1)]);
+    });
+    for (const [el, dy] of writes) {
+      el.style.transform = `translate3d(0, ${dy}px, 0)`;
+    }
+  };
+  const onScroll = () => {
+    if (!rafId) rafId = requestAnimationFrame(updateDepth);
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('pagehide', () => {
+    rio.disconnect();
+    window.removeEventListener('scroll', onScroll);
+    if (rafId) cancelAnimationFrame(rafId);
+  }, { once: true });
 }
 
 function initClosingBand() {

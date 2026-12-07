@@ -1122,3 +1122,25 @@ Project root: C:\Users\shelb\Downloads\SETTLIV-X. Never read, write or run anyth
   - WCAG contrast audit: all 12 token pairs **>= 4.5:1** after adding `--emerald-ink: #077554` (`4.95:1` on `#EDEFF3`).
   - Dist cleanliness: 0 `.map`, 0 `D:` paths, 0 secrets, 0 dead links.
   - `node tools/perf.mjs`: unthrottled `p95=33.4ms`, `maxLong=122ms`; 4x CPU throttled `p95=50.1ms`, `maxLong=766ms` (relative software-rendering signal).
+
+---
+
+## Prompt 35 (`p35`): Landing Polish, Scene Lifecycle, Contrast Audit & Scroll-Spy
+- **Baseline `flutter test`**: 384 passed, 0 failed.
+- **Done**:
+  - **Diagnosed first**: reproduced and reported ticker empty-gap/freeze, scene pause/resume drift on tab/visibility switch, `/features` subnav scroll-spy stuck on `"Groups"` (due to `renderSubnav()` running before `renderCapabilities()`), hero stage grey fog (`rgba(255,255,255,0.03)` + `backdrop-filter: blur(28px)`), and low-contrast elements (`.stage-panel__caption`, `.explore__body`, `.theme-paper .feature-next`, pale paper scenes).
+  - **Hero & Copy (`index.html`, `tokens.css`, `main.css`)**: dark `#0C0E14` hero stage with subtle glass rim (`<= 3%` fill), entire hero (nav, eyebrow, headline, 13-word lead, CTAs, stage, scene tabs) fits above the fold at `1280x720` through `1920x1080`; centered all 7 scenes in `viewBox="0 0 560 400"` within `3%` of container center; fixed stray `}` in `main.css`.
+  - **Ticker (`index.html`, `app.js`, `main.css`)**: static two-group HTML ticker (`#ticker-group-a` + `#ticker-group-b`) measured via `ResizeObserver` (`--ticker-w`, `--ticker-dur`) with rAF scroll-velocity blur (`--ticker-blur`), zero empty gaps across `1920` and `2560`.
+  - **Contrast & Band Tokens (`tokens.css`, `main.css`, `tools/contrast-audit.mjs`)**: added band-scoped token sets (`--text`, `--muted`, `--edge`, `--plane`, `--scene-*`) for dark and `.theme-paper`, fixed `.stage-panel__caption`, `.explore__body`, and `.theme-paper .feature-next`.
+  - **`/features` Scroll-Spy (`features.js`, `main.css`)**: ordered `renderCapabilities()` before `renderSubnav()`, added rAF scroll-spy updating `aria-current="true"`, horizontal subnav `scrollIntoView`, `#hash` scroll restoration, and `scroll-margin-top: 132px`.
+  - **Maker Credit (`about.html`, `about.js`, `footer.js`, `index.html`, `features.html`, `404.html`)**: added `"Praise Shelby"` (`<meta name="author">`, `/about#maker` section with `.maker__underline` draw, footer credit).
+  - **Scene Lifecycle & 7 Upgraded Scenes (`landing/js/scene-lifecycle.js`, `landing/js/scenes/*.js`, `app.js`)**: single state machine (`idle | mounted | active | paused | destroyed`) handling visibility/pagehide/pageshow/motion changes; upgraded shared SVG material library & all 7 scenes with 3 depth planes (`back | mid | front`), extruded edges, and contact shadows; all Try-it links routed to `/app/?go=explore`; bumped `kBuildMarker = 'p35'`.
+- **Protected Check**: `git diff --stat` confirms zero changes to `web/index.html`, `lib/intro_handshake_*.dart`, `lib/core/widgets/settle_orbit_splash.dart`, `lib/core/widgets/settliv_wordmark.dart`, or `lib/core/widgets/settliv_logomark.dart`. Only `lib/main.dart` (`kBuildMarker = 'p35'`) changed under `lib/`.
+- **Verification**:
+  - `flutter analyze --no-fatal-infos --no-fatal-warnings`: **0 errors** (7 info/warning hints).
+  - FULL `flutter test`: **384 passed, 0 failed**.
+  - `node tools/assemble.mjs`: assembled `dist/` cleanly.
+  - `node tools/contrast-audit.mjs`: **0 failures** across `/`, `/features`, `/about`, `/zzz-404` (`1440px`) and `/` (`390px`).
+  - Playwright E2E (`npm test --prefix tools/e2e`): **34 passed, 0 failed** (routes, 12 device viewports `320`–`2560` + `844x390` landscape, hero fold fit, scene centering, ticker continuity, `/features` 9-section scroll-spy, 60-switch fuzz test, E5/E7/D2, reduced motion, `/app/`).
+  - Dist crawl: 0 `.env*` files, 0 secrets, 0 `D:` paths.
+  - `node tools/perf.mjs`: unthrottled `p95=50.1ms`, `maxLong=121ms`; 4x CPU throttled `p95=83.3ms`, `maxLong=761ms` (relative software-rendering signal).

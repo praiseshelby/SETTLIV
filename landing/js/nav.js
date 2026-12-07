@@ -11,7 +11,7 @@ export function initNav() {
   const isHome = path === '/' || path.endsWith('/index.html');
   const isFeatures = path.endsWith('/features') || path.endsWith('/features.html');
   const isAbout = path.endsWith('/about') || path.endsWith('/about.html');
-  const tryHref = isHome ? '#explore' : '/#explore';
+  const tryHref = appLink('explore');
 
   const rightHtml = hasSession
     ? `<a href="${APP_URL}" class="btn btn-primary site-nav__cta">Open Settliv</a>`

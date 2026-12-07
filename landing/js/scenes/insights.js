@@ -1,42 +1,33 @@
 import { createSceneDefs, bindSceneTimeline } from './shared.js';
 
-// Scene 7: Insights — layered glass strata bars, trend line, peak bar with blurred rect halo (no circle), budget line tracking across
+// Scene 7: Insights — layered glass strata, trend line with rectangular glow head, budget band sweep, peak bar highlight
 export function mount(el, { reduced = false } = {}) {
   const uid = `ins-${Math.random().toString(36).slice(2, 7)}`;
   el.innerHTML = `
-    <svg class="scene-svg" viewBox="0 0 560 400" role="img" aria-label="Layered spending bars with trend line and budget rule" style="pointer-events:none">
+    <svg class="scene-svg" viewBox="0 0 560 400" role="img" aria-label="Layered spending strata with trend line and budget band" style="pointer-events:none">
       ${createSceneDefs(uid)}
-      <defs>
-        <filter id="${uid}-blur" x="-40%" y="-40%" width="180%" height="180%">
-          <feGaussianBlur stdDeviation="10" />
-        </filter>
-      </defs>
-
-      <!-- Glass strata backing -->
-      <polygon points="78,56 468,56 484,72 484,332 78,332" fill="url(#${uid}-glass)" stroke="url(#${uid}-edge)" stroke-width="1.5" />
-
-      <!-- Horizontal grid rules -->
-      <line x1="104" y1="120" x2="458" y2="120" stroke="var(--white)" stroke-opacity="0.08" stroke-width="1.5" />
-      <line x1="104" y1="190" x2="458" y2="190" stroke="var(--white)" stroke-opacity="0.08" stroke-width="1.5" />
-      <line x1="104" y1="260" x2="458" y2="260" stroke="var(--white)" stroke-opacity="0.08" stroke-width="1.5" />
-
-      <!-- Blurred rect light halo behind peak bar (NO circle) -->
-      <rect id="${uid}-halo" x="314" y="88" width="52" height="190" rx="2" fill="var(--coral)" opacity="0" filter="url(#${uid}-blur)" />
-
-      <!-- 5 Strata Bars -->
-      <g id="${uid}-bars">
-        <rect class="${uid}-bar" x="120" y="200" width="40" height="104" rx="2" fill="url(#${uid}-emerald)" />
-        <rect class="${uid}-bar" x="186" y="168" width="40" height="136" rx="2" fill="var(--white)" opacity="0.65" />
-        <rect class="${uid}-bar" x="252" y="214" width="40" height="90" rx="2" fill="url(#${uid}-emerald)" />
-        <rect id="${uid}-peak" class="${uid}-bar" x="318" y="96" width="40" height="208" rx="2" fill="url(#${uid}-coral)" />
-        <rect class="${uid}-bar" x="384" y="182" width="40" height="122" rx="2" fill="var(--white)" opacity="0.65" />
+      <g data-plane="back">
+        <rect x="76" y="340" width="408" height="12" fill="url(#${uid}-shadow)" />
+        <polygon points="76,56 468,56 484,72 484,336 76,336" fill="url(#${uid}-glass)" stroke="url(#${uid}-edge)" stroke-width="1.5" />
+        <line x1="104" y1="124" x2="456" y2="124" stroke="var(--scene-edge)" stroke-width="1" />
+        <line x1="104" y1="196" x2="456" y2="196" stroke="var(--scene-edge)" stroke-width="1" />
+        <line x1="104" y1="268" x2="456" y2="268" stroke="var(--scene-edge)" stroke-width="1" />
+        <rect id="${uid}-halo" x="314" y="84" width="52" height="228" rx="2" fill="var(--scene-coral)" opacity="0" />
       </g>
 
-      <!-- Budget line -->
-      <line id="${uid}-budget" x1="104" y1="154" x2="458" y2="154" stroke="var(--emerald)" stroke-width="1.5" stroke-dasharray="6 4" opacity="0" />
+      <g data-plane="mid">
+        <rect class="${uid}-bar" x="118" y="204" width="44" height="106" rx="2" fill="url(#${uid}-emerald)" />
+        <rect class="${uid}-bar" x="184" y="170" width="44" height="140" rx="2" fill="var(--scene-ink)" opacity="0.65" />
+        <rect class="${uid}-bar" x="250" y="218" width="44" height="92" rx="2" fill="url(#${uid}-emerald)" />
+        <rect class="${uid}-bar" x="318" y="92" width="44" height="218" rx="2" fill="url(#${uid}-coral)" />
+        <rect class="${uid}-bar" x="386" y="186" width="44" height="124" rx="2" fill="var(--scene-ink)" opacity="0.65" />
+      </g>
 
-      <!-- Trend line -->
-      <path id="${uid}-trend" d="M140,192 L206,160 L272,206 L338,90 L404,174" fill="none" stroke="var(--white)" stroke-width="1.5" stroke-dasharray="420" stroke-dashoffset="420" />
+      <g data-plane="front">
+        <rect id="${uid}-budget" x="104" y="152" width="352" height="4" fill="var(--scene-emerald)" opacity="0" />
+        <path id="${uid}-trend" d="M140,196 L206,162 L272,210 L340,86 L408,178" fill="none" stroke="var(--scene-ink)" stroke-width="2" stroke-dasharray="440" stroke-dashoffset="440" />
+        <rect id="${uid}-head" x="398" y="168" width="12" height="12" rx="1" fill="var(--scene-emerald)" opacity="0" />
+      </g>
     </svg>
   `;
 
@@ -47,15 +38,17 @@ export function mount(el, { reduced = false } = {}) {
   const trend = el.querySelector(`#${uid}-trend`);
   const halo = el.querySelector(`#${uid}-halo`);
   const budget = el.querySelector(`#${uid}-budget`);
+  const head = el.querySelector(`#${uid}-head`);
 
   const tl = gsap.timeline({ repeat: -1, repeatDelay: 0.7 });
-  tl.fromTo(bars, { scaleY: 0.1, transformOrigin: 'bottom center', opacity: 0.2 }, { scaleY: 1, opacity: 1, stagger: 0.1, duration: 0.7, ease: 'power3.out' })
-    .to(trend, { strokeDashoffset: 0, duration: 1.1, ease: 'power2.out' }, 0.5)
-    .fromTo(budget, { scaleX: 0, transformOrigin: 'left center', opacity: 0 }, { scaleX: 1, opacity: 0.9, duration: 0.7, ease: 'power2.out' }, 1.1)
-    .to(halo, { opacity: 0.42, duration: 0.6, ease: 'power2.out' }, 1.5)
-    .to({}, { duration: 2.2 })
-    .to([halo, budget], { opacity: 0, duration: 0.5 })
-    .to(trend, { strokeDashoffset: 420, duration: 0.5 }, '-=0.4');
+  tl.fromTo(bars, { scaleY: 0.12, transformOrigin: 'bottom center', opacity: 0.25 }, { scaleY: 1, opacity: 1, stagger: 0.1, duration: 0.7, ease: 'back.out(1.2)' })
+    .to(trend, { strokeDashoffset: 0, duration: 1.0, ease: 'power2.out' }, 0.5)
+    .to(head, { opacity: 1, duration: 0.25 }, 1.3)
+    .fromTo(budget, { scaleX: 0, transformOrigin: 'left center', opacity: 0 }, { scaleX: 1, opacity: 0.9, duration: 0.65, ease: 'power2.out' }, 1.1)
+    .to(halo, { opacity: 0.22, duration: 0.5 }, 1.5)
+    .to({}, { duration: 2.1 })
+    .to([halo, budget, head], { opacity: 0, duration: 0.45 })
+    .to(trend, { strokeDashoffset: 440, duration: 0.45 }, '-=0.35');
 
   return bindSceneTimeline(el, tl, reduced);
 }

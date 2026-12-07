@@ -30,6 +30,26 @@ export function initAboutPage() {
   renderPrinciples();
   renderClosing();
   initDividers(gov.reducedMotion);
+  initMakerUnderline(gov.reducedMotion);
+}
+
+function initMakerUnderline(reduced) {
+  const el = document.getElementById('maker-name');
+  if (!el) return;
+  if (reduced) {
+    el.classList.add('is-drawn');
+    return;
+  }
+  const io = new IntersectionObserver(
+    (entries) => {
+      if (entries[0]?.isIntersecting) {
+        el.classList.add('is-drawn');
+        io.disconnect();
+      }
+    },
+    { threshold: 0.4 },
+  );
+  io.observe(el);
 }
 
 function initHeroReveal(reduced) {

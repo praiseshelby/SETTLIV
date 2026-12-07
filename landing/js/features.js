@@ -1,6 +1,7 @@
 import { COPY, appLink } from './site-config.js';
 import { createGovernor } from './governor.js';
 import { SCENES } from './scenes/index.js';
+import { createSceneManager } from './scene-lifecycle.js';
 
 const MATRIX_ROWS = [
   ['Shared groups & invites', 'Yes', 'Yes', '8-char code, link or username'],
@@ -179,8 +180,8 @@ const FEATURE_CAPABILITIES = [
 export function initFeaturesPage() {
   const gov = createGovernor({});
   renderMatrix();
+  renderCapabilities(gov.reducedMotion, gov.isLite);
   renderSubnav();
-  renderCapabilities(gov.reducedMotion);
   renderClosing();
   initDividers(gov.reducedMotion);
 }
@@ -215,33 +216,84 @@ function renderSubnav() {
   host.innerHTML = `
     <div class="container subnav__inner">
       ${FEATURE_CAPABILITIES.map(
-        (c, i) => `<a href="#${c.id}" class="subnav__link${i === 0 ? ' is-active' : ''}" data-sub="${c.id}">${c.nav}</a>`,
+        (c, i) => `<a href="#${c.id}" class="subnav__link${i === 0 ? ' is-active' : ''}" data-sub="${c.id}"${i === 0 ? ' aria-current="true"' : ''}>${c.nav}</a>`,
       ).join('')}
     </div>
   `;
 
   const links = Array.from(host.querySelectorAll('.subnav__link'));
-  const io = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((e) => {
-        if (!e.isIntersecting) return;
-        links.forEach((l) => l.classList.toggle('is-active', l.dataset.sub === e.target.id));
-      });
-    },
-    { rootMargin: '-35% 0px -55% 0px' },
-  );
+  const sections = FEATURE_CAPABILITIES.map((c) => document.getElementById(c.id)).filter(Boolean);
+  let activeId = sections[0]?.id || '';
 
-  window.addEventListener('scroll', () => {
-    host.classList.toggle('is-stuck', host.getBoundingClientRect().top <= 77);
-  }, { passive: true });
+  const setActive = (id) => {
+    if (!id || id === activeId) return;
+    activeId = id;
+    links.forEach((l) => {
+      const match = l.dataset.sub === id;
+      l.classList.toggle('is-active', match);
+      if (match) {
+        l.setAttribute('aria-current', 'true');
+        l.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+      } else {
+        l.removeAttribute('aria-current');
+      }
+    });
+  };
 
-  FEATURE_CAPABILITIES.forEach((c) => {
-    const el = document.getElementById(c.id);
-    if (el) io.observe(el);
+  let rafId = 0;
+  const updateSpy = () => {
+    rafId = 0;
+    const navH = document.getElementById('site-nav')?.getBoundingClientRect().height || 76;
+    const subRect = host.getBoundingClientRect();
+    host.classList.toggle('is-stuck', subRect.top <= navH + 1);
+    const stickyBottom = navH + subRect.height;
+
+    const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 12;
+    if (atBottom && sections.length) {
+      setActive(sections[sections.length - 1].id);
+      return;
+    }
+
+    let current = sections[0]?.id || '';
+    for (const sec of sections) {
+      if (sec.getBoundingClientRect().top <= stickyBottom + 24) {
+        current = sec.id;
+      }
+    }
+    setActive(current);
+  };
+
+  const onScroll = () => {
+    if (!rafId) rafId = requestAnimationFrame(updateSpy);
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  updateSpy();
+
+  links.forEach((link) => {
+    link.addEventListener('click', (e) => {
+      const id = link.dataset.sub;
+      const target = document.getElementById(id);
+      if (!target) return;
+      e.preventDefault();
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      window.history.replaceState(null, '', `#${id}`);
+      setActive(id);
+    });
   });
+
+  if (window.location.hash) {
+    const hashId = window.location.hash.slice(1);
+    const target = document.getElementById(hashId);
+    if (target) {
+      requestAnimationFrame(() => {
+        target.scrollIntoView({ behavior: 'auto', block: 'start' });
+        setActive(hashId);
+      });
+    }
+  }
 }
 
-function renderCapabilities(reduced) {
+function renderCapabilities(reduced, isLite = false) {
   const host = document.getElementById('features-list');
   if (!host) return;
 
@@ -303,24 +355,23 @@ function renderCapabilities(reduced) {
     panel.dataset.bg = def.bgToken;
     titleEl.textContent = def.title;
     subEl.textContent = def.sub;
-    let ctrl = null;
+    const mgr = createSceneManager({ getReduced: () => reduced, getIsLite: () => isLite });
 
-    if (reduced) {
-      ctrl = def.mount(art, { reduced: true });
+    if (reduced || isLite) {
+      mgr.mount(art, def);
       return;
     }
 
     const io = new IntersectionObserver(
       (entries) => {
         if (entries[0]?.isIntersecting) {
-          if (!ctrl) ctrl = def.mount(art, { reduced: false });
-          ctrl.play();
-        } else if (ctrl) {
-          ctrl.destroy();
-          ctrl = null;
+          if (mgr.getState() === 'idle') mgr.mount(art, def);
+          mgr.activate();
+        } else {
+          mgr.unmount();
         }
       },
-      { threshold: 0.15 },
+      { threshold: 0.12 },
     );
     io.observe(sec);
   });

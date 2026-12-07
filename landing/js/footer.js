@@ -18,7 +18,7 @@ export function initFooter() {
           ${ledgerStepSvg({ size: 22, animated: false })}
           ${wordmarkHtml({ sizePx: 20 })}
         </a>
-        <span class="mono-label">${COPY.footer.copyright}</span>
+        <span class="mono-label">${COPY.footer.copyright} &middot; <a href="/about#maker" class="site-footer__maker">Built by Praise Shelby</a></span>
         <button type="button" id="motion-toggle" class="motion-toggle" aria-pressed="${reduced}">
           Motion: ${reduced ? 'Reduced' : 'Full'}
         </button>
