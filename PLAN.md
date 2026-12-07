@@ -1107,3 +1107,18 @@ Project root: C:\Users\shelb\Downloads\SETTLIV-X. Never read, write or run anyth
   - Playwright E2E (`npm test --prefix tools/e2e`): **20 passed, 0 failed** (routes, `320`–`1920` widths, reduced-motion, E5/E7/D2, all 7 scenes active-tween check, Try it entries, docked explore dismissal, keyboard FAQ).
   - Dist crawl: 0 broken links, 0 unexpected external hosts, 0 secrets.
   - `node tools/perf.mjs` (headless Chromium software rendering): unthrottled `p95=33.5ms`, `maxLong=140ms`; 4x CPU throttled `p95=66.7ms`, `maxLong=999ms` (relative signal only, not real GPU numbers).
+
+---
+
+## Prompt 34 (`p34`): Subpages, Auth Screen Polish, OG/Icons & Global QA
+- **Baseline `flutter test`**: 382 passed, 0 failed.
+- **Done**:
+  - Updated `/features` (`features.js` lazy intersection-mounted scenes, chamfered device outlines), `/about` (`about.html` on-device parsing + planned conversational assistant note), `404.html` (Ledger Step settling motif + Home + `"Try the demo"`), `site.webmanifest`, `theme-color`, PNG favicons (`favicon-32.png`, `apple-touch-icon.png`), and 1200x630 `og-image.png` (no circles, no app screenshots).
+  - Restyled Flutter Auth screen (`auth_colors.dart`, `auth_orbit_hero.dart`, `auth_screens.dart`) within presentation-only scope: graphite backdrop without grid lines, Ledger Step lockup + 30fps-capped `RepaintBoundary` sliding ledger slabs (pauses when hidden, static under reduced motion), single-chamfered `BeveledRectangleBorder` form card, 6px field/button radius, 52px fields, `autofillHints`, compact 76px mobile top strip (`0` overflow at `360x640` with keyboard open), `kBuildMarker = 'p34'`.
+- **Verification**:
+  - `flutter analyze --no-fatal-infos --no-fatal-warnings`: **0 errors** (7 info/warning hints).
+  - FULL `flutter test`: **384 passed, 0 failed** (+2 tests in `test/p34_auth_polish_test.dart`).
+  - Playwright E2E (Chromium): **20 passed, 0 failed**. Firefox and WebKit: **unverified** (not installed).
+  - WCAG contrast audit: all 12 token pairs **>= 4.5:1** after adding `--emerald-ink: #077554` (`4.95:1` on `#EDEFF3`).
+  - Dist cleanliness: 0 `.map`, 0 `D:` paths, 0 secrets, 0 dead links.
+  - `node tools/perf.mjs`: unthrottled `p95=33.4ms`, `maxLong=122ms`; 4x CPU throttled `p95=50.1ms`, `maxLong=766ms` (relative software-rendering signal).

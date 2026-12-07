@@ -7,7 +7,12 @@
     (function(){try{var n=Math.floor(Date.now()/1000);for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&/^sb-.*-auth-token$/.test(k)){var d=JSON.parse(localStorage.getItem(k)||'null');if(d&&d.access_token&&(!d.expires_at||d.expires_at>n)){document.documentElement.classList.add('has-session');break;}}}}catch(_){}})();
   </script>
   <title>About — Settliv</title>
+  <meta name="theme-color" content="#08090D">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <meta property="og:image" content="https://settliv.vercel.app/og-image.png">
   <meta name="description" content="Money between friends should be the easy part. Free core expense splitting with no ads or upsells, built with Flutter and Supabase.">
   <link rel="canonical" href="https://settliv.vercel.app/about">
   <meta property="og:title" content="About — Settliv">
@@ -51,7 +56,8 @@
           </div>
           <div style="grid-column: span 7; display: grid; gap: 18px;">
             <p class="prose">Settliv is a free expense splitter with no ads or upsells. It keeps shared bills, flat expenses and group trips in one calm ledger so nobody has to chase screenshots in a chat thread.</p>
-            <p class="prose">Balances are calculated in exact integer paise, netted into direct transfers, and settled over UPI or cash—simple, clean and private by default.</p>
+            <p class="prose">Balances are calculated in exact integer paise, netted into direct transfers, and settled over UPI or cash—simple, clean and private by default. Quick add and Paste bank SMS use rule-based on-device parsing so raw text stays on your phone.</p>
+            <p class="prose">A conversational assistant is planned for a future update.</p>
           </div>
         </div>
       </div>

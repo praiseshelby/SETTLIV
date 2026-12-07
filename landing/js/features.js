@@ -131,11 +131,11 @@ const FEATURE_CAPABILITIES = [
       ['Experience switcher', 'Settings', 'Switch anytime'],
     ],
     customSvg: `
-      <svg class="devices-svg" viewBox="0 0 360 280" role="img" aria-label="Phone and desktop web layout outlines">
-        <rect x="34" y="34" width="210" height="168" rx="16" fill="none" stroke="var(--white)" stroke-width="2"/>
-        <rect x="210" y="64" width="112" height="176" rx="20" fill="var(--ink-900)" stroke="var(--emerald)" stroke-width="2"/>
-        <rect x="226" y="88" width="80" height="28" rx="8" fill="var(--hairline-dark)"/>
-        <rect x="226" y="128" width="80" height="16" rx="6" fill="var(--hairline-dark)"/>
+      <svg class="devices-svg" viewBox="0 0 360 280" role="img" aria-label="Phone and desktop web layout outlines" style="pointer-events:none">
+        <polygon points="34,34 228,34 244,50 244,202 34,202" fill="none" stroke="var(--white)" stroke-width="1.5"/>
+        <polygon points="210,64 308,64 322,78 322,240 210,240" fill="var(--surface-1)" stroke="var(--emerald)" stroke-width="1.5"/>
+        <rect x="226" y="88" width="80" height="28" rx="3" fill="var(--hairline-dark)"/>
+        <rect x="226" y="128" width="80" height="16" rx="2" fill="var(--hairline-dark)"/>
       </svg>
     `,
     next: { id: 'themes', label: 'Themes' },
@@ -269,7 +269,7 @@ function renderCapabilities(reduced) {
             </div>
             <div class="feature__stage-wrap">
               <div class="stage-panel" data-stage-panel>
-                <div class="stage-panel__grid" aria-hidden="true"></div>
+                <div class="stage-panel__edge" aria-hidden="true"></div>
                 <div class="stage-panel__art" data-stage-art></div>
                 <div class="stage-panel__caption">
                   <h3 class="stage-panel__title" data-stage-title></h3>
@@ -303,18 +303,26 @@ function renderCapabilities(reduced) {
     panel.dataset.bg = def.bgToken;
     titleEl.textContent = def.title;
     subEl.textContent = def.sub;
-    const ctrl = def.mount(art, { reduced });
+    let ctrl = null;
 
-    if (!reduced) {
-      const io = new IntersectionObserver(
-        (entries) => {
-          if (entries[0]?.isIntersecting) ctrl.play();
-          else ctrl.pause();
-        },
-        { threshold: 0.25 },
-      );
-      io.observe(sec);
+    if (reduced) {
+      ctrl = def.mount(art, { reduced: true });
+      return;
     }
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          if (!ctrl) ctrl = def.mount(art, { reduced: false });
+          ctrl.play();
+        } else if (ctrl) {
+          ctrl.destroy();
+          ctrl = null;
+        }
+      },
+      { threshold: 0.15 },
+    );
+    io.observe(sec);
   });
 }
 

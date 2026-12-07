@@ -608,14 +608,16 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
     final cardBorder =
         isDark ? AuthColors.hairlineDark : AuthColors.hairlinePaper;
 
-    final cardContainer = Container(
-      decoration: BoxDecoration(
-        color: cardSurface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: cardBorder, width: 1),
+    final cardContainer = Material(
+      color: cardSurface,
+      shape: BeveledRectangleBorder(
+        borderRadius: const BorderRadius.only(topRight: Radius.circular(18)),
+        side: BorderSide(color: cardBorder, width: 1),
       ),
-      padding: EdgeInsets.all(isExpandedWeb ? 32 : 18),
-      child: formCard,
+      child: Padding(
+        padding: EdgeInsets.all(isExpandedWeb ? 32 : 18),
+        child: formCard,
+      ),
     );
 
     final animatedCard = disableAnimations
@@ -1169,6 +1171,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
                 controller: _nameController,
                 focusNode: _nameFocus,
                 autofocus: true,
+                autofillHints: const [AutofillHints.name],
                 textInputAction: TextInputAction.next,
                 errorText: _nameError,
                 inkColor: inkColor,
@@ -1184,11 +1187,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
               label:
                   _tab == _AuthIdentifierTab.username ? 'Username' : 'Email',
               hint: _tab == _AuthIdentifierTab.username
-                  ? 'e.g. arjun_99'
+                  ? 'your_username'
                   : 'you@example.com',
               controller: _identifierController,
               focusNode: _identifierFocus,
               autofocus: !isSignUp,
+              autofillHints: _tab == _AuthIdentifierTab.email
+                  ? const [AutofillHints.email]
+                  : const [AutofillHints.username],
               keyboardType: _tab == _AuthIdentifierTab.email
                   ? TextInputType.emailAddress
                   : TextInputType.text,
@@ -1207,6 +1213,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
               controller: _passwordController,
               focusNode: _passwordFocus,
               obscureText: _obscurePassword,
+              autofillHints: isSignUp
+                  ? const [AutofillHints.newPassword]
+                  : const [AutofillHints.password],
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _submitPrimary(),
               errorText: _passwordError,
@@ -1391,7 +1400,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
                   elevation: const WidgetStatePropertyAll(0),
                   shape: WidgetStatePropertyAll(
                     RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(6),
                     ),
                   ),
                 ),
@@ -1516,6 +1525,7 @@ class _AuthLabeledField extends StatefulWidget {
   final ValueChanged<String>? onSubmitted;
   final String? errorText;
   final Widget? suffixIcon;
+  final Iterable<String>? autofillHints;
   final Color inkColor;
   final Color labelColor;
   final Color errorColor;
@@ -1534,6 +1544,7 @@ class _AuthLabeledField extends StatefulWidget {
     this.onSubmitted,
     this.errorText,
     this.suffixIcon,
+    this.autofillHints,
     required this.inkColor,
     required this.labelColor,
     required this.errorColor,
@@ -1587,7 +1598,7 @@ class _AuthLabeledFieldState extends State<_AuthLabeledField> {
           constraints: const BoxConstraints(minHeight: 52),
           decoration: BoxDecoration(
             color: widget.fillColor,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(6),
             border: Border.all(
               color: borderColor,
               width: focused || hasError ? 1.5 : 1.0,
@@ -1607,6 +1618,7 @@ class _AuthLabeledFieldState extends State<_AuthLabeledField> {
             controller: widget.controller,
             focusNode: widget.focusNode,
             autofocus: widget.autofocus,
+            autofillHints: widget.autofillHints,
             obscureText: widget.obscureText,
             keyboardType: widget.keyboardType,
             textInputAction: widget.textInputAction,

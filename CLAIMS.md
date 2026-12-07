@@ -21,3 +21,4 @@ Every factual claim on the public landing pages (`/`, `/features`, `/about`) is 
 | Light and dark themes in Settings | `lib/core/theme/theme_provider.dart` | 1 |
 | Cloud accounts use Supabase with row-level security; privacy policy at `/privacy` | `supabase/migrations/202611270004_sharing.sql` | 1 |
 | Built with Flutter and Supabase | `pubspec.yaml` | 1 |
+| Planned future update: conversational assistant (`/about` only, labelled planned) | `landing/about.html` | 60 |

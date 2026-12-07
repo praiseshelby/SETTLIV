@@ -4,13 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Page not found — Settliv</title>
+  <meta name="theme-color" content="#08090D">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <meta name="description" content="The page you requested could not be found.">
   <link rel="canonical" href="https://settliv.vercel.app/404">
-  <meta property="og:title" content="Page not found — Settliv">
-  <meta property="og:description" content="The page you requested could not be found.">
-  <meta property="og:type" content="website">
-  <meta name="twitter:card" content="summary">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Instrument+Serif:ital@1&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -22,15 +21,27 @@
 <body>
   <header id="site-nav"></header>
   <main>
-    <section class="section theme-ink-900 subpage-hero" style="min-height: 70vh; display: flex; align-items: center;">
+    <section class="section theme-ink-900 subpage-hero" style="min-height: 74vh; display: flex; align-items: center;">
       <div class="container">
+        <div id="notfound-motif" style="margin-bottom: 20px;">
+          <svg class="ledger-step is-anim" id="nf-step" width="44" height="44" viewBox="0 0 28 28" aria-hidden="true">
+            <polygon class="ledger-step__slab ledger-step__slab--e" points="5,5 12,5 10,23 3,23" fill="var(--emerald)" />
+            <polygon class="ledger-step__slab ledger-step__slab--c" points="16,5 23,5 25,23 18,23" fill="var(--coral)" />
+          </svg>
+        </div>
         <p class="mono-label">404</p>
         <h1 class="section-title">Nothing at this <span class="accent-coral">address.</span></h1>
         <p class="prose" style="margin-bottom: 28px;">That route does not exist on Settliv Home.</p>
-        <a href="/" class="btn btn-primary">Back to home</a>
+        <div class="cta-row">
+          <a href="/" class="btn btn-primary">Back to home</a>
+          <a href="/app/?go=explore" class="btn btn-ghost">Try the demo <span aria-hidden="true">&rarr;</span></a>
+        </div>
       </div>
     </section>
   </main>
   <footer id="site-footer"></footer>
+  <script>
+    requestAnimationFrame(function(){requestAnimationFrame(function(){var s=document.getElementById('nf-step');if(s)s.classList.add('is-settled');});});
+  </script>
 </body>
 </html>
