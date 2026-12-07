@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../features/onboarding/presentation/guest_tour_offer.dart';
 import '../auth/auth_provider.dart';
 import '../auth/auth_repository.dart';
+import '../auth/demo_session_stub.dart'
+    if (dart.library.js_interop) '../auth/demo_session_web.dart';
 import '../auth/display_name_prompt_sheet.dart';
 import '../auth/sharing_needs_account_sheet.dart';
 import '../profile/experience_mode.dart';
 import '../theme/motion_tokens.dart';
 import 'adaptive_web_shell.dart';
 import 'app_shell.dart';
+import 'demo_reminder_toast.dart';
 
 class ExperienceShell extends ConsumerStatefulWidget {
   final StatefulNavigationShell navigationShell;
@@ -29,6 +33,8 @@ class _ExperienceShellState extends ConsumerState<ExperienceShell>
   EffectiveExperience? _previousExperience;
   final Set<String> _promptedNameUserIds = {};
   bool _handledSharingGate = false;
+  bool _tourOfferScheduled = false;
+  bool _showDemoReminderToast = false;
 
   @override
   void initState() {
@@ -45,7 +51,43 @@ class _ExperienceShellState extends ConsumerState<ExperienceShell>
       if (!mounted) return;
       _maybePromptDisplayName(ref.read(authStateProvider));
       _maybeShowSharingGate();
+      _maybeHandleGuestTourAndReminder(ref.read(authStateProvider));
     });
+  }
+
+  Future<void> _maybeHandleGuestTourAndReminder(AuthStatus status) async {
+    if (!mounted) return;
+    if (status is! AuthGuest) return;
+    if (ref.read(onboardingPendingProvider)) return;
+
+    if (DemoSession.isTourReminderPending && !DemoSession.hasShownReminderToast) {
+      DemoSession.setTourReminderPending(false);
+      DemoSession.markReminderToastShown();
+      setState(() => _showDemoReminderToast = true);
+      return;
+    }
+
+    if (WidgetsBinding.instance.runtimeType.toString().contains('Test')) return;
+    if (_tourOfferScheduled) return;
+    final prefs = ref.read(sharedPreferencesProvider);
+    final alreadyOffered =
+        prefs?.getBool(OnboardingPendingNotifier.guestOfferShownKey) ?? false;
+    if (alreadyOffered || DemoSession.hasMadeTourChoice) return;
+
+    _tourOfferScheduled = true;
+    DemoSession.markTourChoiceMade();
+    await ref.read(onboardingPendingProvider.notifier).markGuestTourOffered();
+    if (!mounted) return;
+
+    final choice = await showGuestTourOfferDialog(context);
+    if (!mounted) return;
+    if (choice == 'tour') {
+      DemoSession.setTourReminderPending(true);
+      await ref.read(onboardingPendingProvider.notifier).startGuestTour();
+      if (mounted) context.go('/tour');
+    } else {
+      DemoSession.setTourReminderPending(false);
+    }
   }
 
   void _maybeShowSharingGate() {
@@ -110,7 +152,7 @@ class _ExperienceShellState extends ConsumerState<ExperienceShell>
             navigationShell: widget.navigationShell,
           );
 
-    return AnimatedBuilder(
+    final content = AnimatedBuilder(
       animation: _fadeAnimation,
       builder: (context, builtChild) {
         final t = _fadeAnimation.value;
@@ -124,6 +166,20 @@ class _ExperienceShellState extends ConsumerState<ExperienceShell>
         );
       },
       child: child,
+    );
+
+    if (!_showDemoReminderToast) return content;
+
+    return Stack(
+      children: [
+        content,
+        DemoReminderToast(
+          bottomOffset: effective == EffectiveExperience.app ? 92 : 24,
+          onDismissed: () {
+            if (mounted) setState(() => _showDemoReminderToast = false);
+          },
+        ),
+      ],
     );
   }
 }

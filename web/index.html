@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html style="background:#070914">
+<html style="background:#08090D">
 <head>
   <base href="$FLUTTER_BASE_HREF">
   <meta charset="UTF-8">
@@ -8,7 +8,25 @@
   <meta name="description" content="India-first expense splitting with UPI settlement. Free core. No ads.">
   <meta property="og:title" content="Settliv — Shared expenses, settled cleanly.">
   <meta property="og:description" content="India-first expense splitting with UPI settlement. Free core. No ads.">
-  <meta name="theme-color" content="#F6F9FC">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#08090D">
+  <script>
+    (function () {
+      var mode = null;
+      try {
+        mode = localStorage.getItem('flutter.settliv_theme_mode') || localStorage.getItem('settliv_theme_mode');
+        if (mode && mode.charAt(0) === '"') mode = JSON.parse(mode);
+      } catch (_) {}
+      var isDark = mode === 'dark' || (mode !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      var bg = isDark ? '#08090D' : '#EDEFF3';
+      document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+      document.documentElement.style.backgroundColor = bg;
+      var cs = document.querySelector('meta[name="color-scheme"]');
+      if (cs) cs.setAttribute('content', isDark ? 'dark' : 'light');
+      var tc = document.querySelector('meta[name="theme-color"]');
+      if (tc) tc.setAttribute('content', bg);
+    })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -17,7 +35,12 @@
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="manifest" href="manifest.json">
   <link rel="preload" href="assets/assets/fonts/BricolageGrotesque-ExtraBold.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="assets/assets/fonts/PlusJakartaSans-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="assets/assets/fonts/PlusJakartaSans-SemiBold.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="assets/assets/fonts/PlusJakartaSans-Bold.ttf" as="font" type="font/ttf" crossorigin>
   <style>
+    html[data-theme="dark"], html[data-theme="dark"] body { background-color: #08090D !important; }
+    html[data-theme="light"], html[data-theme="light"] body { background-color: #EDEFF3 !important; }
     @font-face {
       font-family: 'BricolageGrotesque';
       src: url('assets/assets/fonts/BricolageGrotesque-ExtraBold.ttf') format('truetype');

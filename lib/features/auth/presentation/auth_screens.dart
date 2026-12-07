@@ -475,88 +475,22 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
 
   Future<void> _exploreAsGuest() async {
     if (_isSubmitting) return;
-    final prefs = ref.read(sharedPreferencesProvider);
-    final alreadyOffered =
-        prefs?.getBool(OnboardingPendingNotifier.guestOfferShownKey) ?? false;
-
-    if (!alreadyOffered && mounted) {
-      final choice = await AdaptivePresenter.show<String>(
-        context: context,
-        title: 'Want a one-minute tour?',
-        maxWidth: 420,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'See how Settliv works before you dive in.',
-                style: AppTypography.body.copyWith(
-                  color: context.settliv.muted,
-                ),
-              ),
-              const SizedBox(height: 18),
-              SizedBox(
-                height: 48,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: context.settliv.primaryButtonBg,
-                    foregroundColor: context.settliv.primaryButtonText,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    elevation: 0,
-                  ),
-                  onPressed: () => Navigator.of(context).pop('tour'),
-                  child: const Text(
-                    'Take the tour',
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              SizedBox(
-                height: 48,
-                child: TextButton(
-                  onPressed: () => Navigator.of(context).pop('skip'),
-                  child: Text(
-                    'Skip to app',
-                    style: AppTypography.bodySemiBold.copyWith(
-                      color: context.settliv.muted,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-
-      if (!mounted) return;
-      if (choice == 'tour') {
-        await ref.read(onboardingPendingProvider.notifier).startGuestTour();
-        await ref.read(authStateProvider.notifier).enterGuestMode();
-        if (mounted) context.go('/tour');
-        return;
-      }
-      await ref.read(onboardingPendingProvider.notifier).markGuestTourOffered();
-    }
-
-    await ref.read(authStateProvider.notifier).enterGuestMode();
-    if (mounted) {
-      final router = GoRouter.maybeOf(context);
-      final dest = widget.fromLocation;
-      if (dest != null &&
-          dest.startsWith('/') &&
-          !dest.startsWith('/welcome') &&
-          !dest.startsWith('/signin') &&
-          !dest.startsWith('/signup')) {
-        router?.go(dest);
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      final from = widget.fromLocation;
+      if (from != null &&
+          from.startsWith('/') &&
+          !from.startsWith('/welcome') &&
+          !from.startsWith('/signin') &&
+          !from.startsWith('/signup') &&
+          !from.startsWith('/demo-notice')) {
+        router.push('/demo-notice?from=${Uri.encodeComponent(from)}');
       } else {
-        router?.go('/');
+        router.push('/demo-notice');
       }
+      return;
     }
+    await ref.read(authStateProvider.notifier).enterGuestMode();
   }
 
   Future<void> _openLandingHome() async {
@@ -596,46 +530,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
       );
     }
 
-    final formCard = _buildFormBody(
-      context: context,
-      theme: theme,
-      isDark: isDark,
-      showUnconfiguredNote: showUnconfiguredNote,
-    );
-
     final rightBg = isDark ? AuthColors.ink800 : AuthColors.paper;
     final cardSurface = isDark ? AuthColors.ink700Glass : AuthColors.white;
     final cardBorder =
         isDark ? AuthColors.hairlineDark : AuthColors.hairlinePaper;
-
-    final cardContainer = Material(
-      color: cardSurface,
-      shape: BeveledRectangleBorder(
-        borderRadius: const BorderRadius.only(topRight: Radius.circular(18)),
-        side: BorderSide(color: cardBorder, width: 1),
-      ),
-      child: Padding(
-        padding: EdgeInsets.all(isExpandedWeb ? 32 : 18),
-        child: formCard,
-      ),
-    );
-
-    final animatedCard = disableAnimations
-        ? cardContainer
-        : AnimatedBuilder(
-            animation: _entranceCtrl,
-            builder: (context, child) {
-              final t = Curves.easeOutCubic.transform(_entranceCtrl.value);
-              return Opacity(
-                opacity: t,
-                child: Transform.translate(
-                  offset: Offset(0, 12 * (1 - t)),
-                  child: child,
-                ),
-              );
-            },
-            child: cardContainer,
-          );
 
     const leftHero = AuthOrbitHero(compact: false);
     final animatedLeft = disableAnimations
@@ -644,11 +542,53 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
 
     final showBackToHome = kIsWeb;
 
+    Widget buildCard(bool dense) {
+      final formCard = _buildFormBody(
+        context: context,
+        theme: theme,
+        isDark: isDark,
+        showUnconfiguredNote: showUnconfiguredNote,
+        dense: dense,
+      );
+      return Material(
+        color: cardSurface,
+        shape: BeveledRectangleBorder(
+          borderRadius: const BorderRadius.only(topRight: Radius.circular(18)),
+          side: BorderSide(color: cardBorder, width: 1),
+        ),
+        child: Padding(
+          padding: EdgeInsets.all(isExpandedWeb ? (dense ? 20 : 30) : (dense ? 14 : 18)),
+          child: formCard,
+        ),
+      );
+    }
+
     return Scaffold(
       backgroundColor: rightBg,
       resizeToAvoidBottomInset: true,
-      body: isExpandedWeb
-          ? Row(
+      body: LayoutBuilder(
+        builder: (context, outerConstraints) {
+          final dense = outerConstraints.maxHeight < 800;
+          final cardContainer = buildCard(dense);
+          final animatedCard = disableAnimations
+              ? cardContainer
+              : AnimatedBuilder(
+                  animation: _entranceCtrl,
+                  builder: (context, child) {
+                    final t = Curves.easeOutCubic.transform(_entranceCtrl.value);
+                    return Opacity(
+                      opacity: t,
+                      child: Transform.translate(
+                        offset: Offset(0, 12 * (1 - t)),
+                        child: child,
+                      ),
+                    );
+                  },
+                  child: cardContainer,
+                );
+
+          if (isExpandedWeb) {
+            return Row(
               children: [
                 Expanded(flex: 46, child: animatedLeft),
                 Expanded(
@@ -656,23 +596,31 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
                   child: Container(
                     color: rightBg,
                     child: SafeArea(
-                      child: Stack(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           if (showBackToHome)
-                            Positioned(
-                              top: 20,
-                              left: 24,
-                              child: _BackToHomeLink(
-                                isDark: isDark,
-                                onPressed: _openLandingHome,
+                            Padding(
+                              padding: EdgeInsets.fromLTRB(24, dense ? 8 : 16, 24, 0),
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: _BackToHomeLink(
+                                  isDark: isDark,
+                                  onPressed: _openLandingHome,
+                                ),
                               ),
                             ),
-                          Center(
-                            child: SingleChildScrollView(
-                              padding: const EdgeInsets.all(32),
-                              child: ConstrainedBox(
-                                constraints: const BoxConstraints(maxWidth: 440),
-                                child: animatedCard,
+                          Expanded(
+                            child: Center(
+                              child: SingleChildScrollView(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 28,
+                                  vertical: dense ? 8 : 24,
+                                ),
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(maxWidth: 440),
+                                  child: animatedCard,
+                                ),
                               ),
                             ),
                           ),
@@ -682,43 +630,43 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
                   ),
                 ),
               ],
-            )
-          : SafeArea(
-              child: Column(
-                children: [
-                  const AuthOrbitHero(compact: true),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(
-                    16,
-                    10,
-                    16,
-                    20 + MediaQuery.viewInsetsOf(context).bottom,
-                  ),
-                      child: Column(
-                        children: [
-                          if (showBackToHome)
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: Padding(
-                                padding: const EdgeInsets.only(bottom: 12),
-                                child: _BackToHomeLink(
-                                  isDark: isDark,
-                                  onPressed: _openLandingHome,
-                                ),
-                              ),
-                            ),
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 440),
-                            child: cardContainer,
-                          ),
-                        ],
+            );
+          }
+
+          return SafeArea(
+            child: Column(
+              children: [
+                AuthOrbitHero(
+                  compact: true,
+                  compactHeight: dense ? 56 : 68,
+                  trailing: showBackToHome
+                      ? _BackToHomeLink(
+                          isDark: true,
+                          onPressed: _openLandingHome,
+                        )
+                      : null,
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      dense ? 8 : 12,
+                      16,
+                      (dense ? 12 : 20) + MediaQuery.viewInsetsOf(context).bottom,
+                    ),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 440),
+                        child: cardContainer,
                       ),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
+          );
+        },
+      ),
     );
   }
 
@@ -885,7 +833,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
     required SettlivThemeExtension theme,
     required bool isDark,
     required bool showUnconfiguredNote,
+    bool dense = false,
   }) {
+    final gapL = dense ? 10.0 : 18.0;
+    final gapM = dense ? 8.0 : 14.0;
+    final gapS = dense ? 4.0 : 8.0;
+    final btnH = dense ? 46.0 : 52.0;
+    final textBtnH = dense ? 36.0 : 48.0;
+    final titleSize = dense ? 24.0 : 28.0;
     final isSignUp = _mode == AuthFormMode.signUp;
     final disableAnimations =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
@@ -1055,18 +1010,20 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
                 fontFamily: AppTypography.fontBrand,
                 fontFamilyFallback: AppTypography.brandFallback,
                 color: inkColor,
-                fontSize: 28,
+                fontSize: titleSize,
                 fontWeight: FontWeight.w700,
                 letterSpacing: -0.6,
                 height: 1.15,
               ),
             ),
-            const SizedBox(height: 20),
+            SizedBox(height: gapL),
 
             if (showUnconfiguredNote) ...[
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                padding: EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: dense ? 7 : 10,
+                ),
                 decoration: BoxDecoration(
                   color: fieldFill,
                   borderRadius: BorderRadius.circular(12),
@@ -1081,12 +1038,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: gapM),
             ],
 
-            // Continue with Google (52px outlined)
+            // Continue with Google
             SizedBox(
-              height: 52,
+              height: btnH,
               child: OutlinedButton(
                 style: OutlinedButton.styleFrom(
                   backgroundColor:
@@ -1128,7 +1085,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
                 ),
               ),
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: gapM),
 
             // "or" divider
             Row(
@@ -1144,7 +1101,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
                 Expanded(child: Divider(color: hairlineColor, height: 1)),
               ],
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: gapM),
 
             // Segmented control: Username | Email (200ms sliding thumb)
             GlassSegmented<_AuthIdentifierTab>(
@@ -1163,7 +1120,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
                 });
               },
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: gapM),
 
             if (isSignUp) ...[
               _AuthLabeledField(
@@ -1381,11 +1338,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
                 ),
               ),
             ],
-            const SizedBox(height: 16),
+            SizedBox(height: gapM),
 
             // Primary Submit Button (emerald fill, pressed emerald-deep, 40% emerald when invalid)
             SizedBox(
-              height: 52,
+              height: btnH,
               child: ElevatedButton(
                 style: ButtonStyle(
                   backgroundColor: WidgetStateProperty.resolveWith((states) {
@@ -1426,7 +1383,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
                       ),
               ),
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: gapS),
 
             // Quiet switch link
             Center(
@@ -1443,7 +1400,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
                           _infoMessage = null;
                         });
                       },
-                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                style: TextButton.styleFrom(
+                  minimumSize: Size(48, textBtnH),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
                 child: Text(
                   isSignUp
                       ? 'Already have an account? Sign in'
@@ -1457,13 +1417,16 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
                 ),
               ),
             ),
-            const SizedBox(height: 4),
+            SizedBox(height: dense ? 0 : 4),
 
             // Explore without an account
             SizedBox(
-              height: 48,
+              height: textBtnH,
               child: TextButton(
                 onPressed: _isSubmitting ? null : _exploreAsGuest,
+                style: TextButton.styleFrom(
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(

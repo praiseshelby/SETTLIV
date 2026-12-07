@@ -8,11 +8,15 @@ import '../auth_colors.dart';
 class AuthOrbitHero extends StatefulWidget {
   final bool compact;
   final bool isLite;
+  final Widget? trailing;
+  final double compactHeight;
 
   const AuthOrbitHero({
     super.key,
     this.compact = false,
     this.isLite = false,
+    this.trailing,
+    this.compactHeight = 68,
   });
 
   @override
@@ -93,7 +97,7 @@ class _AuthOrbitHeroState extends State<AuthOrbitHero>
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: widget.compact ? 76 : double.infinity,
+      height: widget.compact ? widget.compactHeight : double.infinity,
       decoration: const BoxDecoration(color: AuthColors.ink900),
       clipBehavior: Clip.antiAlias,
       child: Stack(
@@ -126,7 +130,24 @@ class _AuthOrbitHeroState extends State<AuthOrbitHero>
 
           if (widget.compact)
             Center(
-              child: _LockupRow(ctrl: _ctrl),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: _LockupRow(ctrl: _ctrl, compact: true),
+                      ),
+                    ),
+                    if (widget.trailing != null) ...[
+                      const SizedBox(width: 8),
+                      widget.trailing!,
+                    ],
+                  ],
+                ),
+              ),
             )
           else
             Positioned(
@@ -142,15 +163,16 @@ class _AuthOrbitHeroState extends State<AuthOrbitHero>
 
 class _LockupRow extends StatelessWidget {
   final AnimationController ctrl;
+  final bool compact;
 
-  const _LockupRow({required this.ctrl});
+  const _LockupRow({required this.ctrl, this.compact = false});
 
   @override
   Widget build(BuildContext context) {
     final baseStyle = TextStyle(
       fontFamily: AppTypography.fontBrand,
       fontFamilyFallback: AppTypography.brandFallback,
-      fontSize: 26,
+      fontSize: compact ? 22 : 26,
       fontWeight: FontWeight.w800,
       letterSpacing: 0.52,
       height: 1.0,

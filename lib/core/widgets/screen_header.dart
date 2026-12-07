@@ -3,11 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../layout/adaptive_layout.dart';
 import '../navigation/back_navigation.dart';
-import '../profile/experience_mode.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_typography.dart';
 import 'glass_surface.dart';
-import 'guest_back_to_home_button.dart';
 
 class ScreenHeader extends StatelessWidget {
   final String title;
@@ -35,9 +33,6 @@ class ScreenHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = context.settliv;
     final isCompact = AdaptiveLayout.isCompact(context);
-    final hasScope =
-        context.findAncestorWidgetOfExactType<UncontrolledProviderScope>() !=
-            null;
 
     String? currentPath;
     try {
@@ -180,19 +175,6 @@ class ScreenHeader extends StatelessWidget {
                   ],
                 ),
               ),
-              if (hasScope)
-                Consumer(
-                  builder: (context, ref, _) {
-                    final effective = ref.watch(effectiveExperienceProvider);
-                    if (effective != EffectiveExperience.app) {
-                      return const SizedBox.shrink();
-                    }
-                    return const Padding(
-                      padding: EdgeInsets.only(left: 8),
-                      child: GuestBackToHomeButton(compact: true),
-                    );
-                  },
-                ),
               if (!isCompact && compactActions.isNotEmpty) ...[
                 const SizedBox(width: 8),
                 ...compactActions,
@@ -203,15 +185,35 @@ class ScreenHeader extends StatelessWidget {
             ],
           ),
           if (isCompact && !inlineActionsOnCompact) ...[
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerRight,
-              child: Wrap(
-                spacing: 4,
-                runSpacing: 6,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                alignment: WrapAlignment.end,
-                children: compactActions,
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 40,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  for (int i = 0; i < compactActions.length - 1; i++) ...[
+                    if (i > 0) const SizedBox(width: 4),
+                    SizedBox(
+                      width: 40,
+                      height: 40,
+                      child: Center(child: compactActions[i]),
+                    ),
+                  ],
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: SizedBox(
+                          height: 40,
+                          child: compactActions.last,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],

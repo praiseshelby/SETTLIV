@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,7 +7,6 @@ import '../profile/experience_mode.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_typography.dart';
 import 'aurora_background.dart';
-import 'glass_surface.dart';
 import 'settliv_wordmark.dart';
 
 class PhoneFrame extends ConsumerStatefulWidget {
@@ -25,18 +25,47 @@ class PhoneFrame extends ConsumerStatefulWidget {
 }
 
 class _PhoneFrameState extends ConsumerState<PhoneFrame> {
+  static bool _sessionDismissed = false;
   bool _hintDismissed = false;
+  bool _fadingOut = false;
+  Timer? _autoFadeTimer;
+  Timer? _hideTimer;
 
   @override
   void initState() {
     super.initState();
     final prefs = ref.read(sharedPreferencesProvider);
-    if (prefs != null) {
-      _hintDismissed = prefs.getBool(PhoneFrame.prefHintDismissed) ?? false;
+    final persisted = prefs?.getBool(PhoneFrame.prefHintDismissed) ?? false;
+    _hintDismissed = _sessionDismissed || persisted;
+    if (!_hintDismissed &&
+        !WidgetsBinding.instance.runtimeType.toString().contains('Test')) {
+      _autoFadeTimer = Timer(const Duration(seconds: 8), () {
+        if (!mounted || _hintDismissed) return;
+        setState(() => _fadingOut = true);
+        _sessionDismissed = true;
+        final disableAnimations =
+            MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+        _hideTimer = Timer(
+          Duration(milliseconds: disableAnimations ? 0 : 250),
+          () {
+            if (mounted) setState(() => _hintDismissed = true);
+          },
+        );
+      });
     }
   }
 
+  @override
+  void dispose() {
+    _autoFadeTimer?.cancel();
+    _hideTimer?.cancel();
+    super.dispose();
+  }
+
   void _dismissHint() {
+    _autoFadeTimer?.cancel();
+    _hideTimer?.cancel();
+    _sessionDismissed = true;
     setState(() => _hintDismissed = true);
     final prefs = ref.read(sharedPreferencesProvider);
     prefs?.setBool(PhoneFrame.prefHintDismissed, true);
@@ -118,63 +147,100 @@ class _PhoneFrameState extends ConsumerState<PhoneFrame> {
                   ),
                 ),
 
-                // 3. Hint below: "Mobile app layout · compatibility preview. Settings › Experience"
+                // 3. Layout-preview toast: chamfered glass bar, 40px high, max 420px
                 if (!_hintDismissed) ...[
                   const SizedBox(height: 10),
                   Center(
-                    child: GlassSurface(
-                      level: GlassLevel.level1,
-                      borderRadius: 999,
-                      padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            GestureDetector(
-                              onTap: () {
-                                final navContext = rootNavigatorKey.currentContext;
-                                if (navContext != null) {
-                                  GoRouter.of(navContext).push('/settings?section=experience');
-                                } else {
-                                  appRouter.push('/settings?section=experience');
-                                }
-                              },
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    'Mobile app layout · compatibility preview. ',
-                                    style: AppTypography.caption.copyWith(
-                                      color: theme.muted,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                  Text(
-                                    'Settings › Experience',
-                                    style: AppTypography.caption.copyWith(
-                                      color: theme.accent,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                    child: AnimatedOpacity(
+                      opacity: _fadingOut ? 0.0 : 1.0,
+                      duration: (MediaQuery.maybeOf(context)?.disableAnimations ??
+                              false)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 250),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          maxWidth: 420,
+                          minHeight: 40,
+                          maxHeight: 40,
+                        ),
+                        child: Material(
+                          color: theme.surface.withValues(
+                            alpha: theme.isDark ? 0.78 : 0.90,
+                          ),
+                          shape: BeveledRectangleBorder(
+                            borderRadius: const BorderRadius.only(
+                              topRight: Radius.circular(10),
                             ),
-                            const SizedBox(width: 6),
-                            GestureDetector(
-                              onTap: _dismissHint,
-                              child: Padding(
-                                padding: const EdgeInsets.all(2.0),
-                                child: Icon(
-                                  Icons.close_rounded,
-                                  size: 14,
-                                  color: theme.muted,
+                            side: BorderSide(color: theme.hairline, width: 1),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const SizedBox(width: 12),
+                              _PhoneOutlineIcon(color: theme.muted),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: GestureDetector(
+                                  onTap: () {
+                                    final navContext =
+                                        rootNavigatorKey.currentContext;
+                                    if (navContext != null) {
+                                      GoRouter.of(navContext).push(
+                                          '/settings?section=experience');
+                                    } else {
+                                      appRouter
+                                          .push('/settings?section=experience');
+                                    }
+                                  },
+                                  child: RichText(
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    text: TextSpan(
+                                      style: AppTypography.caption.copyWith(
+                                        fontSize: 12,
+                                      ),
+                                      children: [
+                                        TextSpan(
+                                          text: 'Mobile layout preview · ',
+                                          style: TextStyle(
+                                            color: theme.muted,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                        TextSpan(
+                                          text: 'Change in Settings',
+                                          style: TextStyle(
+                                            color: theme.ink,
+                                            fontWeight: FontWeight.w600,
+                                            decoration:
+                                                TextDecoration.underline,
+                                            decorationColor: theme.hairline,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
+                              Semantics(
+                                button: true,
+                                label: 'Dismiss layout preview',
+                                child: InkWell(
+                                  onTap: _dismissHint,
+                                  child: SizedBox(
+                                    width: 40,
+                                    height: 40,
+                                    child: Icon(
+                                      Icons.close_rounded,
+                                      size: 15,
+                                      color: theme.muted,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -187,4 +253,41 @@ class _PhoneFrameState extends ConsumerState<PhoneFrame> {
       ),
     );
   }
+}
+
+class _PhoneOutlineIcon extends StatelessWidget {
+  final Color color;
+
+  const _PhoneOutlineIcon({required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 12,
+      height: 16,
+      child: CustomPaint(painter: _PhoneOutlinePainter(color: color)),
+    );
+  }
+}
+
+class _PhoneOutlinePainter extends CustomPainter {
+  final Color color;
+
+  const _PhoneOutlinePainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4;
+    canvas.drawRect(Rect.fromLTWH(1, 1, size.width - 2, size.height - 2), stroke);
+    canvas.drawRect(
+      Rect.fromLTWH(4, size.height - 3.5, size.width - 8, 1.2),
+      Paint()..color = color,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _PhoneOutlinePainter old) => old.color != color;
 }

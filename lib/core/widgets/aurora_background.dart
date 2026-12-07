@@ -26,14 +26,27 @@ class AuroraBackground extends ConsumerStatefulWidget {
   ConsumerState<AuroraBackground> createState() => _AuroraBackgroundState();
 }
 
+class _PointerState {
+  final bool hasPointer;
+  final Offset smoothPos;
+  final Offset delta;
+
+  const _PointerState({
+    this.hasPointer = false,
+    this.smoothPos = Offset.zero,
+    this.delta = Offset.zero,
+  });
+}
+
 class _AuroraBackgroundState extends ConsumerState<AuroraBackground>
     with SingleTickerProviderStateMixin {
   AnimationController? _driftController;
-  Offset _pointerPos = Offset.zero;
+  final ValueNotifier<double> _scrollNotifier = ValueNotifier<double>(0.0);
+  final ValueNotifier<_PointerState> _pointerNotifier =
+      ValueNotifier<_PointerState>(const _PointerState());
+  final ValueNotifier<double> _driftNotifier = ValueNotifier<double>(0.0);
   Offset _smoothPointerPos = Offset.zero;
-  Offset _pointerDelta = Offset.zero;
-  double _scrollOffset = 0.0;
-  bool _hasPointer = false;
+  int _lastDriftStep = -1;
 
   @override
   void initState() {
@@ -43,13 +56,25 @@ class _AuroraBackgroundState extends ConsumerState<AuroraBackground>
       _driftController = AnimationController(
         vsync: this,
         duration: const Duration(seconds: 45),
-      )..repeat(reverse: true);
+      )
+        ..addListener(() {
+          // Cap ambient drift repaints to 30fps (1350 steps over 45s)
+          final step = ((_driftController?.value ?? 0.0) * 1350).floor();
+          if (step != _lastDriftStep) {
+            _lastDriftStep = step;
+            _driftNotifier.value = step / 1350.0;
+          }
+        })
+        ..repeat(reverse: true);
     }
   }
 
   @override
   void dispose() {
     _driftController?.dispose();
+    _scrollNotifier.dispose();
+    _pointerNotifier.dispose();
+    _driftNotifier.dispose();
     super.dispose();
   }
 
@@ -59,21 +84,16 @@ class _AuroraBackgroundState extends ConsumerState<AuroraBackground>
     final normX = ((event.localPosition.dx - center.dx) / (size.width / 2)).clamp(-1.0, 1.0);
     final normY = ((event.localPosition.dy - center.dy) / (size.height / 2)).clamp(-1.0, 1.0);
 
-    setState(() {
-      _hasPointer = true;
-      _pointerPos = event.localPosition;
-      // ±10px pointer parallax
-      _pointerDelta = Offset(normX * 10.0, normY * 10.0);
-      // Eased lag interpolation towards target
-      _smoothPointerPos = Offset.lerp(_smoothPointerPos, _pointerPos, 0.18) ?? _pointerPos;
-    });
+    _smoothPointerPos = Offset.lerp(_smoothPointerPos, event.localPosition, 0.18) ?? event.localPosition;
+    _pointerNotifier.value = _PointerState(
+      hasPointer: true,
+      smoothPos: _smoothPointerPos,
+      delta: Offset(normX * 10.0, normY * 10.0),
+    );
   }
 
   void _onPointerExit() {
-    setState(() {
-      _hasPointer = false;
-      _pointerDelta = Offset.zero;
-    });
+    _pointerNotifier.value = const _PointerState();
   }
 
   @override
@@ -82,16 +102,22 @@ class _AuroraBackgroundState extends ConsumerState<AuroraBackground>
     final profile = ref.watch(deviceProfileProvider);
     final effectiveExp = ref.watch(effectiveExperienceProvider);
     final isLite = MotionTokens.isLiteEffects(context, profile);
+    final disableAnimations =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     final isDesktopWeb = profile.isDesktop && effectiveExp == EffectiveExperience.web;
+
+    if (isLite || disableAnimations) {
+      _driftController?.stop();
+    } else if (_driftController != null && !_driftController!.isAnimating) {
+      _driftController!.repeat(reverse: true);
+    }
 
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
         if (notification.metrics.axis == Axis.vertical) {
           final newOffset = notification.metrics.pixels;
-          if ((newOffset - _scrollOffset).abs() > 2.0) {
-            setState(() {
-              _scrollOffset = newOffset;
-            });
+          if ((newOffset - _scrollNotifier.value).abs() > 4.0) {
+            _scrollNotifier.value = newOffset;
           }
         }
         return false;
@@ -100,46 +126,69 @@ class _AuroraBackgroundState extends ConsumerState<AuroraBackground>
         builder: (context, constraints) {
           final size = Size(constraints.maxWidth, constraints.maxHeight);
 
-          Widget content = RepaintBoundary(
+          final Widget ambientLayers = RepaintBoundary(
             child: Stack(
               fit: StackFit.expand,
               children: [
                 // Base canvas fill
                 Container(color: theme.farBase),
 
-                // 1. FAR LAYER: Soft colour fields with parallax
-                CustomPaint(
-                  painter: _FarColourFieldsPainter(
-                    theme: theme,
-                    scrollOffset: _scrollOffset,
-                    pointerOffset: isLite ? Offset.zero : _pointerDelta,
-                    driftValue: _driftController?.value ?? 0.0,
-                  ),
-                  size: Size.infinite,
+                // 1. FAR LAYER: Soft colour fields with parallax (isolated from child rebuilds)
+                AnimatedBuilder(
+                  animation: Listenable.merge([
+                    _scrollNotifier,
+                    _pointerNotifier,
+                    _driftNotifier,
+                  ]),
+                  builder: (context, _) {
+                    return CustomPaint(
+                      painter: _FarColourFieldsPainter(
+                        theme: theme,
+                        scrollOffset: _scrollNotifier.value,
+                        pointerOffset:
+                            isLite ? Offset.zero : _pointerNotifier.value.delta,
+                        driftValue: _driftNotifier.value,
+                      ),
+                      size: Size.infinite,
+                    );
+                  },
                 ),
 
-                // 2. MID LAYER: Fine contour / orbit linework (cached)
-                CustomPaint(
-                  painter: _MidContourOrbitPainter(theme: theme),
-                  size: Size.infinite,
+                // 2. MID LAYER: Static contour linework cached in its own boundary
+                RepaintBoundary(
+                  child: CustomPaint(
+                    painter: _MidContourOrbitPainter(theme: theme),
+                    size: Size.infinite,
+                  ),
                 ),
 
                 // 3. NEAR LAYER: Grain, soft vignette & soft pointer cursor light
-                CustomPaint(
-                  painter: _NearVignetteCursorPainter(
-                    theme: theme,
-                    pointerPos: (isDesktopWeb && !isLite && _hasPointer)
-                        ? _smoothPointerPos
-                        : null,
-                    isLite: isLite,
-                  ),
-                  size: Size.infinite,
+                AnimatedBuilder(
+                  animation: _pointerNotifier,
+                  builder: (context, _) {
+                    final ptr = _pointerNotifier.value;
+                    return CustomPaint(
+                      painter: _NearVignetteCursorPainter(
+                        theme: theme,
+                        pointerPos: (isDesktopWeb && !isLite && ptr.hasPointer)
+                            ? ptr.smoothPos
+                            : null,
+                        isLite: isLite,
+                      ),
+                      size: Size.infinite,
+                    );
+                  },
                 ),
-
-                // Foreground content
-                widget.child,
               ],
             ),
+          );
+
+          final Widget content = Stack(
+            fit: StackFit.expand,
+            children: [
+              Positioned.fill(child: ambientLayers),
+              widget.child,
+            ],
           );
 
           if (isDesktopWeb && !isLite) {

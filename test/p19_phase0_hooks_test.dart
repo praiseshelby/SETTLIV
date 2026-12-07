@@ -16,7 +16,7 @@ void main() {
     expect(kFlutterLandingEnabled, isFalse);
     expect(resolveInitialRouteForGo('signin'), '/signin');
     expect(resolveInitialRouteForGo('signup'), '/signup');
-    expect(resolveInitialRouteForGo('explore'), '/');
+    expect(resolveInitialRouteForGo('explore'), '/demo-notice');
     expect(resolveInitialRouteForGo('unknown'), '/');
     expect(resolveInitialRouteForGo(null), '/');
   });
@@ -61,7 +61,7 @@ void main() {
     expect(find.text('Create your account'), findsOneWidget);
   });
 
-  testWidgets('?go=explore enters guest mode and lands on HomeScreen',
+  testWidgets('?go=explore opens DemoNoticeScreen then enters guest mode on HomeScreen',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
@@ -79,6 +79,11 @@ void main() {
         child: const SettlivApp(initialGoParam: 'explore'),
       ),
     );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('This is a demo ledger.'), findsOneWidget);
+    await tester.tap(find.text('Enter the demo'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 

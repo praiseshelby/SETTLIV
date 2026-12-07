@@ -59,7 +59,14 @@ void main() {
 
       expect(find.text('App Content Inside Frame'), findsOneWidget);
       expect(find.byType(SettlivWordmark), findsOneWidget);
-      expect(find.textContaining('Mobile app layout · compatibility preview'), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is RichText &&
+              w.text.toPlainText().contains('Mobile layout preview'),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('Phone frame returns unadorned child on phones (<= 600px)', (tester) async {

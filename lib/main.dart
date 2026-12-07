@@ -9,6 +9,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/auth/auth_callback_classifier.dart';
 import 'core/auth/auth_provider.dart';
 import 'core/auth/auth_repository.dart';
+import 'core/auth/demo_session_stub.dart'
+    if (dart.library.js_interop) 'core/auth/demo_session_web.dart';
 import 'core/auth/lock_screen.dart';
 import 'core/auth/oauth_web_helper_stub.dart'
     if (dart.library.js_interop) 'core/auth/oauth_web_helper_web.dart';
@@ -26,7 +28,7 @@ import 'intro_handshake_stub.dart'
 import 'routes/app_router.dart';
 import 'supabase_config.dart';
 
-const String kBuildMarker = 'p35';
+const String kBuildMarker = 'p36';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -152,7 +154,9 @@ class _SettlivAppState extends ConsumerState<SettlivApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    if (_effectiveGo == 'explore') {
+    if (_effectiveGo == 'explore' &&
+        DemoSession.isReloadNavigation() &&
+        DemoSession.isEnteredDemo) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || _exploreHandled) return;
         if (ref.read(authStateProvider) is AuthSignedOut) {
@@ -206,6 +210,8 @@ class _SettlivAppState extends ConsumerState<SettlivApp>
     final effectiveExperience = ref.watch(effectiveExperienceProvider);
     ref.listen<AuthStatus>(authStateProvider, (_, next) {
       if (_effectiveGo == 'explore' &&
+          DemoSession.isReloadNavigation() &&
+          DemoSession.isEnteredDemo &&
           !_exploreHandled &&
           next is AuthSignedOut) {
         _exploreHandled = true;

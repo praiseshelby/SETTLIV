@@ -293,9 +293,14 @@ test.describe('g) P32 REGRESSION (E5, E7, D2)', () => {
       if (ph) ph.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     });
     await page.waitForTimeout(800);
-    const backSem = page.locator('[aria-label="Back to home"], flt-semantics:has-text("Back to home")').first();
+    const backSem = page.locator('flt-semantics[role="button"]:has-text("Back to home"), [aria-label="Back to home"]').last();
     if (await backSem.count()) {
-      await backSem.click({ force: true });
+      const b = await backSem.boundingBox();
+      if (b && b.width > 0 && b.height > 0) {
+        await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+      } else {
+        await backSem.click({ force: true });
+      }
     } else {
       // Fallback to verified sidebar position under SETTLIV lockup on 1440x900
       await page.mouse.click(60, 112);
@@ -431,5 +436,193 @@ test.describe('i) P35 HERO FOLD, TICKER, SCROLL-SPY & FUZZ', () => {
       window.gsap.globalTimeline.getChildren(false, false, true).filter((tl) => tl.isActive() && tl.repeat() === -1).length,
     );
     expect(activeCount).toBe(1);
+  });
+});
+
+async function enableFlutterSemantics(page) {
+  await page.waitForFunction(() => !!(
+    document.querySelector('flt-semantics-placeholder') ||
+    document.querySelector('flt-glass-pane')?.shadowRoot?.querySelector('flt-semantics-placeholder') ||
+    document.querySelector('flt-semantics')
+  ), { timeout: 15000 }).catch(() => {});
+  await page.evaluate(() => {
+    const ph = document.querySelector('flt-semantics-placeholder') ||
+      document.querySelector('flt-glass-pane')?.shadowRoot?.querySelector('flt-semantics-placeholder');
+    if (ph) ph.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  });
+  await page.waitForTimeout(600);
+}
+
+async function clickFlutterSemantics(page, selector) {
+  const loc = page.locator(selector).last();
+  await loc.waitFor({ state: 'visible', timeout: 12000 });
+  const box = await loc.boundingBox();
+  if (box && box.width > 0 && box.height > 0) {
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  } else {
+    await loc.click({ force: true });
+  }
+}
+
+async function bootAppRoute(page, url) {
+  await page.goto(url);
+  await expect(page.locator('flutter-view, flt-glass-pane').first()).toBeAttached({ timeout: 20000 });
+  await page.locator('#intro').waitFor({ state: 'hidden', timeout: 10000 }).catch(() => {});
+  await page.waitForTimeout(900);
+  await enableFlutterSemantics(page);
+}
+
+test.describe('j) P36 AUTH, DEMO FLOW, STRIP & HEADERS', () => {
+  test('B1: auth no-white-flash capture on /app/?go=signin in dark & light', async ({ browser }) => {
+    for (const scheme of ['dark', 'light']) {
+      const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: scheme });
+      const page = await ctx.newPage();
+      await page.goto('/app/?go=signin', { waitUntil: 'commit' });
+      const bgs = [];
+      for (let i = 0; i < 40; i++) {
+        const bg = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor).catch(() => null);
+        if (bg) bgs.push(bg);
+        await page.waitForTimeout(50);
+      }
+      if (scheme === 'dark') {
+        expect(bgs.some((c) => c === 'rgb(255, 255, 255)' || c === 'rgb(246, 247, 252)')).toBe(false);
+        expect(bgs[0]).toBe('rgb(8, 9, 13)');
+      } else {
+        expect(bgs[0]).toBe('rgb(237, 239, 243)');
+      }
+      await ctx.close();
+    }
+  });
+
+  test('B2: auth resize fuzz keeps Back to home visible, non-overlapping, and working', async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await bootAppRoute(page, '/app/?go=signin');
+
+    const widths = [1920, 1100, 900, 700, 500, 360, 700, 1920];
+    for (const w of widths) {
+      await page.setViewportSize({ width: w, height: 900 });
+      await page.waitForTimeout(180);
+      const backBtn = page.locator('flt-semantics[role="button"]:has-text("Back to home"), [aria-label*="Back to home"]').last();
+      await expect(backBtn).toBeVisible();
+      const box = await backBtn.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(w + 1);
+    }
+
+    await clickFlutterSemantics(page, 'flt-semantics[role="button"]:has-text("Back to home"), [aria-label*="Back to home"]');
+    await page.waitForURL(/\/$/, { timeout: 10000 });
+  });
+
+  test('B2: auth fits without vertical scroll across desktop & phone viewports', async ({ page }) => {
+    const viewports = [
+      [1280, 720],
+      [1366, 768],
+      [1440, 900],
+      [1920, 1080],
+      [1024, 768],
+      [1180, 820],
+      [390, 844],
+    ];
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await bootAppRoute(page, '/app/?go=signin');
+    for (const [w, h] of viewports) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForTimeout(200);
+      const title = page.locator('flt-semantics:has-text("Sign in to Settliv")').first();
+      const explore = page.locator('flt-semantics:has-text("Explore without an account")').first();
+      const tBox = await title.boundingBox();
+      const eBox = await explore.boundingBox();
+      expect(tBox).not.toBeNull();
+      expect(eBox).not.toBeNull();
+      expect(tBox.y).toBeGreaterThanOrEqual(0);
+      expect(eBox.y + eBox.height).toBeLessThanOrEqual(h + 2);
+    }
+  });
+
+  test('B3/B4: landing Try it -> Demo notice -> Tour -> Toast auto-dismiss -> Guest strip -> Create account -> Back', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+    await page.locator('a[href*="go=explore"]').first().click();
+    await page.waitForURL(/\/app\/\?go=explore/, { timeout: 10000 });
+    await expect(page.locator('flutter-view, flt-glass-pane').first()).toBeAttached({ timeout: 20000 });
+    await page.locator('#intro').waitFor({ state: 'hidden', timeout: 10000 }).catch(() => {});
+    await page.waitForTimeout(900);
+    await enableFlutterSemantics(page);
+
+    await expect(page.getByText('This is a demo ledger.').first()).toBeVisible({ timeout: 10000 });
+    await clickFlutterSemantics(page, '[aria-label="Enter the demo"], flt-semantics[role="button"]:has-text("Enter the demo")');
+    await page.waitForTimeout(800);
+
+    await expect(page.getByRole('button', { name: 'Take the tour' }).first()).toBeVisible({ timeout: 10000 });
+    await clickFlutterSemantics(page, '[aria-label="Take the tour"], flt-semantics[role="button"]:has-text("Take the tour")');
+    await page.waitForTimeout(800);
+
+    await clickFlutterSemantics(page, '[aria-label*="Skip"], flt-semantics[role="button"]:has-text("Skip")');
+    await page.waitForTimeout(800);
+
+    const toast = page.getByText('Demo data. Sample figures only.').first();
+    await expect(toast).toBeVisible({ timeout: 5000 });
+    await page.waitForTimeout(4600);
+    await expect(toast).toHaveCount(0);
+
+    const createSem = page.locator('[aria-label="Create account"], flt-semantics[role="button"]:has-text("Create account")').last();
+    if (await createSem.count()) {
+      await clickFlutterSemantics(page, '[aria-label="Create account"], flt-semantics[role="button"]:has-text("Create account")');
+    } else {
+      await page.mouse.click(192, 708);
+    }
+    await page.waitForTimeout(800);
+    await expect(page.getByText('Create your account').first()).toBeVisible({ timeout: 8000 });
+
+    await page.goBack();
+    await page.waitForTimeout(500);
+  });
+
+  test('B3: Skip tour shows no toast and reload inside demo skips notice & tour offer', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await bootAppRoute(page, '/app/?go=explore');
+    await clickFlutterSemantics(page, '[aria-label="Enter the demo"], flt-semantics[role="button"]:has-text("Enter the demo")');
+    await page.waitForTimeout(800);
+    await clickFlutterSemantics(page, '[aria-label="Skip to app"], flt-semantics[role="button"]:has-text("Skip to app")');
+    await page.waitForTimeout(800);
+
+    await expect(page.getByText('Demo data. Sample figures only.')).toHaveCount(0);
+
+    await page.reload();
+    await expect(page.locator('flutter-view, flt-glass-pane').first()).toBeAttached({ timeout: 20000 });
+    await page.locator('#intro').waitFor({ state: 'hidden', timeout: 10000 }).catch(() => {});
+    await page.waitForTimeout(900);
+    await enableFlutterSemantics(page);
+
+    await expect(page.getByText('This is a demo ledger.')).toHaveCount(0);
+    await expect(page.getByText('Want a one-minute tour?')).toHaveCount(0);
+    await expect(page.getByText(/Net position/i).first()).toBeVisible({ timeout: 8000 });
+  });
+
+  test('B4/B5: floating Back to home is gone and Groups header fits 320-412px mobile', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await bootAppRoute(page, '/app/?go=explore');
+    await clickFlutterSemantics(page, '[aria-label="Enter the demo"], flt-semantics:has-text("Enter the demo")');
+    await page.waitForTimeout(800);
+    await clickFlutterSemantics(page, '[aria-label="Skip to app"], flt-semantics:has-text("Skip to app")');
+    await page.waitForTimeout(600);
+
+    // Old floating Back to home is gone
+    await expect(page.locator('[aria-label="Back to home"], flt-semantics:has-text("Back to home")')).toHaveCount(0);
+
+    // Navigate to Groups tab
+    await clickFlutterSemantics(page, '[aria-label*="Groups"], flt-semantics:has-text("Groups")');
+    await page.waitForTimeout(600);
+
+    for (const w of [320, 360, 390, 412]) {
+      await page.setViewportSize({ width: w, height: 844 });
+      await page.waitForTimeout(200);
+      const newGrp = page.locator('[aria-label="Create new group"], flt-semantics:has-text("New group")').first();
+      const box = await newGrp.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box.x + box.width).toBeLessThanOrEqual(w + 1);
+    }
   });
 });

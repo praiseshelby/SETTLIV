@@ -7,7 +7,7 @@ import 'package:settliv/core/auth/fake_auth_repository.dart';
 import 'package:settliv/core/profile/device_profile.dart';
 import 'package:settliv/core/profile/experience_mode.dart';
 import 'package:settliv/core/theme/app_theme.dart';
-import 'package:settliv/core/widgets/guest_back_to_home_button.dart';
+import 'package:settliv/core/widgets/guest_demo_strip.dart';
 import 'package:settliv/features/home/presentation/home_screen.dart';
 
 class _FixedAuthNotifier extends AuthStateNotifier {
@@ -107,14 +107,16 @@ void main() {
           child: MaterialApp(
             theme: AppTheme.light(),
             home: const Scaffold(
-              body: Center(child: GuestBackToHomeButton()),
+              body: Center(child: GuestDemoStrip()),
             ),
           ),
         ),
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Back to home'), findsOneWidget);
+      expect(find.text('DEMO'), findsOneWidget);
+      expect(find.text('Home'), findsOneWidget);
+      expect(find.text('Create account'), findsOneWidget);
 
       // Transition guest -> signed-in
       (container.read(authStateProvider.notifier) as _FixedAuthNotifier)
@@ -132,7 +134,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Back to home'), findsNothing);
+      expect(find.text('DEMO'), findsNothing);
+      expect(find.text('Home'), findsNothing);
     });
 
     testWidgets('Renders nothing for AuthSignedIn via provider override',
@@ -159,14 +162,15 @@ void main() {
           child: MaterialApp(
             theme: AppTheme.light(),
             home: const Scaffold(
-              body: Center(child: GuestBackToHomeButton()),
+              body: Center(child: GuestDemoStrip()),
             ),
           ),
         ),
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Back to home'), findsNothing);
+      expect(find.text('DEMO'), findsNothing);
+      expect(find.text('Home'), findsNothing);
     });
   });
 }

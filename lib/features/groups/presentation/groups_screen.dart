@@ -120,9 +120,14 @@ class _GroupsScreenState extends ConsumerState<GroupsScreen> {
       }
     });
 
+    final isCompact = AdaptiveLayout.isCompact(context);
+
     return ScreenScaffold(
       header: ScreenHeader(
         title: 'Groups',
+        padding: isCompact
+            ? const EdgeInsets.fromLTRB(16, 12, 16, 12)
+            : null,
         subtitle: Text(
           '${activeGroups.length} active ${activeGroups.length == 1 ? 'group' : 'groups'}',
           style: AppTypography.caption.copyWith(
@@ -186,12 +191,13 @@ class _GroupsScreenState extends ConsumerState<GroupsScreen> {
             label: 'Create new group',
             child: InkWell(
               onTap: () => _openCreateGroupSheet(),
-              borderRadius: BorderRadius.circular(999),
+              borderRadius: BorderRadius.circular(6),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                height: 40,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
                 decoration: BoxDecoration(
                   color: theme.primaryButtonBg,
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BorderRadius.circular(6),
                   boxShadow: [
                     BoxShadow(
                       color: theme.shadow.withValues(alpha: theme.isDark ? 0.3 : 0.1),
@@ -222,7 +228,7 @@ class _GroupsScreenState extends ConsumerState<GroupsScreen> {
       ),
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          padding: EdgeInsets.symmetric(horizontal: isCompact ? 16 : 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

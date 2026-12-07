@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../core/auth/auth_provider.dart';
+import '../core/auth/demo_session_stub.dart'
+    if (dart.library.js_interop) '../core/auth/demo_session_web.dart';
 import '../core/auth/oauth_web_helper_stub.dart'
     if (dart.library.js_interop) '../core/auth/oauth_web_helper_web.dart';
 import '../features/home/presentation/home_screen.dart';
@@ -22,6 +24,7 @@ import '../features/settings/presentation/recurring_expenses_screen.dart';
 import '../features/auth/presentation/auth_screens.dart';
 import '../features/auth/presentation/privacy_policy_screen.dart';
 import '../features/auth/presentation/set_new_password_screen.dart';
+import '../features/onboarding/presentation/demo_notice_screen.dart';
 import '../features/onboarding/presentation/onboarding_tour_screen.dart';
 import '../core/auth/auth_repository.dart';
 import '../core/widgets/experience_shell.dart';
@@ -41,6 +44,11 @@ String resolveInitialRouteForGo(String? go) {
       return '/signin';
     case 'signup':
       return '/signup';
+    case 'explore':
+      if (DemoSession.isReloadNavigation() && DemoSession.isEnteredDemo) {
+        return '/';
+      }
+      return '/demo-notice';
     default:
       return '/';
   }
@@ -83,6 +91,7 @@ GoRouter createAppRouter({
         status is AuthSignedOut || status is AuthGuest;
     final isPublicRoute = isAuthRoute ||
         loc == '/privacy' ||
+        loc == '/demo-notice' ||
         (landingEligible &&
             isLandingRoute &&
             isGuestOrSignedOut &&
@@ -130,7 +139,7 @@ GoRouter createAppRouter({
       if (isTourRoute) {
         return traceReturn('/', 'signed_in_tour_done');
       }
-      if (isAuthRoute || isLoadingRoute) {
+      if (isAuthRoute || isLoadingRoute || loc == '/demo-notice') {
         final pendingJoin = readPendingJoinCode?.call() ??
             extractJoinCodeFromUri(Uri.base);
         if (pendingJoin != null && pendingJoin.isNotEmpty) {
@@ -399,6 +408,13 @@ GoRouter createAppRouter({
       path: '/signup',
       builder: (context, state) => AuthScreen(
         initialMode: AuthFormMode.signUp,
+        fromLocation: state.uri.queryParameters['from'],
+      ),
+    ),
+    GoRoute(
+      parentNavigatorKey: rootNavigatorKey,
+      path: '/demo-notice',
+      builder: (context, state) => DemoNoticeScreen(
         fromLocation: state.uri.queryParameters['from'],
       ),
     ),

@@ -11,7 +11,7 @@ import '../widgets/aurora_background.dart';
 import '../widgets/person_avatar.dart';
 import '../../data/repositories/in_memory_app_repository.dart';
 import 'first_visit_compatibility_card.dart';
-import 'guest_back_to_home_button.dart';
+import 'guest_demo_strip.dart';
 
 class AdaptiveWebShell extends ConsumerStatefulWidget {
   final StatefulNavigationShell navigationShell;
@@ -107,8 +107,6 @@ class _AdaptiveWebShellState extends ConsumerState<AdaptiveWebShell> {
                               // Wordmark beside menu button
                               const SettlivWordmark(fontSize: 20, trackingFactor: 0.24),
                               const Spacer(),
-                              const GuestBackToHomeButton(compact: true),
-                              const SizedBox(width: 8),
                               // Add button
                               Material(
                                 color: theme.primaryButtonBg,
@@ -137,6 +135,9 @@ class _AdaptiveWebShellState extends ConsumerState<AdaptiveWebShell> {
                     ),
                   ),
                 ),
+                // Guest demo strip above page content (hidden while keyboard open)
+                if (MediaQuery.of(context).viewInsets.bottom == 0)
+                  const GuestDemoStrip(variant: GuestDemoStripVariant.mobile),
                 // Page content
                 Expanded(
                   child: widget.navigationShell,
@@ -162,11 +163,19 @@ class _AdaptiveWebShellState extends ConsumerState<AdaptiveWebShell> {
             _buildIconRail(context, theme),
             // Main content
             Expanded(
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: AdaptiveLayout.maxContentWidth),
-                  child: widget.navigationShell,
-                ),
+              child: Column(
+                children: [
+                  if (MediaQuery.of(context).viewInsets.bottom == 0)
+                    const GuestDemoStrip(variant: GuestDemoStripVariant.mobile),
+                  Expanded(
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: AdaptiveLayout.maxContentWidth),
+                        child: widget.navigationShell,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -218,12 +227,18 @@ class _AdaptiveWebShellState extends ConsumerState<AdaptiveWebShell> {
       child: Stack(
         children: [
           Positioned.fill(
-            child: ClipRRect(
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-                  child: Column(
+            child: IgnorePointer(
+              child: ClipRect(
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+            child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       // 72px header area: SETTLIV wordmark aligned with nav icons & primary button
@@ -238,13 +253,6 @@ class _AdaptiveWebShellState extends ConsumerState<AdaptiveWebShell> {
                               trackingFactor: 0.28,
                             ),
                           ),
-                        ),
-                      ),
-                      const Padding(
-                        padding: EdgeInsets.only(bottom: 12),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: GuestBackToHomeButton(),
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -365,6 +373,8 @@ class _AdaptiveWebShellState extends ConsumerState<AdaptiveWebShell> {
                   ),
                 ),
                 const SizedBox(height: 12),
+                const GuestDemoStrip(variant: GuestDemoStripVariant.sidebar),
+                const SizedBox(height: 8),
 
                 // Footer: Avatar row + Theme toggle
                 Row(
@@ -414,9 +424,6 @@ class _AdaptiveWebShellState extends ConsumerState<AdaptiveWebShell> {
               ],
             ),
           ),
-        ),
-      ),
-    ),
     // Subtle gradient edge highlight on right border
     Positioned(
       right: 0,

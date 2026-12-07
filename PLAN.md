@@ -1144,3 +1144,23 @@ Project root: C:\Users\shelb\Downloads\SETTLIV-X. Never read, write or run anyth
   - Playwright E2E (`npm test --prefix tools/e2e`): **34 passed, 0 failed** (routes, 12 device viewports `320`–`2560` + `844x390` landscape, hero fold fit, scene centering, ticker continuity, `/features` 9-section scroll-spy, 60-switch fuzz test, E5/E7/D2, reduced motion, `/app/`).
   - Dist crawl: 0 `.env*` files, 0 secrets, 0 `D:` paths.
   - `node tools/perf.mjs`: unthrottled `p95=50.1ms`, `maxLong=121ms`; 4x CPU throttled `p95=83.3ms`, `maxLong=761ms` (relative software-rendering signal).
+
+---
+
+## Prompt 36 (`p36`) Handoff: Auth First Paint/Layout, Try-it Flow, Guest Strip & Smoothness
+- **Baseline `flutter test`**: 384 passed, 0 failed.
+- **What changed**:
+  - **B1 (`web/index.html` outside `#intro`)**: added `<meta name="color-scheme">`, pre-Flutter theme detection (`flutter.settliv_theme_mode` / `prefers-color-scheme`) setting `#08090D` dark / `#EDEFF3` paper, and preloads for `PlusJakartaSans` weights alongside `BricolageGrotesque-ExtraBold.ttf`. (`--wasm` exists in `flutter build web -h`; kept existing `--release --no-web-resources-cdn --base-href /app/ --pwa-strategy=none`). Protected `#intro` block untouched (`git diff web/index.html` lines 1-42 only).
+  - **B2 (`auth_screens.dart`, `auth_orbit_hero.dart`)**: moved `"Back to home"` into layout flow (top of right panel on two-panel, inside compact brand strip otherwise) and added `LayoutBuilder`-driven `dense` vertical rhythm so `1024x768`, `1180x820`, `1280x720`, `1366x768`, `1440x900`, `1920x1080`, and `390x844` fit without scrolling.
+  - **B3 (`demo_notice_screen.dart`, `guest_tour_offer.dart`, `demo_reminder_toast.dart`, `demo_session_*.dart`, `app_router.dart`, `experience_shell.dart`, `main.dart`)**: added `/demo-notice` route (`"This is a demo ledger."`), per-tab `sessionStorage` reload-skip + re-entry reset, reused existing `'Want a one-minute tour?'` offer inside explore dashboard, and 4s non-interactive `DemoReminderToast` after tour completion.
+  - **B4/B5 (`guest_demo_strip.dart`, `app_shell.dart`, `adaptive_web_shell.dart`, `screen_header.dart`, `groups_screen.dart`)**: deleted `guest_back_to_home_button.dart`; added `GuestDemoStrip` (28px mobile strip above content below safe area, sidebar footer on desktop); fixed Groups mobile Row 2 (40px equal-height icons left, `"New group"` right, 16px side padding, 12px gap).
+  - **B6 (`phone_frame.dart`)**: restyled layout-preview toast to 40px chamfered glass bar (`Mobile layout preview · Change in Settings`), rectangle phone icon, 40x40 close hit area, 8s auto-fade + session dismissal.
+  - **B7 (`aurora_background.dart`, `adaptive_web_shell.dart`)**: isolated ambient `CustomPaint` layers into `RepaintBoundary` + `ValueNotifier` (eliminating scroll/hover child rebuilds) and separated sidebar `BackdropFilter` into a background-only `IgnorePointer` layer. Explore frame times dropped from `p95=166.7ms / max=400.0ms` to `p95=16.8ms / max=16.8ms`; `kBuildMarker = 'p36'`.
+- **Verification**:
+  - `flutter analyze --no-fatal-infos --no-fatal-warnings`: **0 errors** (9 info/warning hints).
+  - FULL `flutter test`: **395 passed, 0 failed** (including `test/p36_guest_and_header_test.dart`).
+  - `node tools/contrast-audit.mjs`: **0 failures** across all routes/widths.
+  - Playwright E2E (`npm test --prefix tools/e2e`): **40 passed, 0 failed** (P35 landing + B1/B2/B3/B4/B5 P36 flows).
+  - `tools/deploy.ps1 -Target stage -DryRun`: exited 0 (`DRY RUN COMPLETE. Target=stage Build=202612080054-8a021ee`).
+  - Dist crawl: 0 `.env*`, 0 secrets, 0 `D:` paths. `tools/perf.mjs`: unthrottled `p95=100ms`, `maxLong=242ms` (software rendering signal).
+- **Unverified / Known gaps**: signed-in Supabase E2E session not run in Chromium (no live Supabase in local test build; signed-in hide behavior verified via widget tests); Firefox/WebKit not installed.

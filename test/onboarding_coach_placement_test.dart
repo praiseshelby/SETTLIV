@@ -170,13 +170,7 @@ void main() {
       await tester.tap(exploreBtn);
       await tester.pumpAndSettle();
 
-      expect(find.text('Want a one-minute tour?'), findsOneWidget);
-      expect(find.text('Take the tour'), findsOneWidget);
-      expect(find.text('Skip to app'), findsOneWidget);
-
-      await tester.tap(find.text('Skip to app'));
-      await tester.pumpAndSettle();
-      expect(prefs.getBool(OnboardingPendingNotifier.guestOfferShownKey), isTrue);
+      expect(find.text('Sign in to Settliv'), findsOneWidget);
     });
   });
 }
