@@ -801,63 +801,89 @@ html.is-lite .stage-panel__glass {
   letter-spacing: 0.08em;
 }
 
-.ticker__x { opacity: 0.45; }
+.ticker__sep {
+  opacity: 0.45;
+  color: var(--emerald);
+}
 
 @keyframes tickerScroll {
   from { transform: translate3d(0, 0, 0); }
   to { transform: translate3d(-50%, 0, 0); }
 }
 
-/* HOW IT WORKS (paper) */
-.how__track {
-  position: relative;
-  margin-top: 36px;
+/* HOW IT WORKS (paper, vertical ledger timeline with small square markers) */
+.how-split {
+  align-items: start;
 }
 
-.how__line {
+.how-split__intro {
+  grid-column: span 5;
+}
+
+.how__track--vertical {
+  grid-column: span 7;
+  position: relative;
+  display: grid;
+  gap: 28px;
+  padding-left: 32px;
+}
+
+@media (max-width: 960px) {
+  .how-split__intro,
+  .how__track--vertical {
+    grid-column: span 12;
+  }
+}
+
+.how__vline {
   position: absolute;
-  top: 44px;
-  left: 8%;
-  right: 8%;
-  height: 1px;
+  left: 5px;
+  top: 8px;
+  bottom: 8px;
+  width: 1px;
   background: var(--hairline-paper);
-  transform: scaleX(0);
-  transform-origin: left;
+  transform: scaleY(0);
+  transform-origin: top;
   transition: transform 900ms var(--ease-out);
 }
 
-.how__track.is-drawn .how__line {
-  transform: scaleX(1);
+.how__track.is-drawn .how__vline {
+  transform: scaleY(1);
 }
 
-.how-card {
-  grid-column: span 4;
+.how-step {
   position: relative;
-  background: var(--white);
-  color: var(--ink-900);
-  border: 1px solid var(--hairline-paper);
-  border-radius: 20px;
-  padding: 28px;
-  transition: transform 220ms var(--ease-out), border-color 220ms var(--ease-out);
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--hairline-paper);
 }
 
-.how-card:hover {
-  transform: translateY(-4px);
-  border-color: var(--emerald-deep);
+.how-step:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
 }
 
-.how-card__glyph {
-  width: 44px;
-  height: 44px;
-  margin-bottom: 18px;
+.how-step__marker {
+  position: absolute;
+  left: -32px;
+  top: 7px;
+  width: 11px;
+  height: 11px;
+  background: var(--emerald-deep);
+  border-radius: 1px;
 }
 
-.how-card h3 {
+.how-step__body h3 {
   font-family: var(--font-display);
   font-size: 24px;
   font-weight: 800;
   letter-spacing: -0.02em;
-  margin: 0 0 8px;
+  margin: 0 0 6px;
+}
+
+.how-step__body p {
+  margin: 0;
+  color: var(--text-2-paper);
+  max-width: 52ch;
 }
 
 .how-card p {
@@ -1062,16 +1088,127 @@ html.is-lite .stage-panel__glass {
 
 .bento-cell {
   position: relative;
-  border-radius: 20px;
+  border-radius: 4px;
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
   padding: 28px;
   border: 1px solid var(--hairline-dark);
-  background: linear-gradient(155deg, rgba(247, 250, 255, 0.04), rgba(18, 27, 69, 0.45));
+  background: var(--glass-bg);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 20px;
   overflow: hidden;
   transition: transform 220ms var(--ease-out), border-color 220ms var(--ease-out);
+}
+
+.bento-upi-slab {
+  animation: upiSlide 3.6s var(--ease-out) infinite alternate;
+}
+
+.bento-nudge-bar {
+  animation: nudgePulse 2.8s var(--ease-out) infinite alternate;
+  transform-origin: left center;
+}
+
+@keyframes upiSlide {
+  from { transform: translateY(4px); }
+  to { transform: translateY(-2px); }
+}
+
+@keyframes nudgePulse {
+  from { transform: scaleX(0.65); opacity: 0.4; }
+  to { transform: scaleX(1); opacity: 0.9; }
+}
+
+/* Explore Doorway + Dismissible Docked Link */
+.doorway {
+  position: relative;
+  width: min(380px, 100%);
+  height: 260px;
+  border: 1px solid var(--hairline-dark);
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
+  background: var(--surface-1);
+  overflow: hidden;
+}
+
+.doorway__light {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(60% 80% at 50% 50%, var(--glow-emerald), var(--glow-pearl) 55%, transparent 80%);
+}
+
+.doorway__panel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  background: var(--surface-2);
+  border-color: var(--hairline-dark);
+  transition: transform 820ms var(--ease-out);
+}
+
+.doorway__panel--left {
+  left: 0;
+  border-right: 1px solid var(--hairline-dark);
+}
+
+.doorway__panel--right {
+  right: 0;
+  border-left: 1px solid var(--hairline-dark);
+}
+
+.doorway.is-open .doorway__panel--left {
+  transform: translateX(-62%);
+}
+
+.doorway.is-open .doorway__panel--right {
+  transform: translateX(62%);
+}
+
+.docked-explore {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .docked-explore {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 90;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    height: 40px;
+    padding: 0 10px 0 14px;
+    background: var(--glass-bg-nav);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--hairline-dark);
+    border-radius: 4px;
+    color: var(--white);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(10px);
+    transition: opacity 240ms var(--ease-out), transform 240ms var(--ease-out);
+  }
+  .docked-explore.is-visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+  }
+  .docked-explore__close {
+    background: transparent;
+    border: 0;
+    color: var(--muted);
+    font-size: 16px;
+    line-height: 1;
+    padding: 4px 6px;
+  }
+  .docked-explore__close:hover {
+    color: var(--white);
+  }
 }
 
 .bento-cell::before {
@@ -1538,13 +1675,17 @@ html.is-lite .stage-panel__glass {
 }
 
 .faq__a {
-  max-height: 0;
-  overflow: hidden;
-  transition: max-height 260ms var(--ease-out);
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 280ms var(--ease-out);
 }
 
 .faq__a.is-open {
-  max-height: 200px;
+  grid-template-rows: 1fr;
+}
+
+.faq__a-inner {
+  overflow: hidden;
 }
 
 .faq__a p {

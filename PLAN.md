@@ -1091,3 +1091,19 @@ Project root: C:\Users\shelb\Downloads\SETTLIV-X. Never read, write or run anyth
 - The in-app intro/transition ("Settle": two colour currents collide, letters settle, screen splits through the wordmark) and its splash/loading screen (`web/index.html`, `lib/intro_handshake_*.dart`, `lib/core/widgets/settle_orbit_splash.dart`, `lib/core/widgets/settliv_wordmark.dart`, `lib/core/widgets/settliv_logomark.dart`) are OFF LIMITS: do not edit their code, assets, timing, colours, or wordmark.
 - The new brand motif, loader, and joined-T wordmark apply ONLY to the static landing site and the auth screen. The Prompt 32 permission in section C4 to swap splash/header assets inside the signed-in app is REVOKED.
 - Reverted `lib/core/widgets/settliv_logomark.dart` to `55acc0c` (`p31-step8`) and gave `GuestBackToHomeButton` its own private `_LedgerStepIcon`.
+
+---
+
+## Prompt 33 (`p33`): 7 Semantic Scenes & Home Sections Overhaul
+- **Baseline `flutter test`**: 382 passed, 0 failed.
+- **Done**:
+  - Replaced all 7 hero/feature scenes (`split.js`, `settle.js`, `upi.js`, `quickadd.js`, `sms.js`, `groups.js`, `insights.js`) plus `themes.js` and `privacy.js` with pure geometric SVG + GSAP timelines (1.5px strokes, semantic emerald/coral/pearl, zero circles/text/numerals/logos, `pointer-events: none`, 6–8s loops, lazy mount + `destroy()` offscreen so only the active scene animates).
+  - Restyled Home sections (`app.js`, `sections.js`, `main.css`, `index.html`): slash-separated ticker, vertical How It Works timeline with square markers and scroll-drawn hairline, chamfered Highlights bento with per-feature micro-animations (no circles), Explore "Look around first." doorway motif + `"Open the demo"` + `"No account needed"` + desktop 40%-scroll dismissible docked link, Simulator with `"A"`/`"B"`/`"C"` labels, chamfered Devices silhouettes, `grid-template-rows` keyboard FAQ, single-button Final CTA, and `kBuildMarker = 'p33'`.
+- **Not done**: None.
+- **Verification**:
+  - `flutter analyze --no-fatal-infos --no-fatal-warnings`: **0 errors** (8 info/warning hints).
+  - FULL `flutter test`: **382 passed, 0 failed**.
+  - `flutter build web --release --no-web-resources-cdn --base-href /app/ --pwa-strategy=none` + `node tools/assemble.mjs`: built `dist/` (`202612072126-b47f69d`).
+  - Playwright E2E (`npm test --prefix tools/e2e`): **20 passed, 0 failed** (routes, `320`–`1920` widths, reduced-motion, E5/E7/D2, all 7 scenes active-tween check, Try it entries, docked explore dismissal, keyboard FAQ).
+  - Dist crawl: 0 broken links, 0 unexpected external hosts, 0 secrets.
+  - `node tools/perf.mjs` (headless Chromium software rendering): unthrottled `p95=33.5ms`, `maxLong=140ms`; 4x CPU throttled `p95=66.7ms`, `maxLong=999ms` (relative signal only, not real GPU numbers).

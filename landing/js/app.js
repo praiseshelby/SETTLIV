@@ -258,6 +258,20 @@ function initHeroStage({ getIsLite, getReduced }) {
   }, 6000);
   window.addEventListener('pagehide', () => window.clearInterval(autoTimer), { once: true });
 
+  const heroSec = document.getElementById('hero');
+  if (heroSec) {
+    const heroIo = new IntersectionObserver(
+      (entries) => {
+        const vis = entries[0]?.isIntersecting;
+        if (!currentCtrl) return;
+        if (vis && !getReduced()) currentCtrl.play();
+        else currentCtrl.pause();
+      },
+      { threshold: 0.1 },
+    );
+    heroIo.observe(heroSec);
+  }
+
   return {
     pauseAutoplay: () => col.classList.add('is-paused'),
   };
@@ -266,7 +280,7 @@ function initHeroStage({ getIsLite, getReduced }) {
 function renderTicker() {
   const host = document.getElementById('ticker');
   if (!host) return;
-  const items = COPY.ticker.map((w) => `<span>${w}</span><span class="ticker__x" aria-hidden="true">&times;</span>`).join('');
+  const items = COPY.ticker.map((w) => `<span>${w}</span><span class="ticker__sep" aria-hidden="true">/</span>`).join('');
   host.innerHTML = `
     <div class="ticker__track">
       <div class="ticker__group">${items}</div>
@@ -279,29 +293,30 @@ function renderHowItWorks(reduced) {
   const host = document.getElementById('how');
   if (!host) return;
 
-  const glyphs = [
-    `<svg class="how-card__glyph" viewBox="0 0 44 44" aria-hidden="true"><rect x="6" y="6" width="32" height="32" rx="4" fill="none" stroke="var(--emerald-deep)" stroke-width="2"/><line x1="22" y1="14" x2="22" y2="30" stroke="var(--ink-paper)" stroke-width="2"/><line x1="14" y1="22" x2="30" y2="22" stroke="var(--ink-paper)" stroke-width="2"/></svg>`,
-    `<svg class="how-card__glyph" viewBox="0 0 44 44" aria-hidden="true"><polygon points="8,10 19,10 15,34 4,34" fill="none" stroke="var(--ink-paper)" stroke-width="2"/><polygon points="25,10 36,10 40,34 29,34" fill="none" stroke="var(--emerald-deep)" stroke-width="2"/></svg>`,
-    `<svg class="how-card__glyph" viewBox="0 0 44 44" aria-hidden="true"><path d="M10 23 L19 31 L34 14" fill="none" stroke="var(--emerald-deep)" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter"/></svg>`,
-  ];
-
   host.innerHTML = `
     <div class="container">
-      <p class="mono-label">${COPY.howItWorks.eyebrow}</p>
-      <h2 class="section-title">${COPY.howItWorks.titlePrefix}<span class="accent-emerald">${COPY.howItWorks.titleAccent}</span></h2>
-      <div class="grid-12 how__track" id="how-track">
-        <div class="how__line" aria-hidden="true"></div>
-        ${COPY.howItWorks.steps
-          .map(
-            (s, i) => `
-          <article class="how-card">
-            ${glyphs[i]}
-            <h3>${s.title}</h3>
-            <p>${s.body}</p>
-          </article>
-        `,
-          )
-          .join('')}
+      <div class="grid-12 how-split">
+        <div class="how-split__intro">
+          <p class="mono-label">${COPY.howItWorks.eyebrow}</p>
+          <h2 class="section-title">${COPY.howItWorks.titlePrefix}<span class="accent-emerald">${COPY.howItWorks.titleAccent}</span></h2>
+          <p class="prose">Every shared bill follows the same three-step path from receipt to settled balance.</p>
+        </div>
+        <div class="how__track how__track--vertical" id="how-track">
+          <div class="how__vline" aria-hidden="true"></div>
+          ${COPY.howItWorks.steps
+            .map(
+              (s) => `
+            <article class="how-step">
+              <span class="how-step__marker" aria-hidden="true"></span>
+              <div class="how-step__body">
+                <h3>${s.title}</h3>
+                <p>${s.body}</p>
+              </div>
+            </article>
+          `,
+            )
+            .join('')}
+        </div>
       </div>
     </div>
   `;
@@ -382,20 +397,33 @@ function renderFeatureSections({ getIsLite, getReduced }) {
     const art = sec.querySelector('[data-stage-art]');
     const titleEl = sec.querySelector('[data-stage-title]');
     const subEl = sec.querySelector('[data-stage-sub]');
+    let activeKey = f.scene;
     let ctrl = null;
     const reduced = getReduced();
 
     const mountScene = (key) => {
+      activeKey = key;
       const def = SCENES[key];
       if (!def) return;
-      if (ctrl) ctrl.destroy();
+      if (ctrl) {
+        ctrl.destroy();
+        ctrl = null;
+      }
       panel.dataset.bg = def.bgToken;
       titleEl.textContent = def.title;
       subEl.textContent = def.sub;
       ctrl = window.gsap ? def.mount(art, { reduced: getReduced() }) : null;
     };
 
-    mountScene(f.scene);
+    const setMeta = (key) => {
+      const def = SCENES[key];
+      if (!def) return;
+      activeKey = key;
+      panel.dataset.bg = def.bgToken;
+      titleEl.textContent = def.title;
+      subEl.textContent = def.sub;
+    };
+    setMeta(f.scene);
 
     sec.querySelectorAll('.scene-toggle__btn').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -408,11 +436,16 @@ function renderFeatureSections({ getIsLite, getReduced }) {
 
     const io = new IntersectionObserver(
       (entries) => {
-        if (!ctrl || getReduced()) return;
-        if (entries[0]?.isIntersecting) ctrl.play();
-        else ctrl.pause();
+        const visible = entries[0]?.isIntersecting;
+        if (visible) {
+          if (!ctrl) mountScene(activeKey);
+          if (!getReduced() && ctrl) ctrl.play();
+        } else if (ctrl) {
+          ctrl.destroy();
+          ctrl = null;
+        }
       },
-      { threshold: 0.3 },
+      { threshold: 0.15 },
     );
     io.observe(sec);
 

@@ -1,81 +1,48 @@
-import { bindSceneTimeline, createSceneDefs } from './shared.js';
+import { createSceneDefs, bindSceneTimeline } from './shared.js';
 
-// Scene 6: GROUPS (ink-700 field)
-// Dashed empty ring slots + orbiting 8-char code tile, link glyph, @ glyph -> faceless discs snap into slots with tick rings.
+// Scene 6: Groups — modular tiles join like interlocking bricks, diamond member glyphs, 8-square join code fills in
 export function mount(el, { reduced = false } = {}) {
-  const uid = 'sc-groups';
-  const slots = [
-    [280, 126],
-    [418, 226],
-    [366, 390],
-    [194, 390],
-    [142, 226],
-  ];
+  const uid = `grp-${Math.random().toString(36).slice(2, 7)}`;
+  const codeCells = Array.from({ length: 8 }, (_, i) =>
+    `<rect class="${uid}-code" x="${132 + i * 38}" y="274" width="28" height="28" rx="2" fill="url(#${uid}-glass)" stroke="url(#${uid}-edge)" stroke-width="1.5" />`
+  ).join('');
 
   el.innerHTML = `
-    <svg class="scene-svg" viewBox="0 0 560 560" role="img" aria-label="Group invite code, link, and username bringing members into one ring">
+    <svg class="scene-svg" viewBox="0 0 560 400" role="img" aria-label="Modular group tiles interlocking with diamond members and 8-cell join code" style="pointer-events:none">
       ${createSceneDefs(uid)}
-      <g data-depth="1">
-        <circle cx="280" cy="272" r="148" fill="none" stroke="var(--white)" stroke-opacity="0.22" stroke-width="1.5" stroke-dasharray="6 8" />
-        ${slots
-          .map(
-            ([cx, cy]) =>
-              `<circle cx="${cx}" cy="${cy}" r="28" fill="none" stroke="var(--white)" stroke-opacity="0.32" stroke-width="1.5" stroke-dasharray="4 5" />`,
-          )
-          .join('')}
+      <!-- Left interlocking brick tile -->
+      <g id="${uid}-left">
+        <polygon points="88,88 268,88 268,144 288,144 288,188 268,188 268,236 88,236" fill="url(#${uid}-glass)" stroke="var(--emerald)" stroke-width="1.5" />
+        <rect x="132" y="138" width="26" height="26" rx="2" transform="rotate(45 145 151)" fill="var(--emerald)" />
+        <rect x="184" y="138" width="26" height="26" rx="2" transform="rotate(45 197 151)" fill="var(--white)" opacity="0.8" />
       </g>
 
-      <!-- Centre masked 8-char code tile + link & @ tokens -->
-      <g data-depth="2" class="scene-tilt" transform="translate(280 272)">
-        <rect x="-74" y="-26" width="148" height="52" rx="12" fill="url(#${uid}-grad-emerald)" />
-        <rect x="-46" y="-5" width="92" height="10" rx="5" fill="var(--ink-900)" opacity="0.72" />
+      <!-- Right interlocking brick tile -->
+      <g id="${uid}-right">
+        <polygon points="274,88 456,88 472,104 472,236 274,236 274,192 294,192 294,140 274,140" fill="url(#${uid}-glass)" stroke="var(--coral)" stroke-width="1.5" />
+        <rect x="348" y="138" width="26" height="26" rx="2" transform="rotate(45 361 151)" fill="var(--coral)" />
+        <rect x="402" y="138" width="26" height="26" rx="2" transform="rotate(45 415 151)" fill="var(--white)" opacity="0.8" />
       </g>
 
-      <!-- Flying faceless avatar discs + tick rings -->
-      <g data-depth="3">
-        ${slots
-          .map(
-            ([cx, cy], i) => `
-          <g id="${uid}-m${i}" transform="translate(${cx} ${cy})">
-            <circle cx="0" cy="0" r="26" fill="url(#${uid}-grad-${i % 2 === 0 ? 'card' : 'coral'})" />
-            <circle cx="0" cy="0" r="26" fill="none" stroke="var(--white)" stroke-opacity="0.4" stroke-width="1.2" />
-            <circle id="${uid}-t${i}" cx="0" cy="0" r="34" fill="none" stroke="var(--emerald)" stroke-width="2" opacity="0" />
-          </g>
-        `,
-          )
-          .join('')}
-      </g>
+      <!-- 8-square join code row -->
+      <g id="${uid}-code-row">${codeCells}</g>
     </svg>
   `;
 
   const gsap = window.gsap;
-  const members = slots.map((_, i) => el.querySelector(`#${uid}-m${i}`));
-  const ticks = slots.map((_, i) => el.querySelector(`#${uid}-t${i}`));
+  if (!gsap) return bindSceneTimeline(el, null, reduced);
 
-  const tl = gsap.timeline({ repeat: -1, repeatDelay: 0.7 });
-  tl.fromTo(
-    members,
-    { scale: 0.72, opacity: 0.35 },
-    {
-      scale: 1,
-      opacity: 1,
-      stagger: 0.12,
-      duration: 0.55,
-      ease: 'power3.out',
-    },
-  )
-    .to(
-      ticks,
-      {
-        opacity: 1,
-        scale: 1.08,
-        stagger: 0.1,
-        duration: 0.45,
-        ease: 'power3.out',
-      },
-      '-=0.25',
-    )
-    .to({}, { duration: 1.4 });
+  const left = el.querySelector(`#${uid}-left`);
+  const right = el.querySelector(`#${uid}-right`);
+  const cells = el.querySelectorAll(`.${uid}-code`);
+
+  const tl = gsap.timeline({ repeat: -1, repeatDelay: 0.8 });
+  tl.fromTo(left, { x: -26, opacity: 0.5 }, { x: 0, opacity: 1, duration: 0.9, ease: 'power3.out' })
+    .fromTo(right, { x: 26, opacity: 0.5 }, { x: 0, opacity: 1, duration: 0.9, ease: 'power3.out' }, 0)
+    .to(cells, { fill: 'var(--emerald)', stroke: 'var(--emerald)', stagger: 0.14, duration: 0.25 }, 0.8)
+    .to({}, { duration: 2.0 })
+    .to([left, right], { x: (i) => (i === 0 ? -18 : 18), opacity: 0.65, duration: 0.7, ease: 'power2.inOut' })
+    .to(cells, { fill: `url(#${uid}-glass)`, stroke: `url(#${uid}-edge)`, stagger: 0.05, duration: 0.3 }, '-=0.4');
 
   return bindSceneTimeline(el, tl, reduced);
 }

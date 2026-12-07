@@ -1,59 +1,55 @@
-import { bindSceneTimeline, createSceneDefs } from './shared.js';
+import { createSceneDefs, bindSceneTimeline } from './shared.js';
 
-// Scene 3: UPI (lime field, ink objects)
-// Procedural QR-style matrix tile + scan beam + arc transfer + check stamp.
+// Scene 3: UPI — payment slab docks into chamfered phone outline, decorative QR square grid assembles, tick settles, slab slides out
 export function mount(el, { reduced = false } = {}) {
-  const uid = 'sc-upi';
-  const cells = [];
-  for (let r = 0; r < 7; r++) {
-    for (let c = 0; c < 7; c++) {
-      const corner = (r < 2 && c < 2) || (r < 2 && c > 4) || (r > 4 && c < 2);
-      if (corner || (r * 5 + c * 3) % 4 < 2) {
-        cells.push(`<rect x="${-64 + c * 19}" y="${-64 + r * 19}" width="14" height="14" rx="3" fill="var(--ink-900)" />`);
+  const uid = `upi-${Math.random().toString(36).slice(2, 7)}`;
+  const qrCells = [];
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 4; c++) {
+      if ((r + c) % 2 === 0 || (r === 1 && c === 2)) {
+        qrCells.push(`<rect class="${uid}-qr" x="${248 + c * 16}" y="${122 + r * 16}" width="12" height="12" rx="1" fill="var(--white)" opacity="0" />`);
       }
     }
   }
 
   el.innerHTML = `
-    <svg class="scene-svg" viewBox="0 0 560 560" role="img" aria-label="UPI transfer with scan beam and confirmation check">
+    <svg class="scene-svg" viewBox="0 0 560 400" role="img" aria-label="Payment slab docking into phone outline and settling" style="pointer-events:none">
       ${createSceneDefs(uid)}
-      <g data-depth="2" class="scene-tilt" transform="translate(280 232)">
-        <rect x="-96" y="-96" width="192" height="192" rx="20" fill="url(#${uid}-grad-card)" />
-        <line x1="-80" y1="-95" x2="80" y2="-95" stroke="var(--white)" stroke-opacity="0.45" stroke-width="1.5" />
-        ${cells.join('')}
-        <rect id="${uid}-beam" x="-84" y="-76" width="168" height="4" rx="2" fill="var(--emerald-deep)" opacity="0.85" />
-      </g>
+      <!-- Chamfered phone outline -->
+      <polygon points="196,52 350,52 368,70 368,348 196,348" fill="url(#${uid}-glass)" stroke="url(#${uid}-edge)" stroke-width="1.5" />
+      <line x1="252" y1="68" x2="312" y2="68" stroke="var(--white)" stroke-opacity="0.3" stroke-width="1.5" />
 
-      <!-- Arc path between two faceless discs -->
-      <g data-depth="3">
-        <path d="M132 418 Q280 340 428 418" fill="none" stroke="var(--ink-900)" stroke-width="2" stroke-dasharray="6 8" opacity="0.45" />
-        <circle cx="132" cy="418" r="28" fill="url(#${uid}-grad-dark)" />
-        <circle cx="428" cy="418" r="28" fill="url(#${uid}-grad-dark)" />
-        <circle id="${uid}-token" cx="132" cy="418" r="14" fill="var(--emerald)" stroke="var(--ink-900)" stroke-width="2.5" />
-        <circle id="${uid}-done" cx="428" cy="418" r="38" fill="none" stroke="var(--ink-900)" stroke-width="2.5" opacity="0" />
+      <!-- Decorative QR square grid -->
+      <g id="${uid}-qr-grid">${qrCells.join('')}</g>
+
+      <!-- Stroke-drawn tick -->
+      <path id="${uid}-tick" d="M254,244 L274,264 L314,224" fill="none" stroke="var(--emerald)" stroke-width="2.5" stroke-linecap="square" stroke-dasharray="100" stroke-dashoffset="100" />
+
+      <!-- Sliding payment slab -->
+      <g id="${uid}-slab">
+        <polygon points="104,264 252,264 264,276 264,316 104,316" fill="url(#${uid}-glass)" stroke="var(--emerald)" stroke-width="1.5" />
+        <rect x="120" y="280" width="64" height="8" rx="1" fill="var(--emerald)" />
+        <rect x="120" y="294" width="96" height="6" rx="1" fill="var(--white)" opacity="0.45" />
       </g>
     </svg>
   `;
 
   const gsap = window.gsap;
-  const beam = el.querySelector(`#${uid}-beam`);
-  const token = el.querySelector(`#${uid}-token`);
-  const done = el.querySelector(`#${uid}-done`);
+  if (!gsap) return bindSceneTimeline(el, null, reduced);
+
+  const slab = el.querySelector(`#${uid}-slab`);
+  const qr = el.querySelectorAll(`.${uid}-qr`);
+  const tick = el.querySelector(`#${uid}-tick`);
 
   const tl = gsap.timeline({ repeat: -1, repeatDelay: 0.7 });
-  tl.fromTo(beam, { y: 0 }, { y: 148, duration: 1.2, ease: 'power2.inOut' })
-    .fromTo(
-      token,
-      { attr: { cx: 132, cy: 418 }, opacity: 1 },
-      { attr: { cx: 428, cy: 418 }, duration: 1.0, ease: 'power3.inOut' },
-      '-=0.3',
-    )
-    .fromTo(
-      done,
-      { scale: 0.85, opacity: 0.9, transformOrigin: '428px 418px' },
-      { scale: 1.35, opacity: 0, duration: 0.85, ease: 'power3.out' },
-    )
-    .to({}, { duration: 1.0 });
+  tl.fromTo(slab, { x: -40, opacity: 0.3 }, { x: 96, opacity: 1, duration: 1.0, ease: 'power3.out' })
+    .to(qr, { opacity: 0.85, stagger: 0.04, duration: 0.4, ease: 'power2.out' }, 0.7)
+    .to(tick, { strokeDashoffset: 0, duration: 0.7, ease: 'power3.out' }, 1.6)
+    .to({}, { duration: 1.4 })
+    .to(slab, { x: 240, opacity: 0, duration: 0.9, ease: 'power3.in' })
+    .to([qr, tick], { opacity: 0.15, duration: 0.6 }, '-=0.5')
+    .set(tick, { strokeDashoffset: 100, opacity: 1 })
+    .set(qr, { opacity: 0 });
 
   return bindSceneTimeline(el, tl, reduced);
 }

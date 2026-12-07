@@ -1,27 +1,29 @@
-// Shared helpers for soft-3D vector illustration scenes (zero hexes, CSS tokens only)
+// Shared helpers for Prompt 33 SVG + GSAP scenes (strict geometric primitives, 1.5px strokes, semantic emerald/coral/pearl)
 
 export function createSceneDefs(uid) {
   return `
     <defs>
-      <linearGradient id="${uid}-grad-card" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="var(--white)" />
-        <stop offset="100%" stop-color="var(--paper-2)" />
+      <linearGradient id="${uid}-glass" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="var(--white)" stop-opacity="0.14" />
+        <stop offset="100%" stop-color="var(--white)" stop-opacity="0.03" />
       </linearGradient>
-      <linearGradient id="${uid}-grad-dark" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="var(--ink-700)" />
-        <stop offset="100%" stop-color="var(--ink-900)" />
+      <linearGradient id="${uid}-edge" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="var(--white)" stop-opacity="0.42" />
+        <stop offset="60%" stop-color="var(--white)" stop-opacity="0.10" />
+        <stop offset="100%" stop-color="var(--white)" stop-opacity="0.04" />
       </linearGradient>
-      <linearGradient id="${uid}-grad-emerald" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="var(--emerald)" />
-        <stop offset="100%" stop-color="var(--emerald-deep)" />
+      <linearGradient id="${uid}-emerald" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="var(--emerald)" stop-opacity="0.92" />
+        <stop offset="100%" stop-color="var(--emerald-deep)" stop-opacity="0.78" />
       </linearGradient>
-      <linearGradient id="${uid}-grad-coral" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="var(--coral)" />
-        <stop offset="100%" stop-color="var(--coral)" stop-opacity="0.82" />
+      <linearGradient id="${uid}-coral" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="var(--coral)" stop-opacity="0.92" />
+        <stop offset="100%" stop-color="var(--coral)" stop-opacity="0.65" />
       </linearGradient>
-      <linearGradient id="${uid}-grad-lime" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="var(--lime)" />
-        <stop offset="100%" stop-color="var(--emerald)" />
+      <linearGradient id="${uid}-sweep" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="var(--white)" stop-opacity="0" />
+        <stop offset="50%" stop-color="var(--white)" stop-opacity="0.28" />
+        <stop offset="100%" stop-color="var(--white)" stop-opacity="0" />
       </linearGradient>
     </defs>
   `;
@@ -37,7 +39,7 @@ export function bindSceneTimeline(el, tl, reduced) {
     };
   }
   if (reduced) {
-    tl.progress(1).pause();
+    tl.progress(0.85).pause();
   } else {
     tl.pause(0);
   }
@@ -49,7 +51,7 @@ export function bindSceneTimeline(el, tl, reduced) {
       tl.pause();
     },
     reset() {
-      tl.pause(reduced ? tl.duration() : 0);
+      tl.pause(reduced ? tl.duration() * 0.85 : 0);
     },
     destroy() {
       tl.kill();

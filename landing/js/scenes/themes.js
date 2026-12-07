@@ -1,35 +1,28 @@
-import { bindSceneTimeline, createSceneDefs } from './shared.js';
+import { createSceneDefs, bindSceneTimeline } from './shared.js';
 
-// Scene 8: THEMES (paper field)
-// Circle wiping between light (paper) and dark (ink-900) with a rotating highlight.
+// Themes scene: split light/dark chamfered plates sliding across a Ledger Step seam
 export function mount(el, { reduced = false } = {}) {
-  const uid = 'sc-themes';
+  const uid = `thm-${Math.random().toString(36).slice(2, 7)}`;
   el.innerHTML = `
-    <svg class="scene-svg" viewBox="0 0 560 560" role="img" aria-label="Light and dark theme disc rotating cleanly">
+    <svg class="scene-svg" viewBox="0 0 560 400" role="img" aria-label="Light and dark theme plates" style="pointer-events:none">
       ${createSceneDefs(uid)}
-      <g data-depth="1" opacity="0.22">
-        <circle cx="280" cy="270" r="176" fill="none" stroke="var(--ink-900)" stroke-width="1.5" stroke-dasharray="5 8" />
-      </g>
-      <g data-depth="2" class="scene-tilt" transform="translate(280 270)">
-        <circle cx="0" cy="0" r="126" fill="url(#${uid}-grad-card)" stroke="var(--ink-900)" stroke-opacity="0.16" stroke-width="1.5" />
-        <path id="${uid}-half" d="M 0 -126 A 126 126 0 0 1 0 126 Z" fill="url(#${uid}-grad-dark)" />
-        <circle cx="0" cy="0" r="126" fill="none" stroke="var(--white)" stroke-opacity="0.4" stroke-width="1.5" />
-      </g>
-      <g data-depth="3" id="${uid}-ring" transform="translate(280 270)">
-        <circle cx="0" cy="-126" r="10" fill="var(--emerald)" stroke="var(--ink-900)" stroke-width="2" />
-      </g>
+      <polygon id="${uid}-dark" points="86,88 274,88 274,308 86,308" fill="var(--surface-1)" stroke="url(#${uid}-edge)" stroke-width="1.5" />
+      <rect x="114" y="128" width="110" height="12" rx="1" fill="var(--white)" opacity="0.7" />
+      <rect x="114" y="156" width="84" height="10" rx="1" fill="var(--emerald)" />
+
+      <polygon id="${uid}-light" points="286,88 456,88 474,106 474,308 286,308" fill="var(--paper)" stroke="var(--hairline-paper)" stroke-width="1.5" />
+      <rect x="314" y="128" width="110" height="12" rx="1" fill="var(--ink-paper)" opacity="0.8" />
+      <rect x="314" y="156" width="84" height="10" rx="1" fill="var(--coral)" />
+
+      <polygon id="${uid}-seam" points="278,72 282,72 282,324 278,324" fill="var(--emerald)" />
     </svg>
   `;
-
   const gsap = window.gsap;
-  const half = el.querySelector(`#${uid}-half`);
-  const ring = el.querySelector(`#${uid}-ring`);
-
-  const tl = gsap.timeline({ repeat: -1, repeatDelay: 0.6 });
-  tl.to(half, { rotation: 180, transformOrigin: '0 0', duration: 1.6, ease: 'power3.inOut' })
-    .to(ring, { rotation: 180, transformOrigin: '0 0', duration: 1.6, ease: 'power3.inOut' }, '<')
-    .to(half, { rotation: 360, transformOrigin: '0 0', duration: 1.6, ease: 'power3.inOut' }, '+=0.6')
-    .to(ring, { rotation: 360, transformOrigin: '0 0', duration: 1.6, ease: 'power3.inOut' }, '<');
-
+  if (!gsap) return bindSceneTimeline(el, null, reduced);
+  const dark = el.querySelector(`#${uid}-dark`);
+  const light = el.querySelector(`#${uid}-light`);
+  const tl = gsap.timeline({ repeat: -1, yoyo: true, repeatDelay: 0.6 });
+  tl.to(dark, { x: -10, duration: 1.6, ease: 'power2.inOut' })
+    .to(light, { x: 10, duration: 1.6, ease: 'power2.inOut' }, 0);
   return bindSceneTimeline(el, tl, reduced);
 }

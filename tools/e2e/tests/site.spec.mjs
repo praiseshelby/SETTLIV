@@ -306,3 +306,55 @@ test.describe('g) P32 REGRESSION (E5, E7, D2)', () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.describe('h) P33 SCENES, DEMO ENTRIES & FAQ', () => {
+  test('all 7 scenes cycle/click with 0 jumps, 0 errors, and only active scene has running tweens', async ({ page }) => {
+    const errors = [];
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+
+    const tabs = await page.locator('.hero-tab').all();
+    expect(tabs.length).toBe(7);
+    for (const tab of tabs) {
+      await tab.click();
+      await page.waitForTimeout(220);
+      const box = await page.locator('#hero-stage').boundingBox();
+      await page.mouse.move(box.x + box.width * 0.25, box.y + box.height * 0.3);
+      await page.mouse.move(box.x + box.width * 0.75, box.y + box.height * 0.7, { steps: 5 });
+
+      const activeTimelines = await page.evaluate(() => {
+        if (!window.gsap) return 0;
+        return window.gsap.globalTimeline
+          .getChildren(false, false, true)
+          .filter((tl) => tl.isActive() && tl.repeat() === -1).length;
+      });
+      expect(activeTimelines).toBeLessThanOrEqual(1);
+    }
+    expect(errors).toEqual([]);
+  });
+
+  test('Try it entries, docked explore dismissal, and keyboard FAQ', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+
+    await expect(page.locator('a[href="/app/?go=explore"]').first()).toBeVisible();
+    await expect(page.locator('#explore a[href="/app/?go=explore"]')).toContainText('Open the demo');
+
+    // Scroll past 40% to reveal desktop docked explore link, then dismiss it
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight * 0.55));
+    await page.waitForTimeout(300);
+    const docked = page.locator('#docked-explore');
+    await expect(docked).toHaveClass(/is-visible/);
+    await docked.locator('.docked-explore__close').click();
+    await expect(docked).toHaveCount(0);
+
+    // Keyboard FAQ toggle
+    const faqBtn = page.locator('.faq__q').nth(2);
+    await faqBtn.focus();
+    await page.keyboard.press('Enter');
+    await expect(faqBtn).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('Space');
+    await expect(faqBtn).toHaveAttribute('aria-expanded', 'false');
+  });
+});

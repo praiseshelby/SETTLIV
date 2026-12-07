@@ -1,50 +1,51 @@
-import { bindSceneTimeline, createSceneDefs } from './shared.js';
+import { createSceneDefs, bindSceneTimeline } from './shared.js';
 
-// Scene 5: PASTE SMS (coral field, ink objects)
-// SMS bubble of skeleton lines -> 3 highlight sweeps (AMOUNT, MERCHANT, DATE) -> slide into 3 slots.
+// Scene 5: Paste SMS — message plate with skeleton lines, scanning light bar sweeps and lifts 3 segments into ledger row
 export function mount(el, { reduced = false } = {}) {
-  const uid = 'sc-sms';
+  const uid = `sms-${Math.random().toString(36).slice(2, 7)}`;
   el.innerHTML = `
-    <svg class="scene-svg" viewBox="0 0 560 560" role="img" aria-label="Bank SMS highlights sliding into amount, merchant, and date slots">
+    <svg class="scene-svg" viewBox="0 0 560 400" role="img" aria-label="Bank SMS lines scanned and lifted into ledger columns" style="pointer-events:none">
       ${createSceneDefs(uid)}
-      <g data-depth="2" class="scene-tilt" transform="translate(280 180)">
-        <rect x="-188" y="-82" width="376" height="164" rx="20" fill="url(#${uid}-grad-dark)" />
-        <line x1="-172" y1="-81" x2="172" y2="-81" stroke="var(--white)" stroke-opacity="0.35" stroke-width="1.5" />
-        <rect x="-152" y="-44" width="110" height="14" rx="7" fill="var(--emerald)" id="${uid}-h0" />
-        <rect x="-28" y="-44" width="160" height="14" rx="7" fill="var(--white)" opacity="0.22" />
-        <rect x="-152" y="-8" width="180" height="14" rx="7" fill="var(--lime)" id="${uid}-h1" />
-        <rect x="42" y="-8" width="90" height="14" rx="7" fill="var(--white)" opacity="0.22" />
-        <rect x="-152" y="28" width="136" height="14" rx="7" fill="var(--paper)" id="${uid}-h2" />
-      </g>
+      <!-- Message plate -->
+      <polygon points="88,68 456,68 472,84 472,204 88,204" fill="url(#${uid}-glass)" stroke="url(#${uid}-edge)" stroke-width="1.5" />
+      <rect x="112" y="94" width="168" height="10" rx="1" fill="var(--white)" opacity="0.28" />
+      <rect id="${uid}-seg-amt" x="292" y="94" width="84" height="10" rx="1" fill="var(--emerald)" opacity="0.35" />
+      <rect x="112" y="118" width="96" height="10" rx="1" fill="var(--white)" opacity="0.28" />
+      <rect id="${uid}-seg-mer" x="220" y="118" width="136" height="10" rx="1" fill="var(--white)" opacity="0.35" />
+      <rect id="${uid}-seg-dat" x="112" y="142" width="110" height="10" rx="1" fill="var(--coral)" opacity="0.35" />
+      <rect x="234" y="142" width="150" height="10" rx="1" fill="var(--white)" opacity="0.22" />
+      <rect x="112" y="166" width="210" height="10" rx="1" fill="var(--white)" opacity="0.18" />
 
-      <g data-depth="3" transform="translate(280 374)">
-        <g id="${uid}-s0" transform="translate(-134 0)">
-          <rect x="-56" y="-42" width="112" height="84" rx="12" fill="url(#${uid}-grad-card)" />
-          <text x="0" y="-10" text-anchor="middle" fill="var(--ink-900)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">AMOUNT</text>
-          <rect x="-34" y="8" width="68" height="12" rx="6" fill="var(--emerald-deep)" />
-        </g>
-        <g id="${uid}-s1" transform="translate(0 0)">
-          <rect x="-56" y="-42" width="112" height="84" rx="12" fill="url(#${uid}-grad-card)" />
-          <text x="0" y="-10" text-anchor="middle" fill="var(--ink-900)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">MERCHANT</text>
-          <rect x="-34" y="8" width="68" height="12" rx="6" fill="var(--ink-900)" opacity="0.7" />
-        </g>
-        <g id="${uid}-s2" transform="translate(134 0)">
-          <rect x="-56" y="-42" width="112" height="84" rx="12" fill="url(#${uid}-grad-card)" />
-          <text x="0" y="-10" text-anchor="middle" fill="var(--ink-900)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">DATE</text>
-          <rect x="-34" y="8" width="68" height="12" rx="6" fill="var(--ink-900)" opacity="0.45" />
-        </g>
+      <!-- Scanning light bar -->
+      <rect id="${uid}-scanner" x="96" y="72" width="4" height="128" fill="var(--emerald)" opacity="0" />
+
+      <!-- Lifted 3 columns into ledger row below -->
+      <g id="${uid}-row">
+        <polygon points="88,242 456,242 472,258 472,324 88,324" fill="url(#${uid}-glass)" stroke="url(#${uid}-edge)" stroke-width="1.5" />
+        <rect id="${uid}-c1" x="112" y="268" width="92" height="28" rx="2" fill="url(#${uid}-emerald)" opacity="0" />
+        <rect id="${uid}-c2" x="220" y="268" width="132" height="28" rx="2" fill="var(--white)" opacity="0" />
+        <rect id="${uid}-c3" x="368" y="268" width="80" height="28" rx="2" fill="url(#${uid}-coral)" opacity="0" />
       </g>
     </svg>
   `;
 
   const gsap = window.gsap;
-  const hs = [0, 1, 2].map((i) => el.querySelector(`#${uid}-h${i}`));
-  const slots = [0, 1, 2].map((i) => el.querySelector(`#${uid}-s${i}`));
+  if (!gsap) return bindSceneTimeline(el, null, reduced);
+
+  const scanner = el.querySelector(`#${uid}-scanner`);
+  const segs = [el.querySelector(`#${uid}-seg-amt`), el.querySelector(`#${uid}-seg-mer`), el.querySelector(`#${uid}-seg-dat`)];
+  const cols = [el.querySelector(`#${uid}-c1`), el.querySelector(`#${uid}-c2`), el.querySelector(`#${uid}-c3`)];
 
   const tl = gsap.timeline({ repeat: -1, repeatDelay: 0.7 });
-  tl.from(hs, { scaleX: 0.2, transformOrigin: 'left center', stagger: 0.14, duration: 0.55, ease: 'power3.out' })
-    .fromTo(slots, { y: -16, opacity: 0.25 }, { y: 0, opacity: 1, stagger: 0.1, duration: 0.55, ease: 'power3.out' }, '+=0.2')
-    .to({}, { duration: 1.4 });
+  tl.fromTo(scanner, { x: 0, opacity: 0 }, { x: 0, opacity: 1, duration: 0.2 })
+    .to(scanner, { x: 364, duration: 1.5, ease: 'power1.inOut' })
+    .to(segs, { opacity: 1, stagger: 0.25, duration: 0.35 }, 0.35)
+    .to(scanner, { opacity: 0, duration: 0.25 }, 1.65)
+    .fromTo(cols[0], { y: -44, opacity: 0 }, { y: 0, opacity: 0.95, duration: 0.6, ease: 'power3.out' }, 1.3)
+    .fromTo(cols[1], { y: -44, opacity: 0 }, { y: 0, opacity: 0.8, duration: 0.6, ease: 'power3.out' }, 1.5)
+    .fromTo(cols[2], { y: -44, opacity: 0 }, { y: 0, opacity: 0.9, duration: 0.6, ease: 'power3.out' }, 1.7)
+    .to({}, { duration: 2.2 })
+    .to([...cols, ...segs], { opacity: 0.25, duration: 0.6 });
 
   return bindSceneTimeline(el, tl, reduced);
 }

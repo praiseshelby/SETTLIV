@@ -1,36 +1,22 @@
-import { bindSceneTimeline, createSceneDefs } from './shared.js';
+import { createSceneDefs, bindSceneTimeline } from './shared.js';
 
-// Scene 9: PRIVACY (ink-900 field)
-// Concentric rings with an emerald dot inside the inner ring while outside coral dots bounce off.
+// Privacy scene: chamfered vault plates with rectangular lock bar and emerald boundary rule
 export function mount(el, { reduced = false } = {}) {
-  const uid = 'sc-privacy';
+  const uid = `prv-${Math.random().toString(36).slice(2, 7)}`;
   el.innerHTML = `
-    <svg class="scene-svg" viewBox="0 0 560 560" role="img" aria-label="Protected inner ledger ring deflecting outside probes">
+    <svg class="scene-svg" viewBox="0 0 560 400" role="img" aria-label="Row-level security boundary and local demo vault" style="pointer-events:none">
       ${createSceneDefs(uid)}
-      <g data-depth="1">
-        <circle cx="280" cy="270" r="168" fill="none" stroke="var(--white)" stroke-opacity="0.16" stroke-width="1.5" stroke-dasharray="6 8" />
-        <circle cx="280" cy="270" r="112" fill="none" stroke="var(--emerald)" stroke-opacity="0.45" stroke-width="2" />
-      </g>
-      <g data-depth="2" class="scene-tilt" transform="translate(280 270)">
-        <circle cx="0" cy="0" r="64" fill="url(#${uid}-grad-dark)" stroke="var(--emerald)" stroke-width="2" />
-        <circle id="${uid}-core" cx="0" cy="0" r="14" fill="var(--emerald)" />
-      </g>
-      <g data-depth="3">
-        <circle id="${uid}-o0" cx="110" cy="170" r="10" fill="url(#${uid}-grad-coral)" />
-        <circle id="${uid}-o1" cx="450" cy="360" r="10" fill="url(#${uid}-grad-coral)" />
-      </g>
+      <polygon points="116,74 426,74 444,92 444,326 116,326" fill="url(#${uid}-glass)" stroke="url(#${uid}-edge)" stroke-width="1.5" />
+      <polygon id="${uid}-gate" points="168,126 376,126 392,142 392,274 168,274" fill="var(--surface-2)" stroke="var(--emerald)" stroke-width="1.5" />
+      <rect x="256" y="168" width="48" height="40" rx="2" fill="none" stroke="var(--emerald)" stroke-width="1.5" />
+      <rect x="266" y="148" width="28" height="20" rx="2" fill="none" stroke="var(--white)" stroke-opacity="0.7" stroke-width="1.5" />
+      <rect id="${uid}-bar" x="276" y="182" width="8" height="14" rx="1" fill="var(--emerald)" />
     </svg>
   `;
-
   const gsap = window.gsap;
-  const core = el.querySelector(`#${uid}-core`);
-  const o0 = el.querySelector(`#${uid}-o0`);
-  const o1 = el.querySelector(`#${uid}-o1`);
-
-  const tl = gsap.timeline({ repeat: -1, repeatDelay: 0.4 });
-  tl.to(core, { scale: 1.18, transformOrigin: '0 0', duration: 0.9, yoyo: true, repeat: 1, ease: 'sine.inOut' })
-    .fromTo(o0, { x: 0, y: 0 }, { x: 46, y: 26, duration: 0.7, yoyo: true, repeat: 1, ease: 'power2.inOut' }, 0)
-    .fromTo(o1, { x: 0, y: 0 }, { x: -46, y: -26, duration: 0.7, yoyo: true, repeat: 1, ease: 'power2.inOut' }, 0.3);
-
+  if (!gsap) return bindSceneTimeline(el, null, reduced);
+  const bar = el.querySelector(`#${uid}-bar`);
+  const tl = gsap.timeline({ repeat: -1, yoyo: true, repeatDelay: 0.7 });
+  tl.fromTo(bar, { scaleY: 0.5, transformOrigin: 'center' }, { scaleY: 1.15, duration: 1.4, ease: 'power2.inOut' });
   return bindSceneTimeline(el, tl, reduced);
 }

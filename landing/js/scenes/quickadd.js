@@ -1,50 +1,57 @@
-import { bindSceneTimeline, createSceneDefs } from './shared.js';
+import { createSceneDefs, bindSceneTimeline } from './shared.js';
 
-// Scene 4: QUICK ADD (paper field, ink + emerald)
-// Input bar with typing caret -> scan beam -> AMOUNT / CATEGORY / PEOPLE cards pop & fill.
+// Scene 4: Quick add — skeleton text bars type with caret, split into amount block, rect category glyph, and split tracks with light sweep
 export function mount(el, { reduced = false } = {}) {
-  const uid = 'sc-quick';
+  const uid = `qa-${Math.random().toString(36).slice(2, 7)}`;
   el.innerHTML = `
-    <svg class="scene-svg" viewBox="0 0 560 560" role="img" aria-label="Quick add parsing a sentence into amount, category, and people">
+    <svg class="scene-svg" viewBox="0 0 560 400" role="img" aria-label="Plain sentence bar splitting into structured expense fields" style="pointer-events:none">
       ${createSceneDefs(uid)}
-      <g data-depth="2" class="scene-tilt" transform="translate(280 184)">
-        <rect x="-196" y="-42" width="392" height="84" rx="20" fill="url(#${uid}-grad-dark)" />
-        <line x1="-180" y1="-41" x2="180" y2="-41" stroke="var(--white)" stroke-opacity="0.35" stroke-width="1.5" />
-        <rect id="${uid}-bar" x="-166" y="-8" width="240" height="16" rx="8" fill="var(--emerald)" opacity="0.9" />
-        <rect id="${uid}-caret" x="82" y="-16" width="3" height="32" rx="1.5" fill="var(--white)" />
-      </g>
+      <!-- Composer glass plate -->
+      <polygon points="88,76 456,76 472,92 472,150 88,150" fill="url(#${uid}-glass)" stroke="url(#${uid}-edge)" stroke-width="1.5" />
+      <rect id="${uid}-t1" x="112" y="106" width="90" height="10" rx="1" fill="var(--white)" opacity="0.85" />
+      <rect id="${uid}-t2" x="212" y="106" width="64" height="10" rx="1" fill="var(--emerald)" />
+      <rect id="${uid}-t3" x="286" y="106" width="110" height="10" rx="1" fill="var(--white)" opacity="0.55" />
+      <rect id="${uid}-caret" x="404" y="100" width="3" height="22" fill="var(--emerald)" />
 
-      <g data-depth="3" transform="translate(280 356)">
-        <g id="${uid}-c0" transform="translate(-134 0)">
-          <rect x="-56" y="-44" width="112" height="88" rx="12" fill="url(#${uid}-grad-emerald)" />
-          <text x="0" y="-12" text-anchor="middle" fill="var(--ink-900)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">AMOUNT</text>
-          <rect x="-34" y="6" width="68" height="14" rx="7" fill="var(--ink-900)" opacity="0.28" />
+      <!-- Structured output plate -->
+      <g id="${uid}-out">
+        <polygon points="88,184 456,184 472,200 472,318 88,318" fill="url(#${uid}-glass)" stroke="url(#${uid}-edge)" stroke-width="1.5" />
+        <!-- Amount block -->
+        <rect x="112" y="208" width="108" height="32" rx="2" fill="url(#${uid}-emerald)" />
+        <!-- Category glyph (built from rectangles) -->
+        <g transform="translate(244, 208)">
+          <rect x="0" y="0" width="32" height="32" rx="2" fill="none" stroke="var(--white)" stroke-opacity="0.4" stroke-width="1.5" />
+          <rect x="6" y="8" width="20" height="5" fill="var(--white)" opacity="0.85" />
+          <rect x="6" y="17" width="12" height="5" fill="var(--emerald)" />
         </g>
-        <g id="${uid}-c1" transform="translate(0 0)">
-          <rect x="-56" y="-44" width="112" height="88" rx="12" fill="url(#${uid}-grad-card)" stroke="var(--ink-900)" stroke-opacity="0.12" />
-          <text x="0" y="-12" text-anchor="middle" fill="var(--ink-900)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">CATEGORY</text>
-          <rect x="-34" y="6" width="68" height="14" rx="7" fill="var(--emerald-deep)" opacity="0.55" />
-        </g>
-        <g id="${uid}-c2" transform="translate(134 0)">
-          <rect x="-56" y="-44" width="112" height="88" rx="12" fill="url(#${uid}-grad-card)" stroke="var(--ink-900)" stroke-opacity="0.12" />
-          <text x="0" y="-12" text-anchor="middle" fill="var(--ink-900)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">PEOPLE</text>
-          <circle cx="-14" cy="14" r="9" fill="var(--ink-900)" opacity="0.7" />
-          <circle cx="10" cy="14" r="9" fill="var(--coral)" />
-        </g>
+        <!-- Split tracks -->
+        <rect x="112" y="258" width="336" height="12" rx="1" fill="var(--white)" opacity="0.16" />
+        <rect id="${uid}-tr1" x="112" y="258" width="160" height="12" rx="1" fill="var(--emerald)" />
+        <rect x="112" y="280" width="336" height="12" rx="1" fill="var(--white)" opacity="0.16" />
+        <rect id="${uid}-tr2" x="112" y="280" width="112" height="12" rx="1" fill="var(--coral)" />
+        <!-- Light sweep -->
+        <polygon id="${uid}-sweep" points="60,184 110,184 90,318 40,318" fill="url(#${uid}-sweep)" opacity="0" />
       </g>
     </svg>
   `;
 
   const gsap = window.gsap;
-  const bar = el.querySelector(`#${uid}-bar`);
+  if (!gsap) return bindSceneTimeline(el, null, reduced);
+
+  const tokens = [el.querySelector(`#${uid}-t1`), el.querySelector(`#${uid}-t2`), el.querySelector(`#${uid}-t3`)];
   const caret = el.querySelector(`#${uid}-caret`);
-  const cards = [0, 1, 2].map((i) => el.querySelector(`#${uid}-c${i}`));
+  const out = el.querySelector(`#${uid}-out`);
+  const sweep = el.querySelector(`#${uid}-sweep`);
 
   const tl = gsap.timeline({ repeat: -1, repeatDelay: 0.7 });
-  tl.fromTo(bar, { scaleX: 0.15, transformOrigin: 'left center' }, { scaleX: 1, duration: 0.9, ease: 'power3.out' })
-    .to(caret, { opacity: 0.2, repeat: 3, yoyo: true, duration: 0.25 }, '<')
-    .fromTo(cards, { y: 18, opacity: 0.25 }, { y: 0, opacity: 1, stagger: 0.1, duration: 0.55, ease: 'power3.out' }, '-=0.2')
-    .to({}, { duration: 1.4 });
+  tl.fromTo(tokens, { scaleX: 0, transformOrigin: 'left center', opacity: 0 }, { scaleX: 1, opacity: 0.85, stagger: 0.25, duration: 0.45, ease: 'power2.out' })
+    .fromTo(caret, { x: -290 }, { x: 0, duration: 1.0, ease: 'steps(10)' }, 0)
+    .to(caret, { opacity: 0, repeat: 3, yoyo: true, duration: 0.22 }, 1.0)
+    .fromTo(out, { y: 14, opacity: 0.15 }, { y: 0, opacity: 1, duration: 0.65, ease: 'power3.out' }, 1.2)
+    .fromTo(sweep, { x: 0, opacity: 0 }, { x: 380, opacity: 1, duration: 1.0, ease: 'power2.inOut' }, 1.9)
+    .to(sweep, { opacity: 0, duration: 0.2 }, 2.8)
+    .to({}, { duration: 2.0 })
+    .to([out, ...tokens], { opacity: 0.15, duration: 0.5 });
 
   return bindSceneTimeline(el, tl, reduced);
 }

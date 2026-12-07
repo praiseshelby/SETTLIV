@@ -1,51 +1,61 @@
-import { bindSceneTimeline, createSceneDefs } from './shared.js';
+import { createSceneDefs, bindSceneTimeline } from './shared.js';
 
-// Scene 7: INSIGHTS (ink-900 field with emerald)
-// Donut draws segment by segment + rising category bars + sweeping trend line (no numbers).
+// Scene 7: Insights — layered glass strata bars, trend line, peak bar with blurred rect halo (no circle), budget line tracking across
 export function mount(el, { reduced = false } = {}) {
-  const uid = 'sc-insights';
+  const uid = `ins-${Math.random().toString(36).slice(2, 7)}`;
   el.innerHTML = `
-    <svg class="scene-svg" viewBox="0 0 560 560" role="img" aria-label="Monthly spending donut, category bars, and trend line">
+    <svg class="scene-svg" viewBox="0 0 560 400" role="img" aria-label="Layered spending bars with trend line and budget rule" style="pointer-events:none">
       ${createSceneDefs(uid)}
-      <g data-depth="2" class="scene-tilt" transform="translate(280 205)">
-        <circle cx="0" cy="0" r="98" fill="none" stroke="var(--ink-700)" stroke-width="26" />
-        <circle id="${uid}-seg1" cx="0" cy="0" r="98" fill="none" stroke="var(--emerald)" stroke-width="26" stroke-dasharray="280 620" stroke-dashoffset="0" transform="rotate(-90)" />
-        <circle id="${uid}-seg2" cx="0" cy="0" r="98" fill="none" stroke="var(--coral)" stroke-width="26" stroke-dasharray="180 620" stroke-dashoffset="-295" transform="rotate(-90)" />
-        <circle id="${uid}-seg3" cx="0" cy="0" r="98" fill="none" stroke="var(--white)" stroke-opacity="0.7" stroke-width="26" stroke-dasharray="110 620" stroke-dashoffset="-490" transform="rotate(-90)" />
+      <defs>
+        <filter id="${uid}-blur" x="-40%" y="-40%" width="180%" height="180%">
+          <feGaussianBlur stdDeviation="10" />
+        </filter>
+      </defs>
+
+      <!-- Glass strata backing -->
+      <polygon points="78,56 468,56 484,72 484,332 78,332" fill="url(#${uid}-glass)" stroke="url(#${uid}-edge)" stroke-width="1.5" />
+
+      <!-- Horizontal grid rules -->
+      <line x1="104" y1="120" x2="458" y2="120" stroke="var(--white)" stroke-opacity="0.08" stroke-width="1.5" />
+      <line x1="104" y1="190" x2="458" y2="190" stroke="var(--white)" stroke-opacity="0.08" stroke-width="1.5" />
+      <line x1="104" y1="260" x2="458" y2="260" stroke="var(--white)" stroke-opacity="0.08" stroke-width="1.5" />
+
+      <!-- Blurred rect light halo behind peak bar (NO circle) -->
+      <rect id="${uid}-halo" x="314" y="88" width="52" height="190" rx="2" fill="var(--coral)" opacity="0" filter="url(#${uid}-blur)" />
+
+      <!-- 5 Strata Bars -->
+      <g id="${uid}-bars">
+        <rect class="${uid}-bar" x="120" y="200" width="40" height="104" rx="2" fill="url(#${uid}-emerald)" />
+        <rect class="${uid}-bar" x="186" y="168" width="40" height="136" rx="2" fill="var(--white)" opacity="0.65" />
+        <rect class="${uid}-bar" x="252" y="214" width="40" height="90" rx="2" fill="url(#${uid}-emerald)" />
+        <rect id="${uid}-peak" class="${uid}-bar" x="318" y="96" width="40" height="208" rx="2" fill="url(#${uid}-coral)" />
+        <rect class="${uid}-bar" x="384" y="182" width="40" height="122" rx="2" fill="var(--white)" opacity="0.65" />
       </g>
 
-      <g data-depth="3" transform="translate(120 420)">
-        ${[0, 1, 2, 3, 4]
-          .map(
-            (i) => `
-          <rect id="${uid}-b${i}" x="${i * 68}" y="-64" width="40" height="${48 + ((i * 19) % 44)}" rx="10" fill="url(#${uid}-grad-${i % 2 === 0 ? 'emerald' : 'card'})" />
-        `,
-          )
-          .join('')}
-        <path id="${uid}-line" d="M20 -40 L88 -74 L156 -52 L224 -88 L292 -66" fill="none" stroke="var(--coral)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
-      </g>
+      <!-- Budget line -->
+      <line id="${uid}-budget" x1="104" y1="154" x2="458" y2="154" stroke="var(--emerald)" stroke-width="1.5" stroke-dasharray="6 4" opacity="0" />
+
+      <!-- Trend line -->
+      <path id="${uid}-trend" d="M140,192 L206,160 L272,206 L338,90 L404,174" fill="none" stroke="var(--white)" stroke-width="1.5" stroke-dasharray="420" stroke-dashoffset="420" />
     </svg>
   `;
 
   const gsap = window.gsap;
-  const segs = [1, 2, 3].map((i) => el.querySelector(`#${uid}-seg${i}`));
-  const bars = [0, 1, 2, 3, 4].map((i) => el.querySelector(`#${uid}-b${i}`));
-  const line = el.querySelector(`#${uid}-line`);
+  if (!gsap) return bindSceneTimeline(el, null, reduced);
+
+  const bars = el.querySelectorAll(`.${uid}-bar`);
+  const trend = el.querySelector(`#${uid}-trend`);
+  const halo = el.querySelector(`#${uid}-halo`);
+  const budget = el.querySelector(`#${uid}-budget`);
 
   const tl = gsap.timeline({ repeat: -1, repeatDelay: 0.7 });
-  tl.fromTo(segs, { opacity: 0.3, scale: 0.94, transformOrigin: '0 0' }, { opacity: 1, scale: 1, stagger: 0.15, duration: 0.6, ease: 'power3.out' })
-    .from(
-      bars,
-      { scaleY: 0, transformOrigin: 'bottom center', stagger: 0.08, duration: 0.55, ease: 'power3.out' },
-      '-=0.25',
-    )
-    .fromTo(
-      line,
-      { strokeDasharray: '400', strokeDashoffset: 400 },
-      { strokeDashoffset: 0, duration: 0.85, ease: 'power3.out' },
-      '-=0.2',
-    )
-    .to({}, { duration: 1.3 });
+  tl.fromTo(bars, { scaleY: 0.1, transformOrigin: 'bottom center', opacity: 0.2 }, { scaleY: 1, opacity: 1, stagger: 0.1, duration: 0.7, ease: 'power3.out' })
+    .to(trend, { strokeDashoffset: 0, duration: 1.1, ease: 'power2.out' }, 0.5)
+    .fromTo(budget, { scaleX: 0, transformOrigin: 'left center', opacity: 0 }, { scaleX: 1, opacity: 0.9, duration: 0.7, ease: 'power2.out' }, 1.1)
+    .to(halo, { opacity: 0.42, duration: 0.6, ease: 'power2.out' }, 1.5)
+    .to({}, { duration: 2.2 })
+    .to([halo, budget], { opacity: 0, duration: 0.5 })
+    .to(trend, { strokeDashoffset: 420, duration: 0.5 }, '-=0.4');
 
   return bindSceneTimeline(el, tl, reduced);
 }

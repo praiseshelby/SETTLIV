@@ -22,25 +22,23 @@ function renderHighlights({ reduced }) {
       body: 'Separate ledgers for flatmates, trips and office lunches with 8-character join codes.',
       svg: `
         <svg class="bento-svg" viewBox="0 0 180 96" aria-hidden="true">
-          <circle cx="90" cy="48" r="32" fill="none" stroke="var(--hairline-dark)" stroke-width="1.5" stroke-dasharray="4 5"/>
-          <g class="bento-orbit">
-            <circle cx="90" cy="16" r="8" fill="var(--emerald)"/>
-            <circle cx="122" cy="48" r="8" fill="var(--coral)"/>
-            <circle cx="90" cy="80" r="8" fill="var(--white)"/>
-          </g>
+          <polygon class="bento-brick-l" points="28,26 84,26 84,42 94,42 94,56 84,56 84,70 28,70" fill="none" stroke="var(--emerald)" stroke-width="1.5"/>
+          <polygon class="bento-brick-r" points="90,26 146,26 152,32 152,70 90,70 90,56 100,56 100,42 90,42" fill="none" stroke="var(--coral)" stroke-width="1.5"/>
+          <rect x="48" y="41" width="14" height="14" transform="rotate(45 55 48)" fill="var(--emerald)"/>
+          <rect x="116" y="41" width="14" height="14" transform="rotate(45 123 48)" fill="var(--coral)"/>
         </svg>
       `,
     },
     {
       span: 7,
-      title: 'Smart capture',
+      title: 'On-device capture',
       body: 'Rule-based Quick add and Paste SMS parsing run on-device to prefill amount, merchant and date.',
       svg: `
         <svg class="bento-svg" viewBox="0 0 240 96" aria-hidden="true">
-          <rect x="20" y="20" width="200" height="12" rx="6" fill="var(--hairline-dark)"/>
-          <rect x="20" y="42" width="150" height="12" rx="6" fill="var(--hairline-dark)"/>
-          <rect x="20" y="64" width="175" height="12" rx="6" fill="var(--hairline-dark)"/>
-          <rect class="bento-scan" x="18" y="14" width="4" height="68" rx="2" fill="var(--emerald)"/>
+          <rect x="20" y="20" width="200" height="10" rx="2" fill="var(--hairline-dark)"/>
+          <rect x="20" y="42" width="150" height="10" rx="2" fill="var(--hairline-dark)"/>
+          <rect x="20" y="64" width="175" height="10" rx="2" fill="var(--hairline-dark)"/>
+          <rect class="bento-scan" x="18" y="14" width="4" height="68" rx="1" fill="var(--emerald)"/>
         </svg>
       `,
     },
@@ -50,9 +48,9 @@ function renderHighlights({ reduced }) {
       body: 'Opens your UPI app with the recipient and amount prefilled, then records the settlement.',
       svg: `
         <svg class="bento-svg" viewBox="0 0 160 96" aria-hidden="true">
-          <circle cx="80" cy="48" r="14" fill="none" stroke="var(--emerald)" stroke-width="1.5" opacity="0.5"/>
-          <circle class="bento-pulse" cx="80" cy="48" r="28" fill="none" stroke="var(--emerald)" stroke-width="1.5"/>
-          <circle cx="80" cy="48" r="5" fill="var(--emerald)"/>
+          <polygon points="48,16 106,16 114,24 114,80 48,80" fill="none" stroke="var(--hairline-dark)" stroke-width="1.5"/>
+          <rect class="bento-upi-slab" x="58" y="28" width="44" height="16" rx="2" fill="var(--emerald)"/>
+          <path class="bento-upi-tick" d="M68,60 L77,68 L94,52" fill="none" stroke="var(--emerald)" stroke-width="2"/>
         </svg>
       `,
     },
@@ -62,11 +60,11 @@ function renderHighlights({ reduced }) {
       body: 'Monthly category breakdowns, Month in review and budget tracking in one place.',
       svg: `
         <svg class="bento-svg" viewBox="0 0 240 96" aria-hidden="true">
-          <rect class="bento-bar" x="24" y="44" width="24" height="36" rx="6" fill="var(--emerald)"/>
-          <rect class="bento-bar" x="62" y="28" width="24" height="52" rx="6" fill="var(--white)" opacity="0.8"/>
-          <rect class="bento-bar" x="100" y="52" width="24" height="28" rx="6" fill="var(--coral)"/>
-          <rect class="bento-bar" x="138" y="22" width="24" height="58" rx="6" fill="var(--emerald)"/>
-          <path class="bento-line" d="M36 40 L74 24 L112 46 L150 18 L206 30" fill="none" stroke="var(--coral)" stroke-width="2.5" stroke-linecap="round"/>
+          <rect class="bento-bar" x="24" y="44" width="24" height="36" rx="2" fill="var(--emerald)"/>
+          <rect class="bento-bar" x="62" y="28" width="24" height="52" rx="2" fill="var(--white)" opacity="0.8"/>
+          <rect class="bento-bar" x="100" y="52" width="24" height="28" rx="2" fill="var(--coral)"/>
+          <rect class="bento-bar" x="138" y="22" width="24" height="58" rx="2" fill="var(--emerald)"/>
+          <path class="bento-line" d="M36 40 L74 24 L112 46 L150 18 L206 30" fill="none" stroke="var(--coral)" stroke-width="2" stroke-linecap="square"/>
         </svg>
       `,
     },
@@ -76,9 +74,9 @@ function renderHighlights({ reduced }) {
       body: 'Copy a clean payment reminder with the exact rupee balance when someone forgets.',
       svg: `
         <svg class="bento-svg" viewBox="0 0 200 96" aria-hidden="true">
-          <circle cx="100" cy="48" r="6" fill="var(--coral)"/>
-          <circle class="bento-ripple" cx="100" cy="48" r="22" fill="none" stroke="var(--coral)" stroke-width="1.5"/>
-          <circle class="bento-ripple bento-ripple--2" cx="100" cy="48" r="38" fill="none" stroke="var(--coral)" stroke-width="1.5"/>
+          <polygon points="56,24 138,24 146,32 146,72 56,72" fill="none" stroke="var(--coral)" stroke-width="1.5"/>
+          <rect x="70" y="40" width="44" height="6" rx="1" fill="var(--coral)"/>
+          <rect class="bento-nudge-bar" x="70" y="54" width="60" height="6" rx="1" fill="var(--white)" opacity="0.5"/>
         </svg>
       `,
     },
@@ -137,44 +135,72 @@ function renderExplore({ reduced }) {
     <div class="container">
       <div class="grid-12 explore__grid">
         <div class="explore__copy">
-          <p class="mono-label explore__eyebrow">TRY IT FIRST</p>
-          <h2 class="section-title">Look around <span class="accent-serif-ink">first.</span></h2>
+          <p class="mono-label explore__eyebrow">NO ACCOUNT NEEDED</p>
+          <h2 class="section-title">Look around <span class="accent-emerald">first.</span></h2>
           <p class="prose explore__body">Open Settliv with sample data that stays on your device. Groups and invites need an account.</p>
           <div class="cta-row" style="margin-top: 28px;">
-            <a href="${appLink('explore')}" class="btn btn-explore-primary">Explore without an account</a>
-            <a href="${appLink('signup')}" class="explore__link">Create account</a>
+            <a href="${appLink('explore')}" class="btn btn-primary">Open the demo</a>
+            <a href="${appLink('signup')}" class="btn btn-ghost">Create account</a>
           </div>
+          <p class="mono-label" style="margin-top: 14px;">DEMO DATA STAYS ON YOUR DEVICE</p>
         </div>
         <div class="explore__art">
-          <svg class="scene-svg explore-svg${reduced ? ' is-static' : ''}" viewBox="0 0 440 440" role="img" aria-label="Concentric settle rings with doorway">
-            <defs>
-              <linearGradient id="exp-ring-grad" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="var(--ink-900)" stop-opacity="0.28"/>
-                <stop offset="100%" stop-color="var(--ink-900)" stop-opacity="0.08"/>
-              </linearGradient>
-              <linearGradient id="exp-door-grad" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="var(--ink-900)"/>
-                <stop offset="100%" stop-color="var(--ink-700)"/>
-              </linearGradient>
-            </defs>
-            <g data-depth="1">
-              <rect x="44" y="44" width="352" height="352" rx="176" fill="none" stroke="url(#exp-ring-grad)" stroke-width="2"/>
-              <rect x="92" y="92" width="256" height="256" rx="128" fill="none" stroke="var(--ink-900)" stroke-opacity="0.22" stroke-width="1.5" stroke-dasharray="6 8"/>
-            </g>
-            <g data-depth="2" class="explore-door">
-              <rect x="166" y="132" width="108" height="176" rx="54" fill="url(#exp-door-grad)"/>
-              <path d="M180 144 A44 44 0 0 1 260 144" fill="none" stroke="var(--white)" stroke-opacity="0.35" stroke-width="1.5"/>
-              <circle cx="248" cy="224" r="6" fill="var(--emerald)"/>
-            </g>
-            <g data-depth="3" class="explore-orbit">
-              <circle cx="220" cy="44" r="10" fill="var(--emerald-deep)" stroke="var(--white)" stroke-width="2"/>
-              <circle cx="220" cy="396" r="10" fill="var(--coral)" stroke="var(--white)" stroke-width="2"/>
-            </g>
-          </svg>
+          <div class="doorway${reduced ? ' is-open' : ''}" id="explore-doorway" aria-hidden="true">
+            <div class="doorway__light"></div>
+            <div class="doorway__panel doorway__panel--left"></div>
+            <div class="doorway__panel doorway__panel--right"></div>
+          </div>
         </div>
       </div>
     </div>
   `;
+
+  const doorway = host.querySelector('#explore-doorway');
+  if (doorway && !reduced) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          doorway.classList.add('is-open');
+          io.disconnect();
+        }
+      },
+      { threshold: 0.35 },
+    );
+    io.observe(doorway);
+  }
+
+  initDockedExplore();
+}
+
+function initDockedExplore() {
+  const key = 'settliv_explore_dismissed';
+  try {
+    if (window.sessionStorage.getItem(key) === '1') return;
+  } catch (_) {}
+  if (document.getElementById('docked-explore')) return;
+
+  const dock = document.createElement('div');
+  dock.id = 'docked-explore';
+  dock.className = 'docked-explore';
+  dock.innerHTML = `
+    <a href="${appLink('explore')}" class="docked-explore__link">Look around first <span aria-hidden="true">&rarr;</span></a>
+    <button type="button" class="docked-explore__close" aria-label="Dismiss demo link">&times;</button>
+  `;
+  document.body.appendChild(dock);
+
+  const onScroll = () => {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    const pct = max > 0 ? window.scrollY / max : 0;
+    dock.classList.toggle('is-visible', pct >= 0.4);
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  dock.querySelector('.docked-explore__close').addEventListener('click', () => {
+    try { window.sessionStorage.setItem(key, '1'); } catch (_) {}
+    window.removeEventListener('scroll', onScroll);
+    dock.remove();
+  });
 }
 
 function renderSimulator() {
@@ -223,9 +249,10 @@ function renderSimulator() {
   };
 
   const renderOutput = () => {
+    const labels = ['A', 'B', 'C', 'D', 'E', 'F'];
     const engineRows = rows.map((r, i) => ({
       id: r.id,
-      displayName: r.name.trim() || `Person ${i + 1}`,
+      displayName: r.name.trim() || labels[i] || `P${i + 1}`,
       paidPaise: parsePaise(r.paid),
     }));
     const res = computeGroupEqualBalances(engineRows);
@@ -313,9 +340,9 @@ function renderSimulator() {
 
   sampleBtn.addEventListener('click', () => {
     rows = [
-      { id: 'p1', name: 'Person A', paid: '1200' },
-      { id: 'p2', name: 'Person B', paid: '450' },
-      { id: 'p3', name: 'Person C', paid: '0' },
+      { id: 'p1', name: 'A', paid: '1200' },
+      { id: 'p2', name: 'B', paid: '450' },
+      { id: 'p3', name: 'C', paid: '0' },
     ];
     renderRows();
   });
@@ -332,10 +359,10 @@ function renderDevices({ reduced }) {
       label: 'APP LAYOUT',
       svg: `
         <svg class="devices-svg" viewBox="0 0 360 280" role="img" aria-label="Phone app layout outline">
-          <rect x="122" y="20" width="116" height="224" rx="22" fill="none" stroke="var(--emerald)" stroke-width="2" class="device-stroke"/>
-          <rect x="138" y="48" width="84" height="32" rx="8" fill="var(--hairline-dark)"/>
-          <rect x="138" y="92" width="84" height="16" rx="6" fill="var(--hairline-dark)"/>
-          <rect x="138" y="118" width="60" height="16" rx="6" fill="var(--hairline-dark)"/>
+          <polygon points="122,20 226,20 238,32 238,244 122,244" fill="none" stroke="var(--emerald)" stroke-width="1.5" class="device-stroke"/>
+          <rect x="138" y="48" width="84" height="32" rx="3" fill="var(--hairline-dark)"/>
+          <rect x="138" y="92" width="84" height="16" rx="2" fill="var(--hairline-dark)"/>
+          <rect x="138" y="118" width="60" height="16" rx="2" fill="var(--hairline-dark)"/>
         </svg>
       `,
     },
@@ -343,10 +370,10 @@ function renderDevices({ reduced }) {
       label: 'WEB COMPACT',
       svg: `
         <svg class="devices-svg" viewBox="0 0 360 280" role="img" aria-label="Tablet compact web layout outline">
-          <rect x="70" y="28" width="220" height="208" rx="20" fill="none" stroke="var(--coral)" stroke-width="2" class="device-stroke"/>
-          <rect x="92" y="54" width="176" height="36" rx="8" fill="var(--hairline-dark)"/>
-          <rect x="92" y="106" width="80" height="84" rx="8" fill="var(--hairline-dark)"/>
-          <rect x="188" y="106" width="80" height="84" rx="8" fill="var(--hairline-dark)"/>
+          <polygon points="70,28 276,28 290,42 290,236 70,236" fill="none" stroke="var(--coral)" stroke-width="1.5" class="device-stroke"/>
+          <rect x="92" y="54" width="176" height="36" rx="3" fill="var(--hairline-dark)"/>
+          <rect x="92" y="106" width="80" height="84" rx="3" fill="var(--hairline-dark)"/>
+          <rect x="188" y="106" width="80" height="84" rx="3" fill="var(--hairline-dark)"/>
         </svg>
       `,
     },
@@ -354,12 +381,12 @@ function renderDevices({ reduced }) {
       label: 'WEB EXPANDED',
       svg: `
         <svg class="devices-svg" viewBox="0 0 360 280" role="img" aria-label="Desktop web expanded layout outline">
-          <rect x="34" y="34" width="292" height="184" rx="16" fill="none" stroke="var(--white)" stroke-width="2" class="device-stroke"/>
-          <line x1="20" y1="232" x2="340" y2="232" stroke="var(--hairline-dark)" stroke-width="3" stroke-linecap="round"/>
-          <rect x="52" y="54" width="52" height="144" rx="8" fill="var(--hairline-dark)"/>
-          <rect x="118" y="54" width="190" height="58" rx="8" fill="var(--hairline-dark)"/>
-          <rect x="118" y="126" width="90" height="72" rx="8" fill="var(--hairline-dark)"/>
-          <rect x="218" y="126" width="90" height="72" rx="8" fill="var(--hairline-dark)"/>
+          <polygon points="34,34 312,34 326,48 326,218 34,218" fill="none" stroke="var(--white)" stroke-width="1.5" class="device-stroke"/>
+          <line x1="20" y1="232" x2="340" y2="232" stroke="var(--hairline-dark)" stroke-width="2" stroke-linecap="square"/>
+          <rect x="52" y="54" width="52" height="144" rx="3" fill="var(--hairline-dark)"/>
+          <rect x="118" y="54" width="190" height="58" rx="3" fill="var(--hairline-dark)"/>
+          <rect x="118" y="126" width="90" height="72" rx="3" fill="var(--hairline-dark)"/>
+          <rect x="218" y="126" width="90" height="72" rx="3" fill="var(--hairline-dark)"/>
         </svg>
       `,
     },
@@ -455,7 +482,7 @@ function renderFaq() {
                 <span class="faq__icon" aria-hidden="true">+</span>
               </button>
               <div id="faq-a-${i}" class="faq__a${i === 0 ? ' is-open' : ''}">
-                <p>${item.a}</p>
+                <div class="faq__a-inner"><p>${item.a}</p></div>
               </div>
             </div>
           `,
@@ -496,7 +523,6 @@ function renderFinalCtaAndWordmark({ reduced }) {
         <h2 class="section-title final-cta__title">Settle up. Then <span class="accent-coral">live.</span></h2>
         <div class="cta-row" style="margin-top: 24px;">
           <a href="${appLink('signup')}" class="btn btn-primary">${COPY.hero.ctaPrimary}</a>
-          <a href="${appLink('explore')}" class="btn btn-ghost">${COPY.hero.ctaSecondary}</a>
         </div>
       </div>
     `;
