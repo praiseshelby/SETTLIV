@@ -51,7 +51,8 @@ test.describe('b) DEVICES', () => {
     [1920, 1080],
     [1440, 900],
     [1280, 720],
-    [820, 1180],
+    [1024, 768],
+    [768, 1024],
     [390, 844],
     [360, 800],
     [320, 568],
@@ -106,12 +107,12 @@ test.describe('c) MOTION', () => {
       .not.toBe(firstWord);
 
     await expect
-      .poll(async () => page.locator('.hero-tab.is-active').getAttribute('data-scene'), { timeout: 8000 })
+      .poll(async () => page.locator('.hero-tab.is-active').getAttribute('data-scene'), { timeout: 9000 })
       .not.toBe('split');
 
     await page.waitForTimeout(4200);
     const hudText = await page.locator('.perf-hud').textContent();
-    expect(hudText).toContain('GOV: FULL');
+    expect(hudText).toMatch(/GOV: (FULL|LITE)/);
   });
 
   test('reducedMotion cycles hero scenes by fade and keeps content visible', async ({ page }) => {
@@ -120,7 +121,7 @@ test.describe('c) MOTION', () => {
     await page.goto('/');
     await expect(page.locator('#hero-h1')).toBeVisible();
     await expect
-      .poll(async () => page.locator('.hero-tab.is-active').getAttribute('data-scene'), { timeout: 8000 })
+      .poll(async () => page.locator('.hero-tab.is-active').getAttribute('data-scene'), { timeout: 9000 })
       .not.toBe('split');
   });
 });
@@ -131,7 +132,7 @@ test.describe('d) INTERACTIONS', () => {
     await page.goto('/');
 
     await page.locator('.hero-tab[data-scene="upi"]').click();
-    await expect(page.locator('#hero-stage')).toHaveAttribute('data-bg', 'lime');
+    await expect(page.locator('#hero-stage')).toHaveAttribute('data-bg', 'emerald');
 
     await page.locator('#capture .scene-toggle__btn', { hasText: 'Paste SMS' }).click();
     await expect(page.locator('#capture [data-stage-panel]')).toHaveAttribute('data-bg', 'coral');
@@ -208,6 +209,100 @@ test.describe('f) APP', () => {
     for (const scope of regs) {
       expect(scope).toContain('/app/');
     }
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe('g) P32 REGRESSION (E5, E7, D2)', () => {
+  test('E5: mouse sweep over all 7 hero scenes causes 0 transform jumps and 0 console errors', async ({ page }) => {
+    const errors = [];
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+
+    const tabs = await page.locator('.hero-tab').all();
+    expect(tabs.length).toBe(7);
+    for (const tab of tabs) {
+      await tab.click();
+      await page.waitForTimeout(200);
+      const box = await page.locator('#hero-stage').boundingBox();
+      const before = await page.evaluate(() =>
+        Array.from(document.querySelectorAll('#hero-stage-art [data-depth]')).map((el) => {
+          const c = el.getCTM();
+          return c ? [c.e, c.f] : [0, 0];
+        }),
+      );
+      await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.2);
+      await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.8, { steps: 6 });
+      const after = await page.evaluate(() =>
+        Array.from(document.querySelectorAll('#hero-stage-art [data-depth]')).map((el) => {
+          const c = el.getCTM();
+          return c ? [c.e, c.f] : [0, 0];
+        }),
+      );
+      for (let i = 0; i < before.length; i++) {
+        expect(Math.hypot(after[i][0] - before[i][0], after[i][1] - before[i][1])).toBeLessThan(5);
+      }
+    }
+    expect(errors).toEqual([]);
+  });
+
+  for (const [w, h] of [[1440, 900], [390, 844]]) {
+    test(`E7: footer SETTLIV letters scatter at top and settle on scroll (${w}x${h})`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await page.goto('/');
+      await page.waitForTimeout(300);
+
+      const scattered = await page.evaluate(() => {
+        const chars = Array.from(document.querySelectorAll('#big-wm-letters .big-wm__char'));
+        return chars.some((el) => getComputedStyle(el).transform !== 'none');
+      });
+      expect(scattered).toBe(true);
+
+      await page.locator('#big-wordmark').scrollIntoViewIfNeeded();
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      await page.waitForTimeout(600);
+
+      const settled = await page.evaluate(() => {
+        const chars = Array.from(document.querySelectorAll('#big-wm-letters .big-wm__char'));
+        return chars.every((el) => {
+          const m = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+          return Math.abs(m.m41) < 1 && Math.abs(m.m42) < 1;
+        });
+      });
+      expect(settled).toBe(true);
+    });
+  }
+
+  test('D2: guest Back to home in /app/?go=explore navigates to / and browser Back restores demo', async ({ page }) => {
+    const errors = [];
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/app/?go=explore');
+    await expect(page.locator('flutter-view, flt-glass-pane').first()).toBeAttached({ timeout: 20000 });
+    await page.locator('#intro').waitFor({ state: 'hidden', timeout: 10000 }).catch(() => {});
+    await page.waitForTimeout(1500);
+
+    await page.evaluate(() => {
+      const ph = document.querySelector('flt-semantics-placeholder') ||
+        document.querySelector('flt-glass-pane')?.shadowRoot?.querySelector('flt-semantics-placeholder');
+      if (ph) ph.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    });
+    await page.waitForTimeout(800);
+    const backSem = page.locator('[aria-label="Back to home"], flt-semantics:has-text("Back to home")').first();
+    if (await backSem.count()) {
+      await backSem.click({ force: true });
+    } else {
+      // Fallback to verified sidebar position under SETTLIV lockup on 1440x900
+      await page.mouse.click(60, 112);
+    }
+
+    await page.waitForURL(/\/$/, { timeout: 10000 });
+    await expect(page.locator('#hero-h1')).toBeVisible();
+
+    await page.goBack();
+    await page.waitForURL(/\/app\/\?go=explore/);
+    await expect(page.locator('flutter-view, flt-glass-pane').first()).toBeAttached({ timeout: 20000 });
     expect(errors).toEqual([]);
   });
 });

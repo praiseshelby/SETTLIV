@@ -1065,3 +1065,22 @@ Project root: C:\Users\shelb\Downloads\SETTLIV-X. Never read, write or run anyth
 - **Tokens (`auth_colors.dart`)**: Created `AuthColors` mirroring SITE SPEC v2 (`ink-900 #0B1230`, `ink-800 #121B45`, `ink-700 #1A2556`, `paper #F2F5FA`, `white #F7FAFF`, `emerald #19E3A1`, `emerald-deep #0AA878`, `coral #FF6A55`, `error-on-paper #C9382A`, hairlines) and `const String kLandingUrl = ''`.
 - **Left Panel & Compact Band (`auth_orbit_hero.dart`)**: Removed all `MouseRegion`/`Listener`/parallax/grain/sample chips/LandingColors; rebuilt with `ink-900` cached backdrop (emerald bottom-left + coral top-right glows + 64px fading grid), landing-identical `28px` orbit lockup + `SETTLIV` (`26px` Bricolage 800, `-0.01em` tracking), 3-layer soft-3D settle-orbit illustration with ~9s settle check pulse, `RepaintBoundary` isolation, lifecycle pause, `disableAnimations` static fallback, and `120px` compact band.
 - **Auth Form (`auth_screens.dart`)**: `46%`/`54%` expanded web split on `paper`/`ink-800`, `440px` `radius 20` hairline card, `"Back to home"` hidden when `kLandingUrl` is empty, `52px` `radius 12` fields with labels above + errors below + `1.5px` `emeraldDeep` + `3px` 20% emerald focus ring, top-aligned privacy checkbox, `emerald` primary button with `40%` disabled look until valid, `AnimatedSize`+crossfade mode switch, and `test/p26_auth_rebuild_test.dart`.
+
+---
+
+## Prompt 32 (`p32`): Baseline & Brand/Design Overhaul
+- **Baseline `flutter test`**: 372 passed, 0 failed.
+- **Done**:
+  - Created `DESIGN-BRIEF.md` (sections A, B, C verbatim) and `CLAIMS.md` (verified public claims mapped to Flutter files).
+  - Replaced orbit/circle brand identity across `landing/` and app icons (`web/favicon.png`, `web/icons/*.png`, `landing/favicon.svg`, `SettlivLogomark`) with the **Ledger Step** motif (opposite-skew emerald/coral parallelograms) and joined-`TT` Bricolage 800 `SETTLIV` wordmark (`landing/js/brand.js`).
+  - Rebuilt Visual System & Home Page (`tokens.css`, `main.css`, `index.html`, `nav.js`, `footer.js`, `app.js`, `sections.js`, `governor.js`, `features.js`, `about.js`): graphite light fields (no grid lines), glass nav at 24px scroll with `NO SIGNUP` tag and square mobile menu, hero H1 rolling word with blur+translate & emerald/coral periods, chamfered liquid-glass hero stage with static tilt and ruled index tabs, removed `attachStageParallax` + `pointer-events: none` on scene layers (0 pointer-glitch jumps), **Ledger Rule** 45-degree step dividers, pearl-chrome giant footer wordmark with scatter-then-settle + light sweep, and `tools/perf.mjs`.
+  - Fixed **D1** (mobile Home header alignment in `screen_header.dart` + `home_screen.dart`: `40x40` avatar vertically centred with greeting+date column) and **D2** (`GuestBackToHomeButton` visible only in `AuthGuest`: top of desktop sidebar under lockup, trailing header area on mobile/compact web).
+  - Bumped `kBuildMarker` to `'p32'` in `lib/main.dart`.
+- **Not done**: None.
+- **Verification**:
+  - `flutter analyze --no-fatal-infos --no-fatal-warnings`: 0 errors (8 info/warning hints).
+  - FULL `flutter test`: **382 passed, 0 failed** (includes 10 new tests in `test/p32_dashboard_fixes_test.dart`).
+  - `flutter build web --release --no-web-resources-cdn --base-href /app/ --pwa-strategy=none` + `node tools/assemble.mjs`: succeeded (`build: 202612072047-55acc0c`).
+  - Playwright E2E (`npm test --prefix tools/e2e`): **18 passed, 0 failed** across routes, viewports (`320`–`1920`), reduced-motion, E5 mouse sweep, E7 footer scatter-settle, and D2 guest Back to home.
+  - Dist crawl: 0 broken local refs, 0 unexpected external hosts, 0 secrets.
+  - `node tools/perf.mjs` (headless Chromium software rendering): unthrottled `p95=33.4ms`, `maxLong=126ms`; 4x CPU throttled `p95=50.1ms`, `maxLong=710ms` (relative signal only, not real GPU numbers).

@@ -96,8 +96,8 @@ export const COPY = {
       theme: 'paper',
       side: 'left',
       eyebrow: 'SETTLE & UPI',
-      titlePrefix: 'Fewer ',
-      titleAccent: 'payments.',
+      titlePrefix: 'Debts ',
+      titleAccent: 'netted.',
       body: 'Instead of everyone paying everyone back, Settliv nets group balances into direct transfers. Pay via UPI or mark cash settled.',
       specs: [
         'NETTING: Simplifies group debts into direct transfers',

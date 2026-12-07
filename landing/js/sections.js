@@ -1,5 +1,6 @@
 import { APP_URL, COPY, appLink } from './site-config.js';
 import { computeGroupEqualBalances, formatINR } from './balance-engine.js';
+import { ledgerStepSvg } from './brand.js';
 
 export function initSet3Sections({ getIsLite, reduced } = {}) {
   renderHighlights({ getIsLite, reduced });
@@ -489,11 +490,7 @@ function renderFinalCtaAndWordmark({ reduced }) {
     ctaHost.innerHTML = `
       <div class="container">
         <div class="final-cta__eyebrow">
-          <svg width="20" height="20" viewBox="0 0 28 28" aria-hidden="true">
-            <circle cx="14" cy="14" r="11" fill="none" stroke="var(--hairline-dark)" stroke-width="1.5"/>
-            <circle cx="25" cy="14" r="3" fill="var(--emerald)"/>
-            <circle cx="3" cy="14" r="3" fill="var(--coral)"/>
-          </svg>
+          ${ledgerStepSvg({ size: 20, animated: false })}
           <span class="mono-label">SETTLIV</span>
         </div>
         <h2 class="section-title final-cta__title">Settle up. Then <span class="accent-coral">live.</span></h2>
@@ -515,10 +512,10 @@ function renderFinalCtaAndWordmark({ reduced }) {
           <div class="big-wm__letters" id="big-wm-letters">
             ${letters.map((ch, i) => `<span class="big-wm__char" data-idx="${i}">${ch}</span>`).join('')}
           </div>
-          <div class="big-wm__baseline">
-            <span class="big-wm__dot big-wm__dot--e"></span>
-            <span class="big-wm__dot big-wm__dot--c"></span>
-            <span class="big-wm__pulse"></span>
+          <div class="big-wm__baseline ledger-rule__inner">
+            <span class="ledger-rule__left"></span>
+            <span class="ledger-rule__step" aria-hidden="true"></span>
+            <span class="ledger-rule__right"></span>
           </div>
         </div>
       </div>
@@ -553,9 +550,9 @@ function renderFinalCtaAndWordmark({ reduced }) {
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: wmHost,
-          start: 'top 88%',
-          end: 'top 35%',
-          scrub: 0.6,
+          start: 'top 92%',
+          end: 'bottom 96%',
+          scrub: 0.4,
           onLeave: () => wrap.classList.add('is-aligned'),
           onEnterBack: () => wrap.classList.remove('is-aligned'),
         },

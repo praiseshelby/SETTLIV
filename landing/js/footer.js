@@ -1,5 +1,6 @@
 import { APP_URL, COPY, appLink } from './site-config.js';
 import { getEffectiveReducedMotion, setMotionPref } from './governor.js';
+import { ledgerStepSvg, wordmarkHtml } from './brand.js';
 
 export function initFooter() {
   const host = document.getElementById('site-footer');
@@ -14,12 +15,8 @@ export function initFooter() {
     <div class="container site-footer__slim">
       <div class="site-footer__brand">
         <a href="/" class="lockup" aria-label="Settliv home">
-          <svg class="lockup__svg" viewBox="0 0 28 28" aria-hidden="true">
-            <circle class="lockup__ring" cx="14" cy="14" r="11" />
-            <circle cx="25" cy="14" r="3" fill="var(--emerald)" />
-            <circle cx="3" cy="14" r="3" fill="var(--coral)" />
-          </svg>
-          <span class="lockup__wordmark" style="font-size: 20px;">SETTLIV</span>
+          ${ledgerStepSvg({ size: 22, animated: false })}
+          ${wordmarkHtml({ sizePx: 20 })}
         </a>
         <span class="mono-label">${COPY.footer.copyright}</span>
         <button type="button" id="motion-toggle" class="motion-toggle" aria-pressed="${reduced}">

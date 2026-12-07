@@ -26,13 +26,16 @@ export function createGovernor({ onLite, getActiveSceneIndex } = {}) {
   const showPerf = params.get('perf') === '1';
   const showDebug = params.get('debug') === '1';
   const forceLite = params.get('lite') === '1';
+  const lowCores = typeof navigator.hardwareConcurrency === 'number' && navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4;
+  const lowMem = typeof navigator.deviceMemory === 'number' && navigator.deviceMemory > 0 && navigator.deviceMemory <= 4;
   const osReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const reducedMotion = getEffectiveReducedMotion();
 
   document.documentElement.classList.toggle('is-reduced-motion', reducedMotion);
 
-  let isLite = forceLite;
-  let downgraded = forceLite;
+  let isLite = forceLite || lowCores || lowMem;
+  let downgraded = isLite;
+  document.documentElement.classList.toggle('is-lite', isLite);
   let samples = [];
   let lastNow = 0;
   let medianMs = 16.6;
@@ -103,6 +106,7 @@ export function createGovernor({ onLite, getActiveSceneIndex } = {}) {
           if (!downgraded && medianMs > 28) {
             downgraded = true;
             isLite = true;
+            document.documentElement.classList.add('is-lite');
             if (typeof onLite === 'function') onLite('median-slow');
           }
           updateHud();

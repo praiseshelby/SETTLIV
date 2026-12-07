@@ -127,19 +127,32 @@ function initHeroRoller(getReduced) {
     const prev = spans[idx];
     idx = (idx + 1) % spans.length;
     const next = spans[idx];
-    slot.style.width = `${Math.ceil(next.getBoundingClientRect().width)}px`;
-    if (getReduced()) {
-      prev.classList.remove('is-active', 'is-exit');
-      next.classList.remove('is-exit');
+    const nextW = Math.ceil(next.getBoundingClientRect().width);
+    const reduced = getReduced();
+
+    if (window.gsap && !reduced) {
+      window.gsap.to(slot, { width: nextW, duration: 0.4, ease: 'power3.out', overwrite: true });
+      window.gsap.killTweensOf([prev, next]);
+      prev.classList.remove('is-active');
       next.classList.add('is-active');
+      window.gsap.fromTo(
+        prev,
+        { opacity: 1, y: 0, filter: 'blur(0px)' },
+        { opacity: 0, y: -12, filter: 'blur(10px)', duration: 0.32, ease: 'power2.in', overwrite: true },
+      );
+      window.gsap.fromTo(
+        next,
+        { opacity: 0, y: 12, filter: 'blur(10px)' },
+        { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.4, ease: 'power3.out', clearProps: 'filter', overwrite: true },
+      );
       return;
     }
-    prev.classList.remove('is-active');
-    prev.classList.add('is-exit');
+
+    slot.style.width = `${nextW}px`;
+    prev.classList.remove('is-active', 'is-exit');
     next.classList.remove('is-exit');
     next.classList.add('is-active');
-    setTimeout(() => prev.classList.remove('is-exit'), 520);
-  }, 2400);
+  }, 2800);
 
   window.addEventListener('pagehide', () => window.clearInterval(timer), { once: true });
 }
@@ -198,8 +211,8 @@ function initHeroStage({ getIsLite, getReduced }) {
     if (wipe && window.gsap) {
       window.gsap.fromTo(
         art,
-        { opacity: 0.25, y: reduced ? 0 : 8 },
-        { opacity: 1, y: 0, duration: reduced ? 0.3 : 0.35, ease: 'power2.out' },
+        { opacity: 0.2, x: reduced ? 0 : 18, filter: reduced ? 'none' : 'blur(6px)' },
+        { opacity: 1, x: 0, filter: 'blur(0px)', duration: reduced ? 0.2 : 0.36, ease: 'power2.out', clearProps: 'filter', overwrite: true },
       );
     }
     currentCtrl = window.gsap ? def.mount(art, { reduced }) : null;
@@ -225,48 +238,29 @@ function initHeroStage({ getIsLite, getReduced }) {
     });
   });
 
-  attachStageParallax(panel, art, getIsLite, getReduced());
-
-  col.addEventListener('mouseenter', () => {
+  const pauseStage = () => {
     hovering = true;
     col.classList.add('is-paused');
-  });
-  col.addEventListener('mouseleave', () => {
+  };
+  const resumeStage = () => {
     hovering = false;
     col.classList.remove('is-paused');
-  });
+  };
+  col.addEventListener('mouseenter', pauseStage);
+  col.addEventListener('mouseleave', resumeStage);
+  col.addEventListener('focusin', pauseStage);
+  col.addEventListener('focusout', resumeStage);
 
   const autoTimer = window.setInterval(() => {
     if (document.hidden || hovering || Date.now() < idleUntil) return;
     const next = (activeIdx + 1) % HERO_SCENE_ORDER.length;
     mountKey(HERO_SCENE_ORDER[next], true);
-  }, 5500);
+  }, 6000);
   window.addEventListener('pagehide', () => window.clearInterval(autoTimer), { once: true });
 
   return {
     pauseAutoplay: () => col.classList.add('is-paused'),
   };
-}
-
-function attachStageParallax(panel, art, getIsLite, reduced) {
-  if (reduced || navigator.maxTouchPoints > 0) return;
-  panel.addEventListener('pointermove', (e) => {
-    if (getIsLite()) return;
-    const r = panel.getBoundingClientRect();
-    const nx = ((e.clientX - r.left) / r.width) * 2 - 1;
-    const ny = ((e.clientY - r.top) / r.height) * 2 - 1;
-    art.querySelectorAll('[data-depth]').forEach((layer) => {
-      const d = Number(layer.getAttribute('data-depth')) || 1;
-      const dx = (nx * d * 1.5).toFixed(1);
-      const dy = (ny * d * 1.5).toFixed(1);
-      layer.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
-    });
-  }, { passive: true });
-  panel.addEventListener('pointerleave', () => {
-    art.querySelectorAll('[data-depth]').forEach((layer) => {
-      layer.style.transform = '';
-    });
-  });
 }
 
 function renderTicker() {
@@ -286,9 +280,9 @@ function renderHowItWorks(reduced) {
   if (!host) return;
 
   const glyphs = [
-    `<svg class="how-card__glyph" viewBox="0 0 44 44" aria-hidden="true"><rect x="6" y="6" width="32" height="32" rx="10" fill="none" stroke="var(--emerald-deep)" stroke-width="2"/><line x1="22" y1="14" x2="22" y2="30" stroke="var(--ink-900)" stroke-width="2"/><line x1="14" y1="22" x2="30" y2="22" stroke="var(--ink-900)" stroke-width="2"/></svg>`,
-    `<svg class="how-card__glyph" viewBox="0 0 44 44" aria-hidden="true"><circle cx="15" cy="22" r="8" fill="none" stroke="var(--ink-900)" stroke-width="2"/><circle cx="29" cy="22" r="8" fill="none" stroke="var(--emerald-deep)" stroke-width="2"/></svg>`,
-    `<svg class="how-card__glyph" viewBox="0 0 44 44" aria-hidden="true"><path d="M10 23 L19 31 L34 14" fill="none" stroke="var(--emerald-deep)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    `<svg class="how-card__glyph" viewBox="0 0 44 44" aria-hidden="true"><rect x="6" y="6" width="32" height="32" rx="4" fill="none" stroke="var(--emerald-deep)" stroke-width="2"/><line x1="22" y1="14" x2="22" y2="30" stroke="var(--ink-paper)" stroke-width="2"/><line x1="14" y1="22" x2="30" y2="22" stroke="var(--ink-paper)" stroke-width="2"/></svg>`,
+    `<svg class="how-card__glyph" viewBox="0 0 44 44" aria-hidden="true"><polygon points="8,10 19,10 15,34 4,34" fill="none" stroke="var(--ink-paper)" stroke-width="2"/><polygon points="25,10 36,10 40,34 29,34" fill="none" stroke="var(--emerald-deep)" stroke-width="2"/></svg>`,
+    `<svg class="how-card__glyph" viewBox="0 0 44 44" aria-hidden="true"><path d="M10 23 L19 31 L34 14" fill="none" stroke="var(--emerald-deep)" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter"/></svg>`,
   ];
 
   host.innerHTML = `
@@ -346,10 +340,11 @@ function renderFeatureSections({ getIsLite, getReduced }) {
         : '';
 
       return `
-        <div class="settle-divider ${divTheme}" data-divider>
-          <div class="container settle-divider__inner">
-            <span class="settle-divider__dot settle-divider__dot--e" aria-hidden="true"></span>
-            <span class="settle-divider__dot settle-divider__dot--c" aria-hidden="true"></span>
+        <div class="settle-divider ledger-rule ${divTheme}" data-divider>
+          <div class="container ledger-rule__inner">
+            <span class="ledger-rule__left"></span>
+            <span class="ledger-rule__step" aria-hidden="true"></span>
+            <span class="ledger-rule__right"></span>
           </div>
         </div>
         <section id="${f.id}" class="section theme-${f.theme} feature ${f.side === 'left' ? 'feature--left' : ''}" data-feature-idx="${idx}">
@@ -366,7 +361,7 @@ function renderFeatureSections({ getIsLite, getReduced }) {
               </div>
               <div class="feature__stage-wrap">
                 <div class="stage-panel" data-stage-panel>
-                  <div class="stage-panel__grid" aria-hidden="true"></div>
+                  <div class="stage-panel__edge" aria-hidden="true"></div>
                   <div class="stage-panel__art" data-stage-art></div>
                   <div class="stage-panel__caption">
                     <h3 class="stage-panel__title" data-stage-title></h3>
@@ -401,7 +396,6 @@ function renderFeatureSections({ getIsLite, getReduced }) {
     };
 
     mountScene(f.scene);
-    attachStageParallax(panel, art, getIsLite, reduced);
 
     sec.querySelectorAll('.scene-toggle__btn').forEach((btn) => {
       btn.addEventListener('click', () => {

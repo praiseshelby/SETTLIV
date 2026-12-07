@@ -20,3 +20,7 @@ void replaceUrlToWelcome() {
   final origin = web.window.location.origin;
   web.window.history.replaceState(null, '', '$origin/#/welcome');
 }
+
+void navigateToLandingRoot() {
+  web.window.location.assign('/');
+}

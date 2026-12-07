@@ -5,22 +5,22 @@ const PRINCIPLES = [
   {
     title: 'Free core',
     body: 'Core expense splitting, groups, balances, and monthly insights are free.',
-    svg: `<svg class="principle-svg" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="22" fill="none" stroke="var(--emerald)" stroke-width="2"/><circle cx="32" cy="32" r="6" fill="var(--emerald)"/></svg>`,
+    svg: `<svg class="principle-svg" viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="14" width="36" height="36" rx="4" fill="none" stroke="var(--emerald)" stroke-width="2"/><polygon points="24,22 31,22 29,42 22,42" fill="var(--emerald)"/><polygon points="35,22 42,22 44,42 37,42" fill="var(--coral)"/></svg>`,
   },
   {
     title: 'No ads or upsells',
     body: 'No ad banners, no promoted credit offers, and no paywalled basic splits.',
-    svg: `<svg class="principle-svg" viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="14" width="36" height="36" rx="10" fill="none" stroke="var(--white)" stroke-width="2"/><line x1="20" y1="44" x2="44" y2="20" stroke="var(--coral)" stroke-width="2.5"/></svg>`,
+    svg: `<svg class="principle-svg" viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="14" width="36" height="36" rx="4" fill="none" stroke="var(--white)" stroke-width="2"/><line x1="20" y1="44" x2="44" y2="20" stroke="var(--coral)" stroke-width="2.5"/></svg>`,
   },
   {
     title: 'Private by default',
     body: 'Cloud accounts use Supabase row-level security; guest demo data stays on your device.',
-    svg: `<svg class="principle-svg" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="22" fill="none" stroke="var(--emerald)" stroke-width="1.5" stroke-dasharray="4 4"/><circle cx="32" cy="32" r="10" fill="var(--emerald)"/></svg>`,
+    svg: `<svg class="principle-svg" viewBox="0 0 64 64" aria-hidden="true"><polygon points="32,12 52,22 52,40 32,52 12,40 12,22" fill="none" stroke="var(--emerald)" stroke-width="2"/><rect x="25" y="25" width="14" height="14" rx="2" fill="var(--emerald)"/></svg>`,
   },
   {
     title: 'Built for people who split things',
     body: 'Rupees, integer paise, lakh/crore grouping, and UPI settlement built in from day one.',
-    svg: `<svg class="principle-svg" viewBox="0 0 64 64" aria-hidden="true"><circle cx="24" cy="32" r="10" fill="none" stroke="var(--emerald)" stroke-width="2"/><circle cx="40" cy="32" r="10" fill="none" stroke="var(--coral)" stroke-width="2"/></svg>`,
+    svg: `<svg class="principle-svg" viewBox="0 0 64 64" aria-hidden="true"><polygon points="14,18 28,18 24,46 10,46" fill="none" stroke="var(--emerald)" stroke-width="2"/><polygon points="36,18 50,18 54,46 40,46" fill="none" stroke="var(--coral)" stroke-width="2"/></svg>`,
   },
 ];
 

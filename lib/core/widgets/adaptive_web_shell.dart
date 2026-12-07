@@ -11,6 +11,7 @@ import '../widgets/aurora_background.dart';
 import '../widgets/person_avatar.dart';
 import '../../data/repositories/in_memory_app_repository.dart';
 import 'first_visit_compatibility_card.dart';
+import 'guest_back_to_home_button.dart';
 
 class AdaptiveWebShell extends ConsumerStatefulWidget {
   final StatefulNavigationShell navigationShell;
@@ -106,6 +107,8 @@ class _AdaptiveWebShellState extends ConsumerState<AdaptiveWebShell> {
                               // Wordmark beside menu button
                               const SettlivWordmark(fontSize: 20, trackingFactor: 0.24),
                               const Spacer(),
+                              const GuestBackToHomeButton(compact: true),
+                              const SizedBox(width: 8),
                               // Add button
                               Material(
                                 color: theme.primaryButtonBg,
@@ -237,7 +240,14 @@ class _AdaptiveWebShellState extends ConsumerState<AdaptiveWebShell> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: 12),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: GuestBackToHomeButton(),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
 
                       // Primary "Add expense" button
                       _SidebarAddExpenseButton(

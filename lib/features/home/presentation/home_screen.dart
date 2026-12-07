@@ -187,6 +187,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return ScreenScaffold(
       header: ScreenHeader(
         title: getTimeGreeting(now),
+        titleBlockKey: const Key('home-greeting-block'),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
         subtitle: Text(
           dateStr,
           style: AppTypography.caption.copyWith(
@@ -200,23 +202,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             button: true,
             label: 'Profile and Settings',
             child: InkWell(
+              key: const Key('home-header-avatar'),
               onTap: () {
                 HapticFeedback.selectionClick();
                 context.push('/settings');
               },
               borderRadius: BorderRadius.circular(999),
               child: Container(
-                width: 44,
-                height: 44,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
                   color: theme.surface,
                   shape: BoxShape.circle,
                   border: Border.all(color: theme.hairline),
                 ),
-                padding: const EdgeInsets.all(3),
+                padding: const EdgeInsets.all(2),
                 child: PersonAvatar(
                   person: currentUser,
-                  size: 38,
+                  size: 34,
                   showRing: false,
                 ),
               ),

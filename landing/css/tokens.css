@@ -1,37 +1,59 @@
-/* SITE SPEC v2 — Colour Tokens, Typography & Grid (ONLY file with hex values) */
+/* VISUAL SYSTEM — Colour Tokens, Typography, Liquid Glass & Grid (ONLY file with hex values) */
+@font-face {
+  font-family: 'BricolageFallback';
+  src: local('Arial Black'), local('Segoe UI Bold'), local('Helvetica Neue Bold'), local('Liberation Sans Bold');
+  size-adjust: 98%;
+  ascent-override: 94%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+}
+
 :root {
-  /* Dark navy base (not black) */
-  --ink-900: #0B1230;
-  --ink-800: #121B45;
-  --ink-700: #1A2556;
+  /* Graphite surfaces */
+  --graphite: #08090D;
+  --surface-1: #0E1016;
+  --surface-2: #151823;
+  --ink-900: #08090D;
+  --ink-800: #0E1016;
+  --ink-700: #151823;
 
   /* Light paper surfaces */
-  --paper: #F2F5FA;
-  --paper-2: #E6ECF5;
+  --paper: #EDEFF3;
+  --paper-2: #E2E5EB;
+  --ink-paper: #0B0D14;
 
-  /* Ink & secondary text */
-  --white: #F7FAFF;
-  --text-2-dark: #B3BCD6;
-  --text-2-paper: #4A5573;
+  /* Text & muted */
+  --white: #F4F6FA;
+  --muted: #9AA3B5;
+  --text-2-dark: #9AA3B5;
+  --text-2-paper: #424B5E;
 
-  /* Accents */
+  /* Semantic accents */
   --emerald: #19E3A1;
   --emerald-deep: #0AA878;
   --coral: #FF6A55;
-  --lime: #D4FF3A;
 
-  /* Hairlines & surfaces */
-  --hairline-dark: rgba(247, 250, 255, 0.14);
-  --hairline-paper: rgba(11, 18, 48, 0.12);
-  --nav-scrolled: rgba(11, 18, 48, 0.88);
-  --glow-emerald: rgba(25, 227, 161, 0.14);
-  --glow-coral: rgba(255, 106, 85, 0.10);
-  --grid-line-dark: rgba(247, 250, 255, 0.045);
-  --shadow-3d-a: rgba(11, 18, 48, 0.24);
-  --shadow-3d-b: rgba(11, 18, 48, 0.14);
+  /* Pearl-chrome gradient */
+  --pearl-chrome: linear-gradient(135deg, #fff 0%, #C9D1E0 35%, #8E98AE 55%, #E9EDF5 80%, #fff 100%);
+
+  /* Hairlines & light-field glows (<= 25% opacity) */
+  --hairline-dark: rgba(255, 255, 255, 0.08);
+  --hairline-paper: rgba(11, 13, 20, 0.12);
+  --glow-emerald: rgba(25, 227, 161, 0.20);
+  --glow-coral: rgba(255, 106, 85, 0.15);
+  --glow-pearl: rgba(233, 237, 245, 0.08);
+
+  /* Liquid glass spec */
+  --glass-bg: rgba(255, 255, 255, 0.055);
+  --glass-bg-nav: rgba(14, 16, 22, 0.72);
+  --glass-edge: linear-gradient(135deg, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0.10) 45%, rgba(255, 255, 255, 0.04) 100%);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  --glass-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.6);
+  --shadow-3d-a: rgba(0, 0, 0, 0.32);
+  --shadow-3d-b: rgba(0, 0, 0, 0.18);
 
   /* Typography */
-  --font-display: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
+  --font-display: 'Bricolage Grotesque', 'BricolageFallback', system-ui, -apple-system, sans-serif;
   --font-serif: 'Instrument Serif', Georgia, serif;
   --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;

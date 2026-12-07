@@ -1,4 +1,5 @@
 import { APP_URL, COPY, appLink } from './site-config.js';
+import { ledgerStepSvg, wordmarkHtml } from './brand.js';
 
 export function initNav() {
   const navHost = document.getElementById('site-nav');
@@ -23,24 +24,21 @@ export function initNav() {
   navHost.innerHTML = `
     <div class="container site-nav__inner">
       <a href="/" class="lockup" aria-label="Settliv home">
-        <svg class="lockup__svg" viewBox="0 0 28 28" aria-hidden="true">
-          <circle class="lockup__ring" cx="14" cy="14" r="11" />
-          <circle class="lockup__pulse" cx="14" cy="14" r="11" />
-          <circle class="lockup__dot lockup__dot--e" cx="25" cy="14" r="3" />
-          <circle class="lockup__dot lockup__dot--c" cx="3" cy="14" r="3" />
-        </svg>
-        <span class="lockup__wordmark">SETTLIV</span>
+        ${ledgerStepSvg({ size: 26, animated: true })}
+        ${wordmarkHtml()}
       </a>
 
       <nav class="site-nav__center" aria-label="Primary">
         <a href="/features" class="site-nav__link"${isFeatures ? ' aria-current="page"' : ''}>${COPY.nav.features}</a>
         <a href="/about" class="site-nav__link"${isAbout ? ' aria-current="page"' : ''}>${COPY.nav.about}</a>
-        <a href="${tryHref}" class="site-nav__link">${COPY.nav.tryIt}</a>
+        <a href="${tryHref}" class="site-nav__link site-nav__link--try">${COPY.nav.tryIt} <span class="nav-tag">NO SIGNUP</span></a>
       </nav>
 
       <div class="site-nav__right">${rightHtml}</div>
 
-      <button type="button" class="site-nav__burger" aria-expanded="false" aria-controls="nav-sheet">Menu</button>
+      <button type="button" class="site-nav__burger" aria-expanded="false" aria-controls="nav-sheet" aria-label="Open menu">
+        <span class="burger-lines" aria-hidden="true"><span></span><span></span></span>
+      </button>
     </div>
   `;
 
@@ -65,9 +63,9 @@ export function initNav() {
   }
   sheet.innerHTML = `
     <button type="button" class="nav-sheet__close" aria-label="Close menu">Close</button>
+    <a href="${tryHref}" class="nav-sheet__try">${COPY.nav.tryIt} <span class="nav-tag">NO SIGNUP</span></a>
     <a href="/features">${COPY.nav.features}</a>
     <a href="/about">${COPY.nav.about}</a>
-    <a href="${tryHref}">${COPY.nav.tryIt}</a>
     ${
       hasSession
         ? `<a href="${APP_URL}" class="nav-sheet__cta">Open Settliv</a>`
@@ -125,7 +123,7 @@ export function initNav() {
   updateScroll();
   window.addEventListener('scroll', updateScroll, { passive: true });
 
-  initLockupOrbit(navHost.querySelector('.lockup'));
+  initLedgerStepLockup(navHost.querySelector('.ledger-step'));
   initDebugTools();
 
   window.addEventListener('pagehide', () => {
@@ -134,57 +132,17 @@ export function initNav() {
   }, { once: true });
 }
 
-function initLockupOrbit(lockup) {
-  if (!lockup) return;
-  const dotE = lockup.querySelector('.lockup__dot--e');
-  const dotC = lockup.querySelector('.lockup__dot--c');
-  const pulse = lockup.querySelector('.lockup__pulse');
-  if (!dotE || !dotC || !pulse) return;
-  if (document.documentElement.classList.contains('is-reduced-motion')) return;
-
-  let angleE = 0;
-  let angleC = Math.PI;
-  let hovering = false;
-  let lastTime = performance.now();
-  let lastPulse = lastTime;
-  let rafId = 0;
-
-  lockup.addEventListener('mouseenter', () => { hovering = true; });
-  lockup.addEventListener('mouseleave', () => { hovering = false; });
-
-  const tick = (now) => {
-    rafId = requestAnimationFrame(tick);
-    if (document.hidden || document.documentElement.classList.contains('is-reduced-motion')) {
-      lastTime = now;
-      return;
-    }
-    const dt = Math.min(0.05, (now - lastTime) / 1000);
-    lastTime = now;
-
-    if (hovering) {
-      const target = -Math.PI / 2;
-      angleE += (target - angleE) * 0.14;
-      angleC += (target - angleC) * 0.14;
-    } else {
-      angleE += dt * 0.72;
-      angleC += dt * 1.15;
-    }
-
-    dotE.setAttribute('cx', (14 + Math.cos(angleE) * 11).toFixed(2));
-    dotE.setAttribute('cy', (14 + Math.sin(angleE) * 11).toFixed(2));
-    dotC.setAttribute('cx', (14 + Math.cos(angleC) * 11).toFixed(2));
-    dotC.setAttribute('cy', (14 + Math.sin(angleC) * 11).toFixed(2));
-
-    if (now - lastPulse >= 8000) {
-      lastPulse = now;
-      pulse.classList.remove('is-pulsing');
-      void pulse.getBoundingClientRect();
-      pulse.classList.add('is-pulsing');
-    }
-  };
-
-  rafId = requestAnimationFrame(tick);
-  window.addEventListener('pagehide', () => cancelAnimationFrame(rafId), { once: true });
+function initLedgerStepLockup(svg) {
+  if (!svg) return;
+  if (document.documentElement.classList.contains('is-reduced-motion')) {
+    svg.classList.add('is-settled');
+    return;
+  }
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      svg.classList.add('is-settled');
+    });
+  });
 }
 
 function initDebugTools() {

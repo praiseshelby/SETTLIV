@@ -7,6 +7,7 @@
     (function(){try{var n=Math.floor(Date.now()/1000);for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&/^sb-.*-auth-token$/.test(k)){var d=JSON.parse(localStorage.getItem(k)||'null');if(d&&d.access_token&&(!d.expires_at||d.expires_at>n)){document.documentElement.classList.add('has-session');break;}}}}catch(_){}})();
   </script>
   <title>Features — Settliv</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <meta name="description" content="Everything Settliv does: shared groups, four split modes, Quick add, Paste bank SMS, UPI settlement, insights, budgets and privacy.">
   <link rel="canonical" href="https://settliv.vercel.app/features">
   <meta property="og:title" content="Features — Settliv">
@@ -44,7 +45,7 @@
 
     <div id="features-list"></div>
 
-    <div class="settle-divider" data-divider><div class="container settle-divider__inner"><span class="settle-divider__dot settle-divider__dot--e" aria-hidden="true"></span><span class="settle-divider__dot settle-divider__dot--c" aria-hidden="true"></span></div></div>
+    <div class="settle-divider ledger-rule" data-divider><div class="container ledger-rule__inner"><span class="ledger-rule__left"></span><span class="ledger-rule__step" aria-hidden="true"></span><span class="ledger-rule__right"></span></div></div>
 
     <section id="features-closing" class="section theme-ink-800 closing-band" aria-label="Get started"></section>
   </main>

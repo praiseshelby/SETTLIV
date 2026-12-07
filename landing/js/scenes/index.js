@@ -19,13 +19,13 @@ export const SCENES = {
   settle: {
     tab: 'SETTLE',
     bgToken: 'ink-800',
-    title: 'Fewer payments.',
+    title: 'Debts are netted.',
     sub: 'Debts are netted before anyone pays.',
     mount: mountSettle,
   },
   upi: {
     tab: 'UPI',
-    bgToken: 'lime',
+    bgToken: 'emerald',
     title: 'Settle over UPI.',
     sub: 'Opens your UPI app with the amount prefilled.',
     mount: mountUpi,

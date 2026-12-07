@@ -90,7 +90,7 @@ const FEATURE_CAPABILITIES = [
     eyebrow: 'SETTLING UP & UPI',
     titlePrefix: 'Netted before you ',
     titleAccent: 'pay.',
-    body: 'Group balances are simplified into direct transfers so there are fewer payments. Tap Settle up to open your UPI app with the amount prefilled, or mark cash settled.',
+    body: 'Group balances are netted into direct transfers before anyone pays. Tap Settle up to open your UPI app with the amount prefilled, or mark cash settled.',
     rows: [
       ['Debt netting', 'App & Web', 'BalanceEngine simplification'],
       ['UPI settlement', 'App & Web', 'Deep-link on phone; copies ID on desktop'],
@@ -251,7 +251,7 @@ function renderCapabilities(reduced) {
       ? `<a href="#${c.next.id}" class="feature-next mono-label">Next: ${c.next.label} &rarr;</a>`
       : '';
     return `
-      <div class="settle-divider ${divCls}" data-divider><div class="container settle-divider__inner"><span class="settle-divider__dot settle-divider__dot--e" aria-hidden="true"></span><span class="settle-divider__dot settle-divider__dot--c" aria-hidden="true"></span></div></div>
+      <div class="settle-divider ledger-rule ${divCls}" data-divider><div class="container ledger-rule__inner"><span class="ledger-rule__left"></span><span class="ledger-rule__step" aria-hidden="true"></span><span class="ledger-rule__right"></span></div></div>
       <section id="${c.id}" class="section theme-${c.theme} feature ${c.side === 'left' ? 'feature--left' : ''}">
         <div class="container">
           <div class="grid-12 feature__grid">

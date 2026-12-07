@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../layout/adaptive_layout.dart';
 import '../navigation/back_navigation.dart';
+import '../profile/experience_mode.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_typography.dart';
 import 'glass_surface.dart';
+import 'guest_back_to_home_button.dart';
 
 class ScreenHeader extends StatelessWidget {
   final String title;
@@ -13,6 +16,8 @@ class ScreenHeader extends StatelessWidget {
   final Widget? leading;
   final List<Widget>? actions;
   final VoidCallback? onBack;
+  final EdgeInsetsGeometry? padding;
+  final Key? titleBlockKey;
 
   const ScreenHeader({
     super.key,
@@ -22,12 +27,17 @@ class ScreenHeader extends StatelessWidget {
     this.leading,
     this.actions,
     this.onBack,
+    this.padding,
+    this.titleBlockKey,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = context.settliv;
     final isCompact = AdaptiveLayout.isCompact(context);
+    final hasScope =
+        context.findAncestorWidgetOfExactType<UncontrolledProviderScope>() !=
+            null;
 
     String? currentPath;
     try {
@@ -114,13 +124,17 @@ class ScreenHeader extends StatelessWidget {
       }
     }
 
+    final compactActions = actions ?? const <Widget>[];
+    final inlineActionsOnCompact = compactActions.length <= 1;
+
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-        isCompact ? 20 : 36,
-        isCompact ? 12 : 40,
-        isCompact ? 20 : 36,
-        isCompact ? 16 : 24,
-      ),
+      padding: padding ??
+          EdgeInsets.fromLTRB(
+            isCompact ? 20 : 36,
+            isCompact ? 12 : 40,
+            isCompact ? 20 : 36,
+            isCompact ? 12 : 24,
+          ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -135,8 +149,9 @@ class ScreenHeader extends StatelessWidget {
             ),
             const SizedBox(height: 4),
           ],
-          // Title row with optional leading, back button, & actions
+          // Title + subtitle block in one Row with trailing actions, vertically centered
           Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               if (leading != null) ...[
                 leading!,
@@ -145,19 +160,49 @@ class ScreenHeader extends StatelessWidget {
                 backWidget,
               ],
               Expanded(
-                child: Text(
-                  title,
-                  style: AppTypography.screenTitle.copyWith(
-                    color: theme.ink,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                child: Column(
+                  key: titleBlockKey,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      style: AppTypography.screenTitle.copyWith(
+                        color: theme.ink,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (subtitle != null) ...[
+                      SizedBox(height: isCompact ? 3 : 6),
+                      subtitle!,
+                    ],
+                  ],
                 ),
               ),
-              if (!isCompact && actions != null) ...actions!,
+              if (hasScope)
+                Consumer(
+                  builder: (context, ref, _) {
+                    final effective = ref.watch(effectiveExperienceProvider);
+                    if (effective != EffectiveExperience.app) {
+                      return const SizedBox.shrink();
+                    }
+                    return const Padding(
+                      padding: EdgeInsets.only(left: 8),
+                      child: GuestBackToHomeButton(compact: true),
+                    );
+                  },
+                ),
+              if (!isCompact && compactActions.isNotEmpty) ...[
+                const SizedBox(width: 8),
+                ...compactActions,
+              ] else if (isCompact && inlineActionsOnCompact && compactActions.isNotEmpty) ...[
+                const SizedBox(width: 8),
+                ...compactActions,
+              ],
             ],
           ),
-          if (isCompact && actions != null && actions!.isNotEmpty) ...[
+          if (isCompact && !inlineActionsOnCompact) ...[
             const SizedBox(height: 8),
             Align(
               alignment: Alignment.centerRight,
@@ -166,13 +211,9 @@ class ScreenHeader extends StatelessWidget {
                 runSpacing: 6,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 alignment: WrapAlignment.end,
-                children: actions!,
+                children: compactActions,
               ),
             ),
-          ],
-          if (subtitle != null) ...[
-            const SizedBox(height: 6),
-            subtitle!,
           ],
         ],
       ),
