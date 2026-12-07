@@ -1,7 +1,8 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
-/// Ledger Step logomark: two opposite-skew parallelogram slabs separated by a 4-unit seam.
+/// Abstract logomark: a circle cut by a diagonal ribbon (single colour, CustomPainter).
 class SettlivLogomark extends StatelessWidget {
   final double size;
   final Color? color;
@@ -9,51 +10,75 @@ class SettlivLogomark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.settliv;
+    final c = color ?? context.settliv.ink;
     return RepaintBoundary(
       child: SizedBox(
         width: size,
         height: size,
-        child: CustomPaint(
-          painter: _LogomarkPainter(
-            emerald: color ?? theme.emerald,
-            coral: color ?? theme.coral,
-          ),
-        ),
+        child: CustomPaint(painter: _LogomarkPainter(c)),
       ),
     );
   }
 }
 
 class _LogomarkPainter extends CustomPainter {
-  final Color emerald;
-  final Color coral;
-  _LogomarkPainter({required this.emerald, required this.coral});
+  final Color color;
+  _LogomarkPainter(this.color);
 
   @override
   void paint(Canvas canvas, Size size) {
-    final sx = size.width / 28.0;
-    final sy = size.height / 28.0;
+    final strokeW = size.width * 0.065;
+    final cx = size.width / 2;
+    final cy = size.height / 2;
+    final r = size.width * 0.42;
 
-    final leftSlab = Path()
-      ..moveTo(5 * sx, 5 * sy)
-      ..lineTo(12 * sx, 5 * sy)
-      ..lineTo(10 * sx, 23 * sy)
-      ..lineTo(3 * sx, 23 * sy)
+    final strokePaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeW
+      ..strokeCap = StrokeCap.round;
+
+    final fillPaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+
+    // Clip subsequent drawing to circle interior
+    canvas.save();
+    canvas.clipPath(
+      Path()
+        ..addOval(
+          Rect.fromCircle(center: Offset(cx, cy), radius: r - strokeW / 2),
+        ),
+    );
+
+    // Ribbon: a diagonal band (parallelogram) from top-left to bottom-right
+    final halfBand = size.width * 0.085;
+    const angle = math.pi / 4; // 45°
+    final cosA = math.cos(angle);
+    final sinA = math.sin(angle);
+    // Normal to the ribbon direction is perpendicular to the diagonal
+    final nx = sinA * halfBand;
+    final ny = cosA * halfBand;
+
+    // Ribbon runs along the diagonal; extend beyond the circle bounds
+    const ext = 1.5; // extend factor beyond size
+    final p1 = Offset(-size.width * ext, -size.height * ext);
+    final p2 = Offset(size.width * ext, size.height * ext);
+
+    final ribbonPath = Path()
+      ..moveTo(p1.dx - nx, p1.dy + ny)
+      ..lineTo(p2.dx - nx, p2.dy + ny)
+      ..lineTo(p2.dx + nx, p2.dy - ny)
+      ..lineTo(p1.dx + nx, p1.dy - ny)
       ..close();
 
-    final rightSlab = Path()
-      ..moveTo(16 * sx, 5 * sy)
-      ..lineTo(23 * sx, 5 * sy)
-      ..lineTo(25 * sx, 23 * sy)
-      ..lineTo(18 * sx, 23 * sy)
-      ..close();
+    canvas.drawPath(ribbonPath, fillPaint);
+    canvas.restore();
 
-    canvas.drawPath(leftSlab, Paint()..color = emerald..style = PaintingStyle.fill);
-    canvas.drawPath(rightSlab, Paint()..color = coral..style = PaintingStyle.fill);
+    // Draw circle outline on top
+    canvas.drawCircle(Offset(cx, cy), r, strokePaint);
   }
 
   @override
-  bool shouldRepaint(_LogomarkPainter old) =>
-      old.emerald != emerald || old.coral != coral;
+  bool shouldRepaint(_LogomarkPainter old) => old.color != color;
 }

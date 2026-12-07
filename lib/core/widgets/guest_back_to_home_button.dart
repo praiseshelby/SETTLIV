@@ -9,7 +9,6 @@ import '../auth/oauth_web_helper_stub.dart'
     if (dart.library.js_interop) '../auth/oauth_web_helper_web.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_typography.dart';
-import 'settliv_logomark.dart';
 
 /// Guest-only "Back to home" control.
 /// Renders ONLY when [authStateProvider] is [AuthGuest]; returns [SizedBox.shrink]
@@ -64,7 +63,11 @@ class GuestBackToHomeButton extends ConsumerWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const SettlivLogomark(size: 14),
+                      _LedgerStepIcon(
+                        size: 14,
+                        emerald: theme.emerald,
+                        coral: theme.coral,
+                      ),
                       SizedBox(width: compact ? 5 : 7),
                       Text(
                         'Back to home',
@@ -141,4 +144,58 @@ class _ChamferGlassPainter extends CustomPainter {
   @override
   bool shouldRepaint(_ChamferGlassPainter old) =>
       old.chamfer != chamfer || old.fill != fill || old.border != border;
+}
+
+class _LedgerStepIcon extends StatelessWidget {
+  final double size;
+  final Color emerald;
+  final Color coral;
+
+  const _LedgerStepIcon({
+    required this.size,
+    required this.emerald,
+    required this.coral,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(
+        painter: _LedgerStepPainter(emerald: emerald, coral: coral),
+      ),
+    );
+  }
+}
+
+class _LedgerStepPainter extends CustomPainter {
+  final Color emerald;
+  final Color coral;
+
+  const _LedgerStepPainter({required this.emerald, required this.coral});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final sx = size.width / 28.0;
+    final sy = size.height / 28.0;
+    final left = Path()
+      ..moveTo(5 * sx, 5 * sy)
+      ..lineTo(12 * sx, 5 * sy)
+      ..lineTo(10 * sx, 23 * sy)
+      ..lineTo(3 * sx, 23 * sy)
+      ..close();
+    final right = Path()
+      ..moveTo(16 * sx, 5 * sy)
+      ..lineTo(23 * sx, 5 * sy)
+      ..lineTo(25 * sx, 23 * sy)
+      ..lineTo(18 * sx, 23 * sy)
+      ..close();
+    canvas.drawPath(left, Paint()..color = emerald);
+    canvas.drawPath(right, Paint()..color = coral);
+  }
+
+  @override
+  bool shouldRepaint(_LedgerStepPainter old) =>
+      old.emerald != emerald || old.coral != coral;
 }

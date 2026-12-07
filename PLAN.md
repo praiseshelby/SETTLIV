@@ -1084,3 +1084,10 @@ Project root: C:\Users\shelb\Downloads\SETTLIV-X. Never read, write or run anyth
   - Playwright E2E (`npm test --prefix tools/e2e`): **18 passed, 0 failed** across routes, viewports (`320`–`1920`), reduced-motion, E5 mouse sweep, E7 footer scatter-settle, and D2 guest Back to home.
   - Dist crawl: 0 broken local refs, 0 unexpected external hosts, 0 secrets.
   - `node tools/perf.mjs` (headless Chromium software rendering): unthrottled `p95=33.4ms`, `maxLong=126ms`; 4x CPU throttled `p95=50.1ms`, `maxLong=710ms` (relative signal only, not real GPU numbers).
+
+---
+
+## PROTECTED (applies from now on)
+- The in-app intro/transition ("Settle": two colour currents collide, letters settle, screen splits through the wordmark) and its splash/loading screen (`web/index.html`, `lib/intro_handshake_*.dart`, `lib/core/widgets/settle_orbit_splash.dart`, `lib/core/widgets/settliv_wordmark.dart`, `lib/core/widgets/settliv_logomark.dart`) are OFF LIMITS: do not edit their code, assets, timing, colours, or wordmark.
+- The new brand motif, loader, and joined-T wordmark apply ONLY to the static landing site and the auth screen. The Prompt 32 permission in section C4 to swap splash/header assets inside the signed-in app is REVOKED.
+- Reverted `lib/core/widgets/settliv_logomark.dart` to `55acc0c` (`p31-step8`) and gave `GuestBackToHomeButton` its own private `_LedgerStepIcon`.
