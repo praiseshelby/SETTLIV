@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/onboarding/presentation/guest_tour_offer.dart';
+import '../../features/onboarding/presentation/phone_app_view_offer_sheet.dart';
 import '../auth/auth_provider.dart';
 import '../auth/auth_repository.dart';
 import '../auth/demo_session_stub.dart'
     if (dart.library.js_interop) '../auth/demo_session_web.dart';
 import '../auth/display_name_prompt_sheet.dart';
 import '../auth/sharing_needs_account_sheet.dart';
+import '../profile/app_view_offer_store_stub.dart'
+    if (dart.library.js_interop) '../profile/app_view_offer_store_web.dart';
 import '../profile/experience_mode.dart';
 import '../theme/motion_tokens.dart';
 import 'adaptive_web_shell.dart';
@@ -16,10 +19,12 @@ import 'demo_reminder_toast.dart';
 
 class ExperienceShell extends ConsumerStatefulWidget {
   final StatefulNavigationShell navigationShell;
+  final bool forceOverlayQueueInTests;
 
   const ExperienceShell({
     super.key,
     required this.navigationShell,
+    this.forceOverlayQueueInTests = false,
   });
 
   @override
@@ -34,6 +39,8 @@ class _ExperienceShellState extends ConsumerState<ExperienceShell>
   final Set<String> _promptedNameUserIds = {};
   bool _handledSharingGate = false;
   bool _tourOfferScheduled = false;
+  bool _appViewOfferScheduled = false;
+  bool _overlayQueueRunning = false;
   bool _showDemoReminderToast = false;
 
   @override
@@ -51,42 +58,83 @@ class _ExperienceShellState extends ConsumerState<ExperienceShell>
       if (!mounted) return;
       _maybePromptDisplayName(ref.read(authStateProvider));
       _maybeShowSharingGate();
-      _maybeHandleGuestTourAndReminder(ref.read(authStateProvider));
+      _processOverlayQueue(ref.read(authStateProvider));
     });
   }
 
-  Future<void> _maybeHandleGuestTourAndReminder(AuthStatus status) async {
-    if (!mounted) return;
-    if (status is! AuthGuest) return;
-    if (ref.read(onboardingPendingProvider)) return;
-
-    if (DemoSession.isTourReminderPending && !DemoSession.hasShownReminderToast) {
-      DemoSession.setTourReminderPending(false);
-      DemoSession.markReminderToastShown();
-      setState(() => _showDemoReminderToast = true);
+  /// Sequential overlay queue:
+  /// 1) onboarding / guest tour offer
+  /// 2) phone-only app-view offer (30-day gated)
+  /// 3) 4s demo reminder toast
+  /// Never shows two overlay/modal surfaces at the same time.
+  Future<void> _processOverlayQueue(AuthStatus status) async {
+    if (!mounted || _overlayQueueRunning) return;
+    if (!widget.forceOverlayQueueInTests &&
+        WidgetsBinding.instance.runtimeType.toString().contains('Test')) {
       return;
     }
+    if (ref.read(onboardingPendingProvider)) return;
+    if (status is AuthSignedOut) return;
 
-    if (WidgetsBinding.instance.runtimeType.toString().contains('Test')) return;
-    if (_tourOfferScheduled) return;
-    final prefs = ref.read(sharedPreferencesProvider);
-    final alreadyOffered =
-        prefs?.getBool(OnboardingPendingNotifier.guestOfferShownKey) ?? false;
-    if (alreadyOffered || DemoSession.hasMadeTourChoice) return;
+    _overlayQueueRunning = true;
+    try {
+      // Stage 1: guest tour offer (when guest has not yet been offered)
+      if (status is AuthGuest && !_tourOfferScheduled) {
+        final prefs = ref.read(sharedPreferencesProvider);
+        final alreadyOffered =
+            prefs?.getBool(OnboardingPendingNotifier.guestOfferShownKey) ??
+                false;
+        if (!alreadyOffered && !DemoSession.hasMadeTourChoice) {
+          _tourOfferScheduled = true;
+          DemoSession.markTourChoiceMade();
+          await ref
+              .read(onboardingPendingProvider.notifier)
+              .markGuestTourOffered();
+          if (!mounted) return;
 
-    _tourOfferScheduled = true;
-    DemoSession.markTourChoiceMade();
-    await ref.read(onboardingPendingProvider.notifier).markGuestTourOffered();
-    if (!mounted) return;
+          final choice = await showGuestTourOfferDialog(context);
+          if (!mounted) return;
+          if (choice == 'tour') {
+            DemoSession.setTourReminderPending(true);
+            await ref.read(onboardingPendingProvider.notifier).startGuestTour();
+            if (mounted) context.go('/tour');
+            return;
+          } else {
+            DemoSession.setTourReminderPending(false);
+          }
+        }
+      }
 
-    final choice = await showGuestTourOfferDialog(context);
-    if (!mounted) return;
-    if (choice == 'tour') {
-      DemoSession.setTourReminderPending(true);
-      await ref.read(onboardingPendingProvider.notifier).startGuestTour();
-      if (mounted) context.go('/tour');
-    } else {
-      DemoSession.setTourReminderPending(false);
+      // Stage 2: phone-only app-view offer (after onboarding/tour/skip or returning sign-in)
+      final profile = ref.read(deviceProfileProvider);
+      final currentMode = ref.read(experienceModeProvider);
+      if (!_appViewOfferScheduled &&
+          currentMode != ExperienceMode.app &&
+          AppViewOfferStore.shouldShowOffer(isPhone: profile.isPhone)) {
+        _appViewOfferScheduled = true;
+        final choice = await showPhoneAppViewOfferSheet(context);
+        if (!mounted) return;
+        final savedChoice = choice == 'app' ? 'app' : 'web';
+        AppViewOfferStore.save(savedChoice);
+        if (savedChoice == 'app') {
+          ref
+              .read(experienceModeProvider.notifier)
+              .setMode(ExperienceMode.app);
+        }
+      }
+
+      // Stage 3: 4s demo reminder toast (guest only, after prior modals close)
+      if (status is AuthGuest &&
+          DemoSession.isTourReminderPending &&
+          !DemoSession.hasShownReminderToast) {
+        DemoSession.setTourReminderPending(false);
+        DemoSession.markReminderToastShown();
+        if (mounted) {
+          setState(() => _showDemoReminderToast = true);
+        }
+      }
+    } finally {
+      _overlayQueueRunning = false;
     }
   }
 
@@ -127,8 +175,17 @@ class _ExperienceShellState extends ConsumerState<ExperienceShell>
   Widget build(BuildContext context) {
     ref.listen<AuthStatus>(authStateProvider, (_, next) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _maybePromptDisplayName(next);
+        if (!mounted) return;
+        _maybePromptDisplayName(next);
+        _processOverlayQueue(next);
       });
+    });
+    ref.listen<bool>(onboardingPendingProvider, (prev, next) {
+      if (prev == true && next == false) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _processOverlayQueue(ref.read(authStateProvider));
+        });
+      }
     });
     final effective = ref.watch(effectiveExperienceProvider);
     final profile = ref.watch(deviceProfileProvider);

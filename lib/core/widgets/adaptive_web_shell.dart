@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../layout/adaptive_layout.dart';
+import '../profile/experience_mode.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_typography.dart';
 import '../theme/theme_provider.dart';
@@ -39,9 +40,11 @@ class _AdaptiveWebShellState extends ConsumerState<AdaptiveWebShell> {
   @override
   Widget build(BuildContext context) {
     final theme = context.settliv;
+    final profile = ref.watch(deviceProfileProvider);
     final layout = AdaptiveLayout.of(context);
-    final isCompact = layout == LayoutClass.compact;
-    final isMedium = layout == LayoutClass.medium;
+    // Phones in web mode ALWAYS use the mobile web layout (never PC sidebars)
+    final isCompact = profile.isPhone || layout == LayoutClass.compact;
+    final isMedium = !profile.isPhone && layout == LayoutClass.medium;
 
     if (isCompact) {
       return _buildCompactWeb(context, theme);
@@ -330,49 +333,51 @@ class _AdaptiveWebShellState extends ConsumerState<AdaptiveWebShell> {
 
                 const Spacer(),
 
-                // Compatibility preview card
-                InkWell(
-                  onTap: () => context.push('/settings?section=experience'),
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: theme.canvas.withValues(alpha: 0.60),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: theme.hairline),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(Icons.devices_rounded, size: 16, color: theme.accent),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Compatibility preview',
-                                style: AppTypography.caption.copyWith(
-                                  color: theme.ink,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
+                // Compatibility preview card (hidden on tablets per layout policy)
+                if (!ref.watch(deviceProfileProvider).isTablet) ...[
+                  InkWell(
+                    onTap: () => context.push('/settings?section=experience'),
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: theme.canvas.withValues(alpha: 0.60),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: theme.hairline),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.devices_rounded, size: 16, color: theme.accent),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Compatibility preview',
+                                  style: AppTypography.caption.copyWith(
+                                    color: theme.ink,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
-                              ),
-                              Text(
-                                'PC · Mobile web · App',
-                                style: AppTypography.caption.copyWith(
-                                  color: theme.muted,
-                                  fontSize: 10,
+                                Text(
+                                  'PC · Mobile web · App',
+                                  style: AppTypography.caption.copyWith(
+                                    color: theme.muted,
+                                    fontSize: 10,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                        Icon(Icons.chevron_right_rounded, size: 14, color: theme.muted),
-                      ],
+                          Icon(Icons.chevron_right_rounded, size: 14, color: theme.muted),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 12),
+                  const SizedBox(height: 12),
+                ],
                 const GuestDemoStrip(variant: GuestDemoStripVariant.sidebar),
                 const SizedBox(height: 8),
 
@@ -528,12 +533,13 @@ class _AdaptiveWebShellState extends ConsumerState<AdaptiveWebShell> {
             theme: theme,
           ),
           const Spacer(),
-          IconButton(
-            icon: const Icon(Icons.devices_rounded),
-            color: theme.muted,
-            tooltip: 'Compatibility preview',
-            onPressed: () => context.push('/settings?section=experience'),
-          ),
+          if (!ref.watch(deviceProfileProvider).isTablet)
+            IconButton(
+              icon: const Icon(Icons.devices_rounded),
+              color: theme.muted,
+              tooltip: 'Compatibility preview',
+              onPressed: () => context.push('/settings?section=experience'),
+            ),
           IconButton(
             icon: const Icon(Icons.settings_rounded),
             color: theme.muted,
@@ -627,52 +633,54 @@ class _AdaptiveWebShellState extends ConsumerState<AdaptiveWebShell> {
               ),
               const Spacer(),
 
-              // Compatibility preview drawer entry
-              InkWell(
-                onTap: () {
-                  Navigator.pop(context);
-                  context.push('/settings?section=experience');
-                },
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: theme.canvas.withValues(alpha: 0.60),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: theme.hairline),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.devices_rounded, size: 18, color: theme.accent),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Compatibility preview',
-                              style: AppTypography.caption.copyWith(
-                                color: theme.ink,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
+              // Compatibility preview drawer entry (hidden on tablets)
+              if (!ref.watch(deviceProfileProvider).isTablet) ...[
+                InkWell(
+                  onTap: () {
+                    Navigator.pop(context);
+                    context.push('/settings?section=experience');
+                  },
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: theme.canvas.withValues(alpha: 0.60),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: theme.hairline),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.devices_rounded, size: 18, color: theme.accent),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Compatibility preview',
+                                style: AppTypography.caption.copyWith(
+                                  color: theme.ink,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
-                            ),
-                            Text(
-                              'PC · Mobile web · App',
-                              style: AppTypography.caption.copyWith(
-                                color: theme.muted,
-                                fontSize: 11,
+                              Text(
+                                'PC · Mobile web · App',
+                                style: AppTypography.caption.copyWith(
+                                  color: theme.muted,
+                                  fontSize: 11,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                      Icon(Icons.chevron_right_rounded, size: 16, color: theme.muted),
-                    ],
+                        Icon(Icons.chevron_right_rounded, size: 16, color: theme.muted),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 12),
+                const SizedBox(height: 12),
+              ],
             ],
           ),
         ),

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/auth/auth_provider.dart';
+import '../../../core/profile/experience_mode.dart';
 import '../../../core/auth/demo_session_stub.dart'
     if (dart.library.js_interop) '../../../core/auth/demo_session_web.dart';
 import '../../../core/auth/oauth_web_helper_stub.dart'
@@ -80,12 +81,15 @@ class _DemoNoticeScreenState extends ConsumerState<DemoNoticeScreen>
   Future<void> _createAccount() async {
     if (_submitting) return;
     DemoSession.clearEnteredDemo();
+    await ref.read(experienceModeProvider.notifier).resetOnExit();
     await ref.read(authStateProvider.notifier).exitGuestMode();
     if (mounted) context.go('/signup');
   }
 
-  void _backToHome() {
+  Future<void> _backToHome() async {
     DemoSession.clearEnteredDemo();
+    await ref.read(experienceModeProvider.notifier).resetOnExit();
+    if (!mounted) return;
     if (kIsWeb) {
       navigateToLandingRoot();
     } else if (Navigator.of(context).canPop()) {

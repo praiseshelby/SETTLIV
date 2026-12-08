@@ -494,6 +494,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
   }
 
   Future<void> _openLandingHome() async {
+    await ref.read(experienceModeProvider.notifier).resetOnExit();
     final uri = Uri.tryParse('${Uri.base.origin}/');
     if (uri != null) {
       await launchUrl(uri, webOnlyWindowName: '_self');
@@ -506,9 +507,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
     final authStatus = ref.watch(authStateProvider);
     final authRepo = ref.watch(authRepositoryProvider);
     final layoutClass = AdaptiveLayout.of(context);
-    final effectiveExp = ref.watch(effectiveExperienceProvider);
-    final isExpandedWeb =
-        effectiveExp == EffectiveExperience.web && layoutClass == LayoutClass.expanded;
+    // Auth screens always use the web layout of the device's family
+    final isExpandedWeb = layoutClass == LayoutClass.expanded;
     final showUnconfiguredNote =
         !SupabaseConfig.isSupabaseConfigured && authRepo == null;
 

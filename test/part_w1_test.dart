@@ -27,25 +27,25 @@ void main() {
       expect(desktopProfile.hardwareConcurrency, equals(8));
       expect(desktopProfile.deviceMemory, equals(16.0));
 
-      const touchProfile = DeviceProfile(
-        deviceClass: DeviceClass.touch,
+      const phoneProfile = DeviceProfile(
+        deviceClass: DeviceClass.phone,
         hardwareConcurrency: 4,
         deviceMemory: 4.0,
       );
-      expect(touchProfile.isDesktop, isFalse);
-      expect(touchProfile.isTouch, isTrue);
+      expect(phoneProfile.isDesktop, isFalse);
+      expect(phoneProfile.isTouch, isTrue);
     });
 
-    test('Mode resolution table: desktop+none->Web, desktop+app->App, desktop+web->Web, touch+none->App, touch+app->App, touch+web->Web', () {
-      // Test matrix per Task X rules:
+    test('Mode resolution table: desktop+auto->Web, desktop+app->App, desktop+web->Web, phone+auto->Web, phone+app->App, phone+web->Web', () {
+      // Test matrix per P38 layout policy:
       final matrix = [
         (DeviceClass.desktop, ExperienceMode.auto, EffectiveExperience.web),
         (DeviceClass.desktop, ExperienceMode.app, EffectiveExperience.app),
         (DeviceClass.desktop, ExperienceMode.web, EffectiveExperience.web),
 
-        (DeviceClass.touch, ExperienceMode.auto, EffectiveExperience.app),
-        (DeviceClass.touch, ExperienceMode.app, EffectiveExperience.app),
-        (DeviceClass.touch, ExperienceMode.web, EffectiveExperience.web),
+        (DeviceClass.phone, ExperienceMode.auto, EffectiveExperience.web),
+        (DeviceClass.phone, ExperienceMode.app, EffectiveExperience.app),
+        (DeviceClass.phone, ExperienceMode.web, EffectiveExperience.web),
       ];
 
       for (final (deviceClass, mode, expected) in matrix) {
@@ -274,7 +274,7 @@ void main() {
             overrides: [
               deviceProfileProvider.overrideWithValue(
                 DeviceProfile(
-                  deviceClass: width >= 1024 ? DeviceClass.desktop : DeviceClass.touch,
+                  deviceClass: width >= 1024 ? DeviceClass.desktop : DeviceClass.phone,
                 ),
               ),
             ],
@@ -314,8 +314,13 @@ void main() {
           container: container = ProviderContainer(
             overrides: [
               deviceProfileProvider.overrideWithValue(
-                const DeviceProfile(deviceClass: DeviceClass.touch),
+                const DeviceProfile(deviceClass: DeviceClass.phone),
               ),
+              experienceModeProvider.overrideWith((ref) {
+                final notifier = ExperienceModeNotifier(null);
+                notifier.setMode(ExperienceMode.app);
+                return notifier;
+              }),
             ],
           ),
           child: MaterialApp.router(

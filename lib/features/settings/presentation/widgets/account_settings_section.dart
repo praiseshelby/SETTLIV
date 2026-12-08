@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/auth/auth_provider.dart';
 import '../../../../core/auth/auth_repository.dart';
+import '../../../../core/profile/experience_mode.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/adaptive_presenter.dart';
@@ -290,6 +291,7 @@ class AccountSettingsSection extends ConsumerWidget {
                       final navigator = Navigator.of(context);
                       if (navigator.canPop()) navigator.pop();
                       await ref.read(authStateProvider.notifier).signOut();
+                      await ref.read(experienceModeProvider.notifier).resetOnExit();
                       router.go('/welcome');
                     },
                     child: const Text('Sign out'),
@@ -362,6 +364,7 @@ class _DeleteAccountBodyState extends ConsumerState<_DeleteAccountBody> {
       await ref.read(authStateProvider.notifier).deleteAccount(
             password: needsPassword ? _passwordController.text : null,
           );
+      await ref.read(experienceModeProvider.notifier).resetOnExit();
       if (mounted && navigator.canPop()) {
         navigator.pop();
       }

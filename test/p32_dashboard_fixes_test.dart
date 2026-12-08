@@ -52,7 +52,7 @@ void main() {
                   ),
                 ),
                 deviceProfileProvider.overrideWithValue(
-                  const DeviceProfile(deviceClass: DeviceClass.touch),
+                  const DeviceProfile(deviceClass: DeviceClass.phone),
                 ),
                 effectiveExperienceProvider.overrideWithValue(EffectiveExperience.app),
               ],

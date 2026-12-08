@@ -17,21 +17,21 @@ void main() {
   group('Part X1: Experience Rules & Resolution Table', () {
     test('Resolution table strictly maps (profile, mode) -> EffectiveExperience', () {
       const desktop = DeviceProfile(deviceClass: DeviceClass.desktop);
-      const touch = DeviceProfile(deviceClass: DeviceClass.touch);
+      const phone = DeviceProfile(deviceClass: DeviceClass.phone);
 
-      // desktop + none -> Web
+      // desktop + auto -> Web
       expect(resolveEffectiveExperience(profile: desktop, mode: ExperienceMode.auto), EffectiveExperience.web);
       // desktop + app -> App
       expect(resolveEffectiveExperience(profile: desktop, mode: ExperienceMode.app), EffectiveExperience.app);
       // desktop + web -> Web
       expect(resolveEffectiveExperience(profile: desktop, mode: ExperienceMode.web), EffectiveExperience.web);
 
-      // touch + none -> App
-      expect(resolveEffectiveExperience(profile: touch, mode: ExperienceMode.auto), EffectiveExperience.app);
-      // touch + app -> App
-      expect(resolveEffectiveExperience(profile: touch, mode: ExperienceMode.app), EffectiveExperience.app);
-      // touch + web -> Web
-      expect(resolveEffectiveExperience(profile: touch, mode: ExperienceMode.web), EffectiveExperience.web);
+      // phone + auto -> Web (default mobile_web)
+      expect(resolveEffectiveExperience(profile: phone, mode: ExperienceMode.auto), EffectiveExperience.web);
+      // phone + app -> App
+      expect(resolveEffectiveExperience(profile: phone, mode: ExperienceMode.app), EffectiveExperience.app);
+      // phone + web -> Web
+      expect(resolveEffectiveExperience(profile: phone, mode: ExperienceMode.web), EffectiveExperience.web);
     });
   });
 
@@ -58,7 +58,7 @@ void main() {
       await tester.pump();
 
       expect(find.text('App Content Inside Frame'), findsOneWidget);
-      expect(find.byType(SettlivWordmark), findsOneWidget);
+      expect(find.byType(SettlivWordmark), findsNothing);
       expect(
         find.byWidgetPredicate(
           (w) =>

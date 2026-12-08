@@ -68,6 +68,9 @@ class _ExperienceSettingsSectionState extends ConsumerState<ExperienceSettingsSe
     final theme = context.settliv;
     final effective = ref.watch(effectiveExperienceProvider);
     final profile = ref.watch(deviceProfileProvider);
+    if (profile.isTablet) {
+      return const SizedBox.shrink();
+    }
     final isDesktop = profile.isDesktop;
 
     return AnimatedBuilder(

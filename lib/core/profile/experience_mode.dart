@@ -2,7 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../data/repositories/in_memory_app_repository.dart' show sharedPreferencesProvider;
 import 'device_profile.dart';
+import 'experience_session_stub.dart'
+    if (dart.library.js_interop) 'experience_session_web.dart';
 export '../../data/repositories/in_memory_app_repository.dart' show sharedPreferencesProvider;
+
+const bool EXPERIENCE_RESETS_ON_EXIT = true;
 
 enum ExperienceMode {
   auto,
@@ -20,28 +24,35 @@ final deviceProfileProvider = Provider<DeviceProfile>((ref) {
 });
 
 class ExperienceModeNotifier extends StateNotifier<ExperienceMode> {
-  static const String prefKey = 'settliv_experience_mode';
+  static const String legacyPrefKey = 'settliv_experience_mode';
   final SharedPreferences? _prefs;
 
   ExperienceModeNotifier(this._prefs) : super(_resolveInitial(_prefs));
 
   static ExperienceMode _resolveInitial(SharedPreferences? prefs) {
-    if (prefs == null) return ExperienceMode.auto;
-    final saved = prefs.getString(prefKey);
-    if (saved == 'app') return ExperienceMode.app;
-    if (saved == 'web') return ExperienceMode.web;
+    // Migrate legacy persistent Experience key once: stop reading it for initial layout
+    if (prefs != null && prefs.containsKey(legacyPrefKey)) {
+      prefs.remove(legacyPrefKey);
+    }
+    final sessionMode = ExperienceSession.readMode();
+    if (sessionMode == 'app') return ExperienceMode.app;
+    if (sessionMode == 'web') return ExperienceMode.web;
     return ExperienceMode.auto;
   }
 
   Future<void> setMode(ExperienceMode mode) async {
     state = mode;
-    if (_prefs != null) {
-      if (mode == ExperienceMode.auto) {
-        await _prefs.remove(prefKey);
-      } else {
-        await _prefs.setString(prefKey, mode.name);
-      }
+    if (mode == ExperienceMode.auto) {
+      ExperienceSession.clearMode();
+    } else {
+      ExperienceSession.writeMode(mode.name);
     }
+  }
+
+  Future<void> resetOnExit() async {
+    if (!EXPERIENCE_RESETS_ON_EXIT) return;
+    state = ExperienceMode.auto;
+    ExperienceSession.clearMode();
   }
 }
 
@@ -54,26 +65,21 @@ final experienceModeProvider =
 EffectiveExperience resolveEffectiveExperience({
   required DeviceProfile profile,
   required ExperienceMode mode,
+  bool isDashboard = true,
 }) {
-  // Resolution table:
-  // desktop + none (auto) -> Web
-  // desktop + app        -> App
-  // desktop + web        -> Web
-  // touch   + none (auto) -> App
-  // touch   + app        -> App
-  // touch   + web        -> Web
+  // Public and pre-dashboard routes always use the web layout of the device's family
+  if (!isDashboard) {
+    return EffectiveExperience.web;
+  }
+  // Tablets and other non-phones/non-desktops always use web layouts
+  if (profile.isTablet) {
+    return EffectiveExperience.web;
+  }
+  // Phones and desktops default to web; switch to app/preview only when chosen
   if (mode == ExperienceMode.app) {
     return EffectiveExperience.app;
   }
-  if (mode == ExperienceMode.web) {
-    return EffectiveExperience.web;
-  }
-
-  // mode == ExperienceMode.auto (none chosen)
-  if (profile.isDesktop) {
-    return EffectiveExperience.web;
-  }
-  return EffectiveExperience.app;
+  return EffectiveExperience.web;
 }
 
 final effectiveExperienceProvider = Provider<EffectiveExperience>((ref) {

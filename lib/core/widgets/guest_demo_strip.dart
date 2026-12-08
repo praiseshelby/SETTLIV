@@ -10,6 +10,7 @@ import '../auth/demo_session_stub.dart'
     if (dart.library.js_interop) '../auth/demo_session_web.dart';
 import '../auth/oauth_web_helper_stub.dart'
     if (dart.library.js_interop) '../auth/oauth_web_helper_web.dart';
+import '../profile/experience_mode.dart';
 import '../theme/app_theme.dart';
 import '../theme/auth_colors.dart';
 
@@ -26,8 +27,9 @@ class GuestDemoStrip extends ConsumerWidget {
     this.variant = GuestDemoStripVariant.mobile,
   });
 
-  Future<void> _goHome() async {
+  Future<void> _goHome(WidgetRef ref) async {
     DemoSession.clearEnteredDemo();
+    await ref.read(experienceModeProvider.notifier).resetOnExit();
     if (kIsWeb) {
       navigateToLandingRoot();
     } else {
@@ -40,6 +42,7 @@ class GuestDemoStrip extends ConsumerWidget {
 
   Future<void> _createAccount(BuildContext context, WidgetRef ref) async {
     DemoSession.clearEnteredDemo();
+    await ref.read(experienceModeProvider.notifier).resetOnExit();
     await ref.read(authStateProvider.notifier).exitGuestMode();
     if (context.mounted) {
       context.go('/signup');
@@ -83,7 +86,7 @@ class GuestDemoStrip extends ConsumerWidget {
               _StripAction(
                 label: 'Home',
                 color: actionColor,
-                onTap: _goHome,
+                onTap: () => _goHome(ref),
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -100,13 +103,15 @@ class GuestDemoStrip extends ConsumerWidget {
       );
     }
 
-    return MediaQuery.withClampedTextScaling(
-      maxScaleFactor: 1.05,
+    return MediaQuery(
+      data: MediaQuery.of(context).copyWith(
+        textScaler: TextScaler.noScaling,
+      ),
       child: Material(
         color: theme.surface.withValues(alpha: theme.isDark ? 0.65 : 0.85),
         child: Container(
           height: 28,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
           decoration: BoxDecoration(
             border: Border(
               bottom: BorderSide(color: theme.hairline, width: 1),
@@ -130,7 +135,7 @@ class GuestDemoStrip extends ConsumerWidget {
                       _StripAction(
                         label: 'Home',
                         color: actionColor,
-                        onTap: _goHome,
+                        onTap: () => _goHome(ref),
                       ),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 6),

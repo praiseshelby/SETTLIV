@@ -1,58 +1,76 @@
+import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
+import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:web/web.dart' as web;
 import 'device_profile.dart';
 
+DeviceProfile? _cachedProfile;
+
 DeviceProfile detectDevice() {
+  if (_cachedProfile != null && !kDebugMode) {
+    return _cachedProfile!;
+  }
   try {
-    // 1. Debug-only override: ?device=desktop|touch (honored ONLY in debug/test, never in release)
     if (kDebugMode) {
       final search = web.window.location.search;
       final uri = Uri.tryParse(search);
       final override = uri?.queryParameters['device']?.toLowerCase();
       if (override == 'desktop') {
         return const DeviceProfile(deviceClass: DeviceClass.desktop);
-      } else if (override == 'touch') {
-        return const DeviceProfile(deviceClass: DeviceClass.touch);
+      } else if (override == 'phone' || override == 'touch') {
+        return const DeviceProfile(deviceClass: DeviceClass.phone);
+      } else if (override == 'tablet') {
+        return const DeviceProfile(deviceClass: DeviceClass.tablet);
       }
     }
 
+    if (_cachedProfile != null) return _cachedProfile!;
+
     final nav = web.window.navigator;
-    final ua = nav.userAgent.toLowerCase();
+    final ua = nav.userAgent;
+    final hasCoarse = web.window.matchMedia('(pointer: coarse)').matches;
+    final hasNoHover = web.window.matchMedia('(hover: none)').matches;
+    final minScreen = math.min(web.window.screen.width, web.window.screen.height);
 
-    // 2. Touch detection: matchMedia pointer:coarse and hover:none
-    final hasPointerCoarse = web.window.matchMedia('(pointer: coarse)').matches;
-    final hasHoverNone = web.window.matchMedia('(hover: none)').matches;
-    final mediaQueryTouch = hasPointerCoarse && hasHoverNone;
-
-    // 3. Mobile / tablet user agent
-    final uaTouch = ua.contains('iphone') ||
-        ua.contains('ipod') ||
-        ua.contains('ipad') ||
-        ua.contains('android') ||
-        ua.contains('mobile') ||
-        ua.contains('tablet');
-
-    // 4. iPadOS detection: Macintosh with maxTouchPoints > 1
-    final isIpadOs = ua.contains('macintosh') && nav.maxTouchPoints > 1;
-
-    final isTouch = mediaQueryTouch || uaTouch || isIpadOs;
-
-    final hardwareConcurrency = nav.hardwareConcurrency;
-    // deviceMemory is an experimental web API
+    bool? uaDataMobile;
     double? mem;
     try {
-      final jsNav = nav as dynamic;
-      mem = (jsNav.deviceMemory as num?)?.toDouble();
-    } catch (_) {
-      mem = null;
-    }
+      final navObj = nav as JSObject;
+      if (navObj.has('userAgentData')) {
+        final uad = navObj.getProperty('userAgentData'.toJS);
+        if (uad != null && uad.isA<JSObject>()) {
+          final mob = (uad as JSObject).getProperty('mobile'.toJS);
+          if (mob != null && mob.isA<JSBoolean>()) {
+            uaDataMobile = (mob as JSBoolean).toDart;
+          }
+        }
+      }
+      if (navObj.has('deviceMemory')) {
+        final dm = navObj.getProperty('deviceMemory'.toJS);
+        if (dm != null && dm.isA<JSNumber>()) {
+          mem = (dm as JSNumber).toDartDouble;
+        }
+      }
+    } catch (_) {}
 
-    return DeviceProfile(
-      deviceClass: isTouch ? DeviceClass.touch : DeviceClass.desktop,
-      hardwareConcurrency: hardwareConcurrency,
+    final cls = classifyDevice(
+      hasCoarsePointer: hasCoarse,
+      hasNoHover: hasNoHover,
+      minScreenSideCssPx: minScreen,
+      userAgent: ua,
+      maxTouchPoints: nav.maxTouchPoints,
+      userAgentDataMobile: uaDataMobile,
+    );
+
+    _cachedProfile = DeviceProfile(
+      deviceClass: cls,
+      hardwareConcurrency: nav.hardwareConcurrency,
       deviceMemory: mem,
     );
+    return _cachedProfile!;
   } catch (_) {
-    return const DeviceProfile(deviceClass: DeviceClass.desktop);
+    _cachedProfile = const DeviceProfile(deviceClass: DeviceClass.desktop);
+    return _cachedProfile!;
   }
 }

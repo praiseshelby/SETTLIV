@@ -16,7 +16,10 @@ import 'core/auth/oauth_web_helper_stub.dart'
     if (dart.library.js_interop) 'core/auth/oauth_web_helper_web.dart';
 import 'core/auth/screen_lock_provider.dart';
 import 'core/config/app_config.dart';
-import 'core/profile/experience_mode.dart' show effectiveExperienceProvider, EffectiveExperience;
+import 'core/profile/device_profile.dart';
+import 'core/profile/experience_mode.dart';
+import 'core/profile/layout_diagnostics_stub.dart'
+    if (dart.library.js_interop) 'core/profile/layout_diagnostics_web.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_provider.dart';
 import 'core/widgets/experience_transition_overlay.dart';
@@ -28,7 +31,22 @@ import 'intro_handshake_stub.dart'
 import 'routes/app_router.dart';
 import 'supabase_config.dart';
 
-const String kBuildMarker = 'p37';
+const String kBuildMarker = 'p38';
+
+bool _isDashboardPath(String path) {
+  if (path == '/welcome' ||
+      path == '/signin' ||
+      path == '/signup' ||
+      path == '/demo-notice' ||
+      path == '/auth-loading' ||
+      path == '/privacy' ||
+      path == '/reset-password' ||
+      path == '/tour' ||
+      path.startsWith('/join')) {
+    return false;
+  }
+  return true;
+}
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -207,7 +225,8 @@ class _SettlivAppState extends ConsumerState<SettlivApp>
   @override
   Widget build(BuildContext context) {
     final themeMode = ref.watch(themeModeProvider);
-    final effectiveExperience = ref.watch(effectiveExperienceProvider);
+    final profile = ref.watch(deviceProfileProvider);
+    final mode = ref.watch(experienceModeProvider);
     ref.listen<AuthStatus>(authStateProvider, (_, next) {
       if (_effectiveGo == 'explore' &&
           DemoSession.isReloadNavigation() &&
@@ -235,7 +254,7 @@ class _SettlivAppState extends ConsumerState<SettlivApp>
         ));
 
     return MaterialApp.router(
-      title: 'Settliv',
+      title: 'SETTLIV',
       debugShowCheckedModeBanner: false,
       scrollBehavior: const SettlivScrollBehavior(),
       theme: AppTheme.light(),
@@ -252,18 +271,51 @@ class _SettlivAppState extends ConsumerState<SettlivApp>
         final media = MediaQuery.of(context);
         final isWideViewport = media.size.width > 600;
 
-        final Widget framed =
-            (effectiveExperience == EffectiveExperience.app && isWideViewport)
+        return ListenableBuilder(
+          listenable: router.routerDelegate,
+          builder: (context, _) {
+            final configUri = router.routerDelegate.currentConfiguration.uri;
+            final routePath = configUri.path.isEmpty
+                ? router.routeInformationProvider.value.uri.path
+                : configUri.path;
+            final isDashboard = _isDashboardPath(routePath);
+            final effectiveExperience = resolveEffectiveExperience(
+              profile: profile,
+              mode: mode,
+              isDashboard: isDashboard,
+            );
+            final showPhoneFrame = profile.isDesktop &&
+                effectiveExperience == EffectiveExperience.app &&
+                isDashboard &&
+                isWideViewport;
+
+            final layoutDiag = showPhoneFrame
+                ? 'app_preview'
+                : (effectiveExperience == EffectiveExperience.app
+                    ? 'app_view'
+                    : (profile.isPhone
+                        ? 'mobile_web'
+                        : (media.size.width >= 1100
+                            ? 'web_expanded'
+                            : 'web_compact')));
+            setDocumentLayoutDiagnostics(
+              device: profile.diagnosticName,
+              layout: layoutDiag,
+            );
+
+            final Widget framed = showPhoneFrame
                 ? PhoneFrame(child: content)
                 : content;
-        return TickerMode(
-          enabled: _revealReady,
-          child: MediaQuery(
-            data: _postRevealLite
-                ? media.copyWith(disableAnimations: true)
-                : media,
-            child: ExperienceTransitionOverlay(child: framed),
-          ),
+            return TickerMode(
+              enabled: _revealReady,
+              child: MediaQuery(
+                data: _postRevealLite
+                    ? media.copyWith(disableAnimations: true)
+                    : media,
+                child: ExperienceTransitionOverlay(child: framed),
+              ),
+            );
+          },
         );
       },
     );

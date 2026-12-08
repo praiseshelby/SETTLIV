@@ -7,7 +7,6 @@ import '../profile/experience_mode.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_typography.dart';
 import 'aurora_background.dart';
-import 'settliv_wordmark.dart';
 
 class PhoneFrame extends ConsumerStatefulWidget {
   final Widget child;
@@ -16,8 +15,8 @@ class PhoneFrame extends ConsumerStatefulWidget {
 
   static const double targetWidth = 390.0;
   static const double targetHeight = 844.0;
-  static const double bezelWidth = 8.0;
-  static const double cornerRadius = 44.0;
+  static const double bezelWidth = 10.0;
+  static const double cornerRadius = 36.0;
   static const String prefHintDismissed = 'settliv_phone_frame_hint_dismissed';
 
   @override
@@ -91,17 +90,10 @@ class _PhoneFrameState extends ConsumerState<PhoneFrame> {
       body: AuroraBackground(
         child: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
             child: Column(
               children: [
-                // 1. SETTLIV text wordmark above
-                const SizedBox(height: 4),
-                const Center(
-                  child: SettlivWordmark(fontSize: 16),
-                ),
-                const SizedBox(height: 10),
-
-                // 2. Centred phone frame fitted to viewport height
+                // 1. Centred uniform phone frame fitted to viewport height (no extra empty band)
                 Expanded(
                   child: Center(
                     child: FittedBox(
@@ -134,8 +126,8 @@ class _PhoneFrameState extends ConsumerState<PhoneFrame> {
                             child: MediaQuery(
                               data: media.copyWith(
                                 size: const Size(PhoneFrame.targetWidth, PhoneFrame.targetHeight),
-                                padding: const EdgeInsets.only(top: 48, bottom: 34),
-                                viewPadding: const EdgeInsets.only(top: 48, bottom: 34),
+                                padding: EdgeInsets.zero,
+                                viewPadding: EdgeInsets.zero,
                                 viewInsets: media.viewInsets,
                               ),
                               child: widget.child,

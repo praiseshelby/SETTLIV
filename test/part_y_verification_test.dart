@@ -339,7 +339,7 @@ void main() {
           overrides: [
             deviceProfileProvider.overrideWithValue(
               const DeviceProfile(
-                deviceClass: DeviceClass.touch,
+                deviceClass: DeviceClass.phone,
               ),
             ),
             experienceModeProvider.overrideWith((ref) {
