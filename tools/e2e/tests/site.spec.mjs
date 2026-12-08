@@ -626,3 +626,89 @@ test.describe('j) P36 AUTH, DEMO FLOW, STRIP & HEADERS', () => {
     }
   });
 });
+
+test.describe('k) P37 SCENE VISIBILITY, TAB INDEX, DOORWAY & TITLES', () => {
+  test('B1: active hero scene wrapper ends at filter:none, opacity:1, transform:none across all 7 scenes', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+    const tabs = await page.locator('.hero-tab').all();
+    for (const tab of tabs) {
+      await tab.click();
+      await page.waitForTimeout(450);
+      const st = await page.evaluate(() => {
+        const el = document.getElementById('hero-stage-art');
+        const cs = getComputedStyle(el);
+        return { filter: cs.filter, opacity: cs.opacity, transform: cs.transform };
+      });
+      expect(st).toEqual({ filter: 'none', opacity: '1', transform: 'none' });
+    }
+  });
+
+  for (const [w, h] of [[1024, 768], [1280, 720], [1366, 768], [1440, 900], [1536, 864], [1920, 1080], [390, 844]]) {
+    test(`B2: scene tab index geometry at ${w}x${h}`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await page.goto('/');
+      await page.waitForTimeout(250);
+      const info = await page.evaluate(() => {
+        const tabsEl = document.getElementById('hero-tabs');
+        const tabs = Array.from(tabsEl.querySelectorAll('.hero-tab')).map((el) => {
+          const r = el.getBoundingClientRect();
+          return { w: r.width, h: r.height, cx: r.left + r.width / 2 };
+        });
+        return { isScroll: tabsEl.classList.contains('is-scroll'), cw: tabsEl.clientWidth, tabs };
+      });
+      expect(info.tabs.length).toBe(7);
+      for (const t of info.tabs) {
+        expect(Math.round(t.h)).toBe(44);
+      }
+      if (info.isScroll) {
+        for (const t of info.tabs) {
+          expect(t.w).toBeGreaterThanOrEqual(95.5);
+        }
+      } else {
+        const widths = info.tabs.map((t) => t.w);
+        expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
+        const dists = [];
+        for (let i = 1; i < info.tabs.length; i++) {
+          dists.push(info.tabs[i].cx - info.tabs[i - 1].cx);
+        }
+        expect(Math.max(...dists) - Math.min(...dists)).toBeLessThanOrEqual(1);
+      }
+    });
+  }
+
+  test('B3: Doorway scene is centered within 3%, uses no circles/radial gradients, and lifecycle fuzz includes it', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+    const dw = page.locator('#explore-doorway');
+    await dw.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(500);
+
+    const check = await page.evaluate(() => {
+      const host = document.getElementById('explore-doorway');
+      const svg = host?.querySelector('svg');
+      if (!svg) return { ok: false, reason: 'no svg' };
+      const b = svg.getBBox();
+      const cx = b.x + b.width / 2;
+      const cy = b.y + b.height / 2;
+      const err = Math.max(Math.abs(cx - 280) / 560, Math.abs(cy - 200) / 400) * 100;
+      const circles = svg.querySelectorAll('circle, ellipse, radialGradient').length;
+      const hasManager = Boolean(window.__doorwayManager);
+      return { ok: true, err, circles, hasManager };
+    });
+    expect(check.ok).toBe(true);
+    expect(check.err).toBeLessThanOrEqual(3);
+    expect(check.circles).toBe(0);
+    expect(check.hasManager).toBe(true);
+  });
+
+  test('B4: all landing pages have exact <title>SETTLIV</title> and preserved favicon links', async ({ page }) => {
+    for (const route of ['/', '/features', '/about', '/zzz-p37-404']) {
+      await page.goto(route);
+      expect(await page.title()).toBe('SETTLIV');
+      await expect(page.locator('link[rel="icon"][href="/favicon.svg"]')).toHaveCount(1);
+      await expect(page.locator('link[rel="icon"][href="/favicon-32.png"]')).toHaveCount(1);
+      await expect(page.locator('link[rel="apple-touch-icon"][href="/apple-touch-icon.png"]')).toHaveCount(1);
+    }
+  });
+});

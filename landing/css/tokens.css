@@ -38,12 +38,12 @@
 
   /* Band-scoped semantic tokens (dark default) */
   --text: #F4F6FA;
-  --edge: rgba(255, 255, 255, 0.10);
+  --edge: rgba(255, 255, 255, 0.14);
   --plane: #0E1016;
   --scene-ink: #F4F6FA;
-  --scene-plane: rgba(255, 255, 255, 0.06);
-  --scene-edge: rgba(255, 255, 255, 0.34);
-  --scene-muted: rgba(244, 246, 250, 0.48);
+  --scene-plane: rgba(235, 240, 252, 0.15);
+  --scene-edge: rgba(244, 246, 250, 0.56);
+  --scene-muted: rgba(244, 246, 250, 0.72);
   --scene-emerald: #19E3A1;
   --scene-coral: #FF6A55;
 
@@ -83,12 +83,12 @@
 .theme-paper {
   --text: #0B0D14;
   --muted: #424B5E;
-  --edge: rgba(11, 13, 20, 0.14);
+  --edge: rgba(11, 13, 20, 0.18);
   --plane: #FFFFFF;
   --scene-ink: #0B0D14;
   --scene-plane: #FFFFFF;
-  --scene-edge: rgba(11, 13, 20, 0.24);
-  --scene-muted: #556075;
+  --scene-edge: rgba(11, 13, 20, 0.46);
+  --scene-muted: #424B5E;
   --scene-emerald: #077554;
   --scene-coral: #B83322;
 }

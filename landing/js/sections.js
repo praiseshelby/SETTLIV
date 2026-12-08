@@ -1,10 +1,12 @@
 import { APP_URL, COPY, appLink } from './site-config.js';
 import { computeGroupEqualBalances, formatINR } from './balance-engine.js';
 import { ledgerStepSvg } from './brand.js';
+import { createSceneManager } from './scene-lifecycle.js';
+import { mountDoorwayScene } from './scenes/doorway.js';
 
 export function initSet3Sections({ getIsLite, reduced } = {}) {
   renderHighlights({ getIsLite, reduced });
-  renderExplore({ reduced });
+  renderExplore({ getIsLite, reduced });
   renderSimulator();
   renderDevices({ getIsLite, reduced });
   renderFaq();
@@ -127,7 +129,7 @@ function renderHighlights({ reduced }) {
   }
 }
 
-function renderExplore({ reduced }) {
+function renderExplore({ getIsLite, reduced } = {}) {
   const host = document.getElementById('explore');
   if (!host) return;
 
@@ -145,28 +147,38 @@ function renderExplore({ reduced }) {
           <p class="mono-label" style="margin-top: 14px;">DEMO DATA STAYS ON YOUR DEVICE</p>
         </div>
         <div class="explore__art">
-          <div class="doorway${reduced ? ' is-open' : ''}" id="explore-doorway" aria-hidden="true">
-            <div class="doorway__light"></div>
-            <div class="doorway__panel doorway__panel--left"></div>
-            <div class="doorway__panel doorway__panel--right"></div>
-          </div>
+          <div class="doorway-stage" id="explore-doorway" aria-hidden="true"></div>
         </div>
       </div>
     </div>
   `;
 
-  const doorway = host.querySelector('#explore-doorway');
-  if (doorway && !reduced) {
+  const doorwayEl = host.querySelector('#explore-doorway');
+  if (doorwayEl) {
+    const manager = createSceneManager({
+      getReduced: () => Boolean(reduced) || window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+      getIsLite: () => (typeof getIsLite === 'function' ? getIsLite() : false),
+    });
+    const doorwayDef = {
+      mount: (el, opts) => mountDoorwayScene(el, opts),
+    };
     const io = new IntersectionObserver(
       (entries) => {
         if (entries[0]?.isIntersecting) {
-          doorway.classList.add('is-open');
-          io.disconnect();
+          manager.mount(doorwayEl, doorwayDef);
+          manager.activate();
+        } else {
+          manager.pause();
         }
       },
-      { threshold: 0.35 },
+      { threshold: 0.15 },
     );
-    io.observe(doorway);
+    io.observe(doorwayEl);
+    window.addEventListener('pagehide', () => {
+      io.disconnect();
+      manager.destroy();
+    }, { once: true });
+    window.__doorwayManager = manager;
   }
 
   initDockedExplore();

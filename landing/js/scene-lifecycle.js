@@ -25,6 +25,9 @@ export function createSceneManager({ getReduced, getIsLite } = {}) {
           window.gsap.killTweensOf(currentEl.querySelectorAll('*'));
         } catch (_) {}
       }
+      currentEl.style.filter = '';
+      currentEl.style.opacity = '1';
+      currentEl.style.transform = '';
       currentEl.innerHTML = '';
     }
     state = 'idle';

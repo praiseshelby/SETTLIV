@@ -211,16 +211,29 @@ function initHeroStage({ getIsLite, getReduced }) {
     titleEl.textContent = def.title;
     subEl.textContent = def.sub;
     const reduced = getReduced();
-    if (wipe && window.gsap) {
-      window.gsap.fromTo(
-        art,
-        { opacity: 0.2, x: reduced ? 0 : 18, filter: reduced ? 'none' : 'blur(6px)' },
-        { opacity: 1, x: 0, filter: 'blur(0px)', duration: reduced ? 0.2 : 0.36, ease: 'power2.out', clearProps: 'filter', overwrite: true },
-      );
-    }
     if (token !== stageToken) return;
     manager.mount(art, def);
     manager.activate();
+    if (wipe && window.gsap && !reduced) {
+      window.gsap.fromTo(
+        art,
+        { opacity: 0.25, x: 18, filter: 'blur(6px)' },
+        {
+          opacity: 1,
+          x: 0,
+          filter: 'blur(0px)',
+          duration: 0.34,
+          ease: 'power2.out',
+          clearProps: 'filter,transform,opacity',
+          overwrite: 'auto',
+        },
+      );
+    } else {
+      if (window.gsap) window.gsap.killTweensOf(art);
+      art.style.filter = '';
+      art.style.opacity = '1';
+      art.style.transform = '';
+    }
 
     tabs.forEach((t, i) => {
       const active = t.dataset.scene === key;
@@ -229,9 +242,25 @@ function initHeroStage({ getIsLite, getReduced }) {
       if (active) {
         activeIdx = i;
         activeSceneIdx = i;
+        if (tabsEl.classList.contains('is-scroll')) {
+          try {
+            t.scrollIntoView({
+              behavior: reduced ? 'auto' : 'smooth',
+              block: 'nearest',
+              inline: 'center',
+            });
+          } catch (_) {}
+        }
       }
     });
   };
+
+  const syncTabsLayout = () => {
+    tabsEl.classList.toggle('is-scroll', tabsEl.clientWidth < 7 * 96);
+  };
+  syncTabsLayout();
+  const tabsRo = new ResizeObserver(syncTabsLayout);
+  tabsRo.observe(tabsEl);
 
   mountKey(HERO_SCENE_ORDER[0], false);
 
@@ -262,6 +291,7 @@ function initHeroStage({ getIsLite, getReduced }) {
   }, 6000);
   window.addEventListener('pagehide', () => {
     window.clearInterval(autoTimer);
+    tabsRo.disconnect();
     manager.destroy();
   }, { once: true });
 

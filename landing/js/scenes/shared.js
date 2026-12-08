@@ -9,13 +9,13 @@ export function createSceneDefs(uid) {
         <stop offset="100%" stop-color="var(--scene-plane)" stop-opacity="0.72" />
       </linearGradient>
       <linearGradient id="${uid}-depth" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="var(--scene-ink)" stop-opacity="0.09" />
-        <stop offset="100%" stop-color="var(--scene-ink)" stop-opacity="0.02" />
+        <stop offset="0%" stop-color="var(--scene-ink)" stop-opacity="0.16" />
+        <stop offset="100%" stop-color="var(--scene-ink)" stop-opacity="0.06" />
       </linearGradient>
       <linearGradient id="${uid}-edge" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="var(--scene-edge)" stop-opacity="0.9" />
-        <stop offset="65%" stop-color="var(--scene-edge)" stop-opacity="0.35" />
-        <stop offset="100%" stop-color="var(--scene-edge)" stop-opacity="0.15" />
+        <stop offset="0%" stop-color="var(--scene-edge)" stop-opacity="0.96" />
+        <stop offset="65%" stop-color="var(--scene-edge)" stop-opacity="0.62" />
+        <stop offset="100%" stop-color="var(--scene-edge)" stop-opacity="0.34" />
       </linearGradient>
       <linearGradient id="${uid}-emerald" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0%" stop-color="var(--scene-emerald)" stop-opacity="0.96" />

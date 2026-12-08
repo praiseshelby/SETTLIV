@@ -1164,3 +1164,24 @@ Project root: C:\Users\shelb\Downloads\SETTLIV-X. Never read, write or run anyth
   - `tools/deploy.ps1 -Target stage -DryRun`: exited 0 (`DRY RUN COMPLETE. Target=stage Build=202612080054-8a021ee`).
   - Dist crawl: 0 `.env*`, 0 secrets, 0 `D:` paths. `tools/perf.mjs`: unthrottled `p95=100ms`, `maxLong=242ms` (software rendering signal).
 - **Unverified / Known gaps**: signed-in Supabase E2E session not run in Chromium (no live Supabase in local test build; signed-in hide behavior verified via widget tests); Firefox/WebKit not installed.
+
+---
+
+## Prompt 37 (`p37`): Scene Visibility, Tab Index, Doorway & Tab Titles
+- **Baseline `flutter test`**: 395 passed, 0 failed.
+- **Diagnosed first**:
+  - Hero stage scenes 2–7 stuck at `filter: blur(6px)`, `opacity: 0.2`, `transform: translateX(18px)` because `mountKey()` started `gsap.fromTo(art, ...)` before `manager.mount(art, def)` called `unmount()`, which killed all tweens on `art`; dark plane/edge tokens (`rgba(255,255,255,0.06)`) were also too dim.
+  - `.hero-tabs` used `text-align: left` and switched to 4-col wrap below 720px instead of `ResizeObserver`-driven 7-equal-column grid / `>= 96px` horizontal scroll row.
+  - `.doorway` was two dark panels over a radial green haze with no interior scene or lifecycle registration.
+- **Done**:
+  - **B1 (`app.js`, `scene-lifecycle.js`, `tokens.css`, `shared.js`, `scenes/*.js`, `tools/scene-visibility-audit.mjs`)**: ordered `manager.mount` before entrance transition + cleared `filter/opacity/transform` in `unmount()`; raised dark `--scene-plane` (`0.15`), `--scene-edge` (`0.56`), `--scene-muted` (`0.72`), paper tokens, and stroke/base-opacity floors across `settle`, `upi`, `quickadd`, `sms`, `groups`, `insights`. `tools/scene-visibility-audit.mjs`: **0 failures** across all 14 hero/features/doorway dark & paper placements (`>= 70%` of hero Split `lumContrast=95.81` and `lapVar=193.78` at every position).
+  - **B2 (`main.css`, `app.js`)**: 7 equal centered columns (`repeat(7, minmax(0, 1fr))`), 44px height, full-column 2px progress bar, switching via `ResizeObserver` to `.is-scroll` (`min-width: 96px`, scroll-snap, edge mask, active auto-scroll) when columns `< 96px`.
+  - **B3 (`landing/js/scenes/doorway.js`, `sections.js`, `main.css`)**: rebuilt `"Look around first"` as 4-layer chamfered `Doorway` SVG+GSAP scene (ruled back wall, 6-row lit ledger with extruded emerald/coral modules + stroke-drawn tick, linear-gradient trapezoid floor spill, sliding chamfered doors, 8s loop, open static poster frame, registered with `createSceneManager`, old `.doorway` CSS removed).
+  - **B4 (`index.html`, `features.html`, `about.html`, `404.html`, `lib/main.dart`)**: set `<title>SETTLIV</title>` on all 4 landing pages; kept `og:title`/`twitter:title` and all favicon/manifest SHA256 hashes unchanged; bumped `kBuildMarker = 'p37'`.
+- **Protected Check**: `git diff --stat` confirms zero changes to `web/index.html`, `lib/intro_handshake_*.dart`, `lib/core/widgets/settle_orbit_splash.dart`, `lib/core/widgets/settliv_wordmark.dart`, or `lib/core/widgets/settliv_logomark.dart`.
+- **Verification**:
+  - `flutter analyze --no-fatal-infos --no-fatal-warnings`: **0 errors** (1 warning).
+  - FULL `flutter test`: **395 passed, 0 failed**.
+  - `node tools/contrast-audit.mjs`: **0 failures**; `node tools/scene-visibility-audit.mjs`: **0 failures**.
+  - Playwright E2E (`npm test --prefix tools/e2e`): **50 passed, 0 failed**.
+  - Dist crawl: 0 `.env*`, 0 secrets, 0 `D:` paths; `tools/perf.mjs`: unthrottled `p95=99.9ms`, `maxLong=209ms` (headless software rendering caveat).

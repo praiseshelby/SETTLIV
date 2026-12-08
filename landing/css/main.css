@@ -634,11 +634,11 @@ html.is-lite .stage-panel__glass {
 }
 
 .scene-svg {
-  width: 100%;
-  max-width: 440px;
+  width: 92%;
+  max-width: 520px;
   height: auto;
-  max-height: 100%;
-  filter: drop-shadow(0 6px 10px var(--shadow-3d-a)) drop-shadow(0 22px 42px var(--shadow-3d-b));
+  max-height: 94%;
+  filter: drop-shadow(0 6px 12px var(--shadow-3d-a)) drop-shadow(0 22px 42px var(--shadow-3d-b));
 }
 
 .scene-tilt {
@@ -677,28 +677,54 @@ html.is-lite .stage-panel__glass {
   opacity: 0.88;
 }
 
-/* Hero 7 Mono Ruled Index Tabs (no boxed pills) */
+/* Hero 7 Mono Ruled Index Tabs (7 equal columns, or scroll row when < 96px/col) */
 .hero-tabs {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 0;
-  margin-top: 16px;
+  margin-top: 12px;
   border-top: 1px solid var(--hairline-dark);
 }
 
 .hero-tab {
   position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
   background: transparent;
   border: none;
   border-radius: 0;
-  padding: 12px 4px 10px;
+  padding: 0 4px;
   color: var(--text-2-dark);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   letter-spacing: 0.06em;
-  text-align: left;
+  text-align: center;
+  white-space: nowrap;
   transition: color 180ms var(--ease-out);
+}
+
+.hero-tabs.is-scroll {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  gap: 0;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent);
+}
+
+.hero-tabs.is-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.hero-tabs.is-scroll .hero-tab {
+  flex: 0 0 auto;
+  min-width: 96px;
+  padding: 0 10px;
+  scroll-snap-align: center;
 }
 
 .hero-tab:hover,
@@ -731,9 +757,6 @@ html.is-lite .stage-panel__glass {
 }
 
 @media (max-width: 720px) {
-  .hero-tabs {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
   .stage-panel {
     height: 460px;
   }
@@ -1139,49 +1162,25 @@ html.is-lite .stage-panel__glass {
   to { transform: scaleX(1); opacity: 0.9; }
 }
 
-/* Explore Doorway + Dismissible Docked Link */
-.doorway {
+/* Explore Doorway Scene + Dismissible Docked Link */
+.doorway-stage {
   position: relative;
-  width: min(380px, 100%);
-  height: 260px;
+  width: 100%;
+  min-height: 360px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border: 1px solid var(--hairline-dark);
-  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
-  background: var(--surface-1);
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
+  background: var(--stage-dark);
   overflow: hidden;
+  padding: 16px;
 }
 
-.doorway__light {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(60% 80% at 50% 50%, var(--glow-emerald), var(--glow-pearl) 55%, transparent 80%);
-}
-
-.doorway__panel {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 50%;
-  background: var(--surface-2);
-  border-color: var(--hairline-dark);
-  transition: transform 820ms var(--ease-out);
-}
-
-.doorway__panel--left {
-  left: 0;
-  border-right: 1px solid var(--hairline-dark);
-}
-
-.doorway__panel--right {
-  right: 0;
-  border-left: 1px solid var(--hairline-dark);
-}
-
-.doorway.is-open .doorway__panel--left {
-  transform: translateX(-62%);
-}
-
-.doorway.is-open .doorway__panel--right {
-  transform: translateX(62%);
+.doorway-stage .scene-svg {
+  width: 92%;
+  max-width: 480px;
+  max-height: 340px;
 }
 
 .docked-explore {
@@ -2080,26 +2079,6 @@ html.is-lite .stage-panel--hero {
     height: auto;
     aspect-ratio: 4 / 5;
     min-height: 340px;
-  }
-  .hero-tabs {
-    display: flex;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    gap: 8px;
-    padding-bottom: 6px;
-    scrollbar-width: none;
-  }
-  .hero-tabs::-webkit-scrollbar {
-    display: none;
-  }
-  .hero-tab {
-    flex: 0 0 auto;
-    min-width: 96px;
-    min-height: 44px;
-    scroll-snap-align: start;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
   }
   .sim__row {
     flex-wrap: wrap;
