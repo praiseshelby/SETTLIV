@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:settliv/core/profile/device_profile.dart';
+import 'package:settliv/core/profile/experience_mode.dart';
 import 'package:settliv/core/widgets/docked_nav_bar.dart';
 import 'package:settliv/routes/app_router.dart';
 import 'package:settliv/core/theme/app_theme.dart';
@@ -11,6 +13,12 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
+        overrides: [
+          deviceProfileProvider.overrideWithValue(
+            const DeviceProfile(deviceClass: DeviceClass.phone),
+          ),
+          effectiveExperienceProvider.overrideWithValue(EffectiveExperience.app),
+        ],
         child: MaterialApp.router(
           routerConfig: router,
           theme: AppTheme.light(),

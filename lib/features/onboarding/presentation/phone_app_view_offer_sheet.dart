@@ -12,7 +12,7 @@ Future<String?> showPhoneAppViewOfferSheet(BuildContext context) {
     context: context,
     useRootNavigator: true,
     isScrollControlled: true,
-    backgroundColor: Colors.transparent,
+    backgroundColor: AuthColors.ink900.withValues(alpha: 0.0),
     barrierColor: context.settliv.scrim,
     transitionAnimationController: disableAnimations
         ? AnimationController(

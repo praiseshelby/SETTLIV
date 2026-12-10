@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:settliv/core/profile/device_profile.dart';
+import 'package:settliv/core/profile/experience_mode.dart';
 import 'package:settliv/main.dart';
 import 'package:settliv/data/repositories/in_memory_app_repository.dart';
 import 'package:settliv/data/repositories/persistent_app_repository.dart';
@@ -25,6 +27,10 @@ void main() {
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
           appRepositoryProvider.overrideWithValue(testRepo),
+          deviceProfileProvider.overrideWithValue(
+            const DeviceProfile(deviceClass: DeviceClass.phone),
+          ),
+          effectiveExperienceProvider.overrideWithValue(EffectiveExperience.app),
         ],
         child: SettlivApp(router: router),
       ),

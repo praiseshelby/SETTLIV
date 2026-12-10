@@ -103,11 +103,14 @@ class GuestDemoStrip extends ConsumerWidget {
       );
     }
 
-    return MediaQuery(
-      data: MediaQuery.of(context).copyWith(
-        textScaler: TextScaler.noScaling,
-      ),
-      child: Material(
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      child: MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          textScaler: TextScaler.noScaling,
+        ),
+        child: Material(
         color: theme.surface.withValues(alpha: theme.isDark ? 0.65 : 0.85),
         child: Container(
           height: 28,
@@ -155,6 +158,7 @@ class GuestDemoStrip extends ConsumerWidget {
         ),
         ),
       ),
+      ),
     );
   }
 }
@@ -173,6 +177,7 @@ class _StripAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
+      container: true,
       button: true,
       label: label,
       child: InkWell(

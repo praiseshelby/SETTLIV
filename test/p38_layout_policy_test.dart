@@ -242,12 +242,12 @@ void main() {
 
       expect(PhoneFrame.bezelWidth, 10.0);
       expect(PhoneFrame.cornerRadius, 36.0);
-      expect(PhoneFrame.outerRadius, 46.0);
+      expect(PhoneFrame.cornerRadius + PhoneFrame.bezelWidth, 46.0);
       expect(innerPadding, EdgeInsets.zero);
       expect(innerViewPadding, EdgeInsets.zero);
 
-      final stripRect = tester.getRect(find.byType(GuestDemoStrip));
-      expect(stripRect.height, 28.0);
+      final stripSize = tester.getSize(find.byType(GuestDemoStrip));
+      expect(stripSize.height, 28.0);
     });
 
     for (final width in [320.0, 360.0, 390.0, 412.0]) {
@@ -334,20 +334,20 @@ void main() {
       await tester.pumpAndSettle();
 
       // Step 1: Guest tour offer dialog is shown, NOT app-view offer yet.
-      expect(find.text('Explore with a 6-step tour?'), findsOneWidget);
+      expect(find.text('Want a one-minute tour?'), findsOneWidget);
       expect(find.text('Prefer a full-screen feel?'), findsNothing);
       expect(find.byType(DemoReminderToast), findsNothing);
 
       // Skip tour -> Stage 2: Phone app-view offer sheet opens.
-      await tester.tap(find.text('Skip for now'));
+      await tester.tap(find.text('Skip to app'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Explore with a 6-step tour?'), findsNothing);
+      expect(find.text('Want a one-minute tour?'), findsNothing);
       expect(find.text('Prefer a full-screen feel?'), findsOneWidget);
       expect(find.byType(DemoReminderToast), findsNothing);
 
-      // Keep mobile web -> Stage 2 closes, offer persisted, no simultaneous modals.
-      await tester.tap(find.text('Keep mobile web'));
+      // Stay on web -> Stage 2 closes, offer persisted, no simultaneous modals.
+      await tester.tap(find.text('Stay on web'));
       await tester.pumpAndSettle();
 
       expect(find.text('Prefer a full-screen feel?'), findsNothing);

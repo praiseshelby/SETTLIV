@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:settliv/core/profile/device_profile.dart';
 import 'package:settliv/core/profile/experience_mode.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,6 +19,16 @@ void main() {
         (WidgetTester tester) async {
       await tester.pumpWidget(
         ProviderScope(
+          overrides: [
+            deviceProfileProvider.overrideWithValue(
+              const DeviceProfile(deviceClass: DeviceClass.phone),
+            ),
+            experienceModeProvider.overrideWith((ref) {
+              final n = ExperienceModeNotifier(null);
+              n.setMode(ExperienceMode.app);
+              return n;
+            }),
+          ],
           child: SettlivApp(router: createAppRouter(initialLocation: '/records')),
         ),
       );
@@ -48,6 +59,14 @@ void main() {
         ProviderScope(
           overrides: [
             appRepositoryProvider.overrideWithValue(repo),
+            deviceProfileProvider.overrideWithValue(
+              const DeviceProfile(deviceClass: DeviceClass.phone),
+            ),
+            experienceModeProvider.overrideWith((ref) {
+              final n = ExperienceModeNotifier(null);
+              n.setMode(ExperienceMode.app);
+              return n;
+            }),
           ],
           child: SettlivApp(router: createAppRouter(initialLocation: '/records')),
         ),

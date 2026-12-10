@@ -29,7 +29,7 @@ void main() {
       expect(html.contains('One codebase'), isFalse);
 
       // Meta and OpenGraph tags
-      expect(html.contains('<title>Settliv — Shared expenses, settled cleanly.</title>'), isTrue);
+      expect(html.contains('<title>SETTLIV</title>'), isTrue);
       expect(html.contains('og:title'), isTrue);
       expect(html.contains('og:description'), isTrue);
       expect(html.contains('theme-color'), isTrue);

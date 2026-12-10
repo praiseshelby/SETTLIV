@@ -1,9 +1,9 @@
 import 'device_profile.dart';
 
 DeviceProfile detectDevice() {
-  // Non-web platforms (future Android/iOS build & widget tests) default to phone
+  // Non-web platforms (VM widget tests) default to desktop unless overridden.
   return const DeviceProfile(
-    deviceClass: DeviceClass.phone,
+    deviceClass: DeviceClass.desktop,
     hardwareConcurrency: 8,
     deviceMemory: 8,
   );

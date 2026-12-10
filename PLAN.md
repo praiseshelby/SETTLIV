@@ -1185,3 +1185,26 @@ Project root: C:\Users\shelb\Downloads\SETTLIV-X. Never read, write or run anyth
   - `node tools/contrast-audit.mjs`: **0 failures**; `node tools/scene-visibility-audit.mjs`: **0 failures**.
   - Playwright E2E (`npm test --prefix tools/e2e`): **50 passed, 0 failed**.
   - Dist crawl: 0 `.env*`, 0 secrets, 0 `D:` paths; `tools/perf.mjs`: unthrottled `p95=99.9ms`, `maxLong=209ms` (headless software rendering caveat).
+
+---
+
+## Prompt 38 (`p38`) Handoff: Device Class, Layout Policy, Phone Frame & Offer Queue
+### Diagnosis Table
+| Area | Root cause before P38 |
+| --- | --- |
+| Layout selection | `main.dart` wrapped `PhoneFrame` on any `width > 600` whenever `effectiveExperience == app`; `AdaptiveWebShell` used viewport width instead of device class. |
+| Phone detection | `device_detector_web.dart` returned `DeviceClass.touch` (treating phones & tablets identically) and lacked pointer/hover/min-side/UA/iPadOS rules. |
+| Experience storage | `ExperienceModeNotifier` persisted `settliv_experience_mode` in `localStorage` and read it for all routes including `/signin` and `/demo-notice`. |
+| Preview frame | `PhoneFrame` had 8px bezel, 44px inner radius, extra top `SettlivWordmark` band, and a 48px simulated safe-area stacking above `GuestDemoStrip`. |
+| App tab title | `web/index.html` and `MaterialApp.title` used `'Settliv...'` instead of `'SETTLIV'`. |
+
+### Changes & Verification (<= 30 lines)
+- **Baseline `flutter test`**: 395 passed, 0 failed (`55cf7cf p37-final`).
+- **B1 (`phone_frame.dart`, `guest_demo_strip.dart`)**: uniform 10px bezel (`outerRadius = 46`, inner `cornerRadius = 36`), removed extra wordmark band and simulated top safe-area (`MediaQuery.padding/viewPadding = EdgeInsets.zero`), kept 28px `GuestDemoStrip` at `y = 0` inside clip with `horizontal: 20` padding and `TextScaler.noScaling`.
+- **B2 (`device_profile.dart`, `device_detector_web.dart`, `device_detector_stub.dart`, `layout_diagnostics_*.dart`)**: one cached `deviceClass` (`phone | tablet | desktop`) computed once at startup via coarse+no-hover+`minScreenSide<600`+mobile hint, iPadOS `MacIntel + maxTouchPoints>1`, smart TVs -> desktop; exported `dataset.device` & `dataset.layout`.
+- **B3 (`experience_mode.dart`, `experience_session_*.dart`, `adaptive_web_shell.dart`, `experience_settings_section.dart`, `auth_screens.dart`, `account_settings_section.dart`, `demo_notice_screen.dart`, `main.dart`)**: public/pre-dashboard routes always use web layout; phones get `mobile_web` (default) or `app_view`; tablets get web only (settings & preview entries hidden); desktop `app_preview` applies only inside dashboard via `sessionStorage['settliv.experience.mode']`; `EXPERIENCE_RESETS_ON_EXIT = true` resets on Home, sign-out, delete account, and demo exit; migrated/cleared legacy `settliv_experience_mode`.
+- **B4 (`app_view_offer_store_*.dart`, `phone_app_view_offer_sheet.dart`, `experience_shell.dart`, `first_visit_compatibility_card.dart`)**: phone-only chamfered bottom sheet (`Prefer a full-screen feel?`) gated by 30-day `localStorage['settliv.appViewOffer']`, sequential overlay queue (`tour offer -> app-view offer -> 4s demo toast`), disabled competing `CompatibilityPreviewSheet`.
+- **B5 (`web/index.html` outside `#intro`, `lib/main.dart`)**: set `<title>SETTLIV</title>` and `MaterialApp.title: 'SETTLIV'`; `kBuildMarker = 'p38'`; icon SHA256 hashes unchanged.
+- **Verification**: `flutter analyze` **0 errors**; FULL `flutter test` **408 passed, 0 failed** (+13 in `test/p38_layout_policy_test.dart`); Playwright E2E **64 passed, 0 failed** (device matrix, desktop saved-app `/signin` regression, resize, PhoneFrame bezel symmetry, B4 queue, 10-route title); `contrast-audit.mjs` **0 failures**; dist crawl **0 dead links, 0 `.env*`, 0 secrets**; `scene-visibility-audit.mjs` had 2 pre-existing `hero-dark` Laplacian variance misses (`upi` 69.9%, `groups` 55.9% vs 70% floor, untouched in P38); `perf.mjs` unthrottled `p95=116.7ms`, 4x CPU `p95=116.8ms` (software rendering signal).
+- **Protected Check**: `git diff --stat` confirms zero changes to `intro_handshake_*`, `settle_orbit_splash.dart`, `settliv_wordmark.dart`, `settliv_logomark.dart`, or `#intro` in `web/index.html`.
+- **Unverified / Gaps**: signed-in live Supabase E2E session not run locally (no live DB/auth session); Firefox/WebKit not installed.

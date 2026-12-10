@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:settliv/core/profile/device_profile.dart';
+import 'package:settliv/core/profile/experience_mode.dart';
 import 'package:settliv/main.dart';
 import 'package:settliv/routes/app_router.dart';
 import 'package:settliv/core/utils/currency_formatter.dart';
@@ -23,6 +25,16 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
+          overrides: [
+            deviceProfileProvider.overrideWithValue(
+              const DeviceProfile(deviceClass: DeviceClass.phone),
+            ),
+            experienceModeProvider.overrideWith((ref) {
+              final n = ExperienceModeNotifier(null);
+              n.setMode(ExperienceMode.app);
+              return n;
+            }),
+          ],
           child: MediaQuery(
             data: const MediaQueryData(
               size: Size(360, 640),
@@ -46,6 +58,16 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
+          overrides: [
+            deviceProfileProvider.overrideWithValue(
+              const DeviceProfile(deviceClass: DeviceClass.phone),
+            ),
+            experienceModeProvider.overrideWith((ref) {
+              final n = ExperienceModeNotifier(null);
+              n.setMode(ExperienceMode.app);
+              return n;
+            }),
+          ],
           child: MediaQuery(
             data: const MediaQueryData(
               size: Size(320, 568),
@@ -69,6 +91,16 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
+          overrides: [
+            deviceProfileProvider.overrideWithValue(
+              const DeviceProfile(deviceClass: DeviceClass.phone),
+            ),
+            experienceModeProvider.overrideWith((ref) {
+              final n = ExperienceModeNotifier(null);
+              n.setMode(ExperienceMode.app);
+              return n;
+            }),
+          ],
           child: SettlivApp(router: createAppRouter(initialLocation: '/activity')),
         ),
       );

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:settliv/core/profile/device_profile.dart';
+import 'package:settliv/core/profile/experience_mode.dart';
 import 'package:settliv/main.dart';
 import 'package:settliv/routes/app_router.dart';
 import 'package:settliv/core/theme/theme_provider.dart';
@@ -11,6 +13,16 @@ void main() {
         (WidgetTester tester) async {
       await tester.pumpWidget(
         ProviderScope(
+          overrides: [
+            deviceProfileProvider.overrideWithValue(
+              const DeviceProfile(deviceClass: DeviceClass.phone),
+            ),
+            experienceModeProvider.overrideWith((ref) {
+              final n = ExperienceModeNotifier(null);
+              n.setMode(ExperienceMode.app);
+              return n;
+            }),
+          ],
           child: SettlivApp(router: createAppRouter(initialLocation: '/groups')),
         ),
       );
@@ -26,6 +38,16 @@ void main() {
         (WidgetTester tester) async {
       await tester.pumpWidget(
         ProviderScope(
+          overrides: [
+            deviceProfileProvider.overrideWithValue(
+              const DeviceProfile(deviceClass: DeviceClass.phone),
+            ),
+            experienceModeProvider.overrideWith((ref) {
+              final n = ExperienceModeNotifier(null);
+              n.setMode(ExperienceMode.app);
+              return n;
+            }),
+          ],
           child: SettlivApp(router: createAppRouter(initialLocation: '/group/group_flatmates')),
         ),
       );
@@ -46,6 +68,8 @@ void main() {
 
       // Should show Who pays whom and Member balances
       expect(find.text('Who pays whom'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Member balances'), 150);
+      await tester.pumpAndSettle();
       expect(find.text('Member balances'), findsOneWidget);
 
       // Scroll to Spend by category
@@ -58,6 +82,16 @@ void main() {
         (WidgetTester tester) async {
       await tester.pumpWidget(
         ProviderScope(
+          overrides: [
+            deviceProfileProvider.overrideWithValue(
+              const DeviceProfile(deviceClass: DeviceClass.phone),
+            ),
+            experienceModeProvider.overrideWith((ref) {
+              final n = ExperienceModeNotifier(null);
+              n.setMode(ExperienceMode.app);
+              return n;
+            }),
+          ],
           child: SettlivApp(router: createAppRouter(initialLocation: '/group/group_goa')),
         ),
       );
@@ -74,6 +108,16 @@ void main() {
         (WidgetTester tester) async {
       await tester.pumpWidget(
         ProviderScope(
+          overrides: [
+            deviceProfileProvider.overrideWithValue(
+              const DeviceProfile(deviceClass: DeviceClass.phone),
+            ),
+            experienceModeProvider.overrideWith((ref) {
+              final n = ExperienceModeNotifier(null);
+              n.setMode(ExperienceMode.app);
+              return n;
+            }),
+          ],
           child: SettlivApp(router: createAppRouter(initialLocation: '/group/group_flatmates')),
         ),
       );

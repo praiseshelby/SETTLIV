@@ -163,6 +163,8 @@ class _SettlivAppState extends ConsumerState<SettlivApp>
   Timer? _liteTimer;
   final ChangeNotifier _authRefresh = ChangeNotifier();
   GoRouter? _managedRouter;
+  GoRouter? _observedRouter;
+  String? _lastRoutePath;
   bool _exploreHandled = false;
 
   String? get _effectiveGo =>
@@ -216,10 +218,29 @@ class _SettlivAppState extends ConsumerState<SettlivApp>
 
   @override
   void dispose() {
+    _observedRouter?.routerDelegate.removeListener(_onRouterChanged);
     WidgetsBinding.instance.removeObserver(this);
     _liteTimer?.cancel();
     _authRefresh.dispose();
     super.dispose();
+  }
+
+  String _readRoutePath(GoRouter router) {
+    final configUri = router.routerDelegate.currentConfiguration.uri;
+    if (configUri.path.isNotEmpty) return configUri.path;
+    return router.routeInformationProvider.value.uri.path;
+  }
+
+  void _onRouterChanged() {
+    final router = _observedRouter;
+    if (router == null) return;
+    final nextPath = _readRoutePath(router);
+    if (nextPath != _lastRoutePath) {
+      _lastRoutePath = nextPath;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() {});
+      });
+    }
   }
 
   @override
@@ -252,6 +273,12 @@ class _SettlivAppState extends ConsumerState<SettlivApp>
           readPendingJoinCode: () =>
               PendingJoinCodeStore(ref.read(sharedPreferencesProvider)).read(),
         ));
+    if (!identical(_observedRouter, router)) {
+      _observedRouter?.routerDelegate.removeListener(_onRouterChanged);
+      _observedRouter = router;
+      _lastRoutePath = _readRoutePath(router);
+      router.routerDelegate.addListener(_onRouterChanged);
+    }
 
     return MaterialApp.router(
       title: 'SETTLIV',
@@ -270,52 +297,43 @@ class _SettlivAppState extends ConsumerState<SettlivApp>
 
         final media = MediaQuery.of(context);
         final isWideViewport = media.size.width > 600;
+        final routePath = _readRoutePath(router);
+        final isDashboard = _isDashboardPath(routePath);
+        final effectiveExperience = resolveEffectiveExperience(
+          profile: profile,
+          mode: mode,
+          isDashboard: isDashboard,
+        );
+        final showPhoneFrame = profile.isDesktop &&
+            effectiveExperience == EffectiveExperience.app &&
+            isDashboard &&
+            isWideViewport;
 
-        return ListenableBuilder(
-          listenable: router.routerDelegate,
-          builder: (context, _) {
-            final configUri = router.routerDelegate.currentConfiguration.uri;
-            final routePath = configUri.path.isEmpty
-                ? router.routeInformationProvider.value.uri.path
-                : configUri.path;
-            final isDashboard = _isDashboardPath(routePath);
-            final effectiveExperience = resolveEffectiveExperience(
-              profile: profile,
-              mode: mode,
-              isDashboard: isDashboard,
-            );
-            final showPhoneFrame = profile.isDesktop &&
-                effectiveExperience == EffectiveExperience.app &&
-                isDashboard &&
-                isWideViewport;
+        final layoutDiag = showPhoneFrame
+            ? 'app_preview'
+            : (effectiveExperience == EffectiveExperience.app
+                ? 'app_view'
+                : (profile.isPhone
+                    ? 'mobile_web'
+                    : (media.size.width >= 1100
+                        ? 'web_expanded'
+                        : 'web_compact')));
+        setDocumentLayoutDiagnostics(
+          device: profile.diagnosticName,
+          layout: layoutDiag,
+        );
 
-            final layoutDiag = showPhoneFrame
-                ? 'app_preview'
-                : (effectiveExperience == EffectiveExperience.app
-                    ? 'app_view'
-                    : (profile.isPhone
-                        ? 'mobile_web'
-                        : (media.size.width >= 1100
-                            ? 'web_expanded'
-                            : 'web_compact')));
-            setDocumentLayoutDiagnostics(
-              device: profile.diagnosticName,
-              layout: layoutDiag,
-            );
-
-            final Widget framed = showPhoneFrame
-                ? PhoneFrame(child: content)
-                : content;
-            return TickerMode(
-              enabled: _revealReady,
-              child: MediaQuery(
-                data: _postRevealLite
-                    ? media.copyWith(disableAnimations: true)
-                    : media,
-                child: ExperienceTransitionOverlay(child: framed),
-              ),
-            );
-          },
+        final Widget framed = showPhoneFrame
+            ? PhoneFrame(child: content)
+            : content;
+        return TickerMode(
+          enabled: _revealReady,
+          child: MediaQuery(
+            data: _postRevealLite
+                ? media.copyWith(disableAnimations: true)
+                : media,
+            child: ExperienceTransitionOverlay(child: framed),
+          ),
         );
       },
     );

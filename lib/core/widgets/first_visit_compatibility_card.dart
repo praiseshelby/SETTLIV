@@ -53,12 +53,16 @@ class CompatibilityPreviewSheet extends StatelessWidget {
   static bool _hasShownThisSession = false;
 
   static Future<void> showIfNeeded(BuildContext context, WidgetRef ref) async {
+    // Superseded by ExperienceShell's sequential overlay queue and
+    // LayoutPreviewToast; never pop a competing modal on dashboard entry.
+    return;
     if (_hasShownThisSession) return;
     if (WidgetsBinding.instance.runtimeType.toString().contains('Test')) return;
     final profile = ref.read(deviceProfileProvider);
     final isCompact = AdaptiveLayout.isCompact(context);
-    // Never show on PC desktop web or inside App-in-frame on PC
-    if (profile.isDesktop || !isCompact) return;
+    // Never show on phones or tablets (phones use PhoneAppViewOfferSheet;
+    // tablets have no app preview).
+    if (!profile.isDesktop || !isCompact) return;
 
     final prefs = ref.read(sharedPreferencesProvider);
     final dismissed =

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:settliv/core/profile/device_profile.dart';
+import 'package:settliv/core/profile/experience_mode.dart';
 import 'package:settliv/features/group_detail/presentation/widgets/balance_bars_chart.dart';
 import 'package:settliv/features/group_detail/presentation/widgets/category_donut_chart.dart';
 import 'package:settliv/main.dart';
@@ -16,7 +18,21 @@ void main() {
       (WidgetTester tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(ProviderScope(child: SettlivApp(router: createAppRouter())));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          deviceProfileProvider.overrideWithValue(
+            const DeviceProfile(deviceClass: DeviceClass.phone),
+          ),
+          experienceModeProvider.overrideWith((ref) {
+            final n = ExperienceModeNotifier(null);
+            n.setMode(ExperienceMode.app);
+            return n;
+          }),
+        ],
+        child: SettlivApp(router: createAppRouter()),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text("NET POSITION"), findsOneWidget);
@@ -47,7 +63,21 @@ void main() {
       (WidgetTester tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(ProviderScope(child: SettlivApp(router: createAppRouter())));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          deviceProfileProvider.overrideWithValue(
+            const DeviceProfile(deviceClass: DeviceClass.phone),
+          ),
+          experienceModeProvider.overrideWith((ref) {
+            final n = ExperienceModeNotifier(null);
+            n.setMode(ExperienceMode.app);
+            return n;
+          }),
+        ],
+        child: SettlivApp(router: createAppRouter()),
+      ),
+    );
     await tester.pumpAndSettle();
 
     final goaCard = find.text('Goa Trip');
@@ -75,7 +105,21 @@ void main() {
 
   testWidgets('Tapping center + button in floating nav bar navigates to /add',
       (WidgetTester tester) async {
-    await tester.pumpWidget(ProviderScope(child: SettlivApp(router: createAppRouter())));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          deviceProfileProvider.overrideWithValue(
+            const DeviceProfile(deviceClass: DeviceClass.phone),
+          ),
+          experienceModeProvider.overrideWith((ref) {
+            final n = ExperienceModeNotifier(null);
+            n.setMode(ExperienceMode.app);
+            return n;
+          }),
+        ],
+        child: SettlivApp(router: createAppRouter()),
+      ),
+    );
     await tester.pumpAndSettle();
 
     final addBtn = find.bySemanticsLabel('Add expense');
