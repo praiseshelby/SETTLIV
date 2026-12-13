@@ -47,6 +47,23 @@ function copyRecursive(src, dst, filterRoot = false) {
 copyRecursive(landingDir, distDir, true);
 copyRecursive(appBuildDir, distAppDir, false);
 
+// Ensure dist/app/ always uses the exact landing icons and cache-busted ?v=<buildId>
+for (const iconName of ['favicon.svg', 'favicon-32.png', 'apple-touch-icon.png']) {
+  const srcIcon = path.join(landingDir, iconName);
+  if (fs.existsSync(srcIcon)) {
+    fs.copyFileSync(srcIcon, path.join(distAppDir, iconName));
+  }
+}
+const fav32 = path.join(landingDir, 'favicon-32.png');
+if (fs.existsSync(fav32)) {
+  fs.copyFileSync(fav32, path.join(distAppDir, 'favicon.png'));
+}
+const appIndexPath = path.join(distAppDir, 'index.html');
+if (fs.existsSync(appIndexPath)) {
+  const appIndex = fs.readFileSync(appIndexPath, 'utf8').replaceAll('__BUILD_ID__', buildId);
+  fs.writeFileSync(appIndexPath, appIndex, 'utf8');
+}
+
 // Inject <meta name="build"> and console log into every landing HTML page
 for (const name of ['index.html', 'features.html', 'about.html', '404.html']) {
   const htmlPath = path.join(distDir, name);
@@ -106,19 +123,24 @@ self.addEventListener('fetch', (event) => {
 );
 
 // Write dist/vercel.json with ONLY cleanUrls, redirects, rewrites, headers
+const noStoreHeaders = [
+  { key: 'Cache-Control', value: 'no-store, max-age=0' },
+];
+const noStorePaths = [
+  '/',
+  '/(.*).html',
+  '/version.json',
+  '/app/index.html',
+  '/app/version.json',
+];
 const noCacheHeaders = [
   { key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' },
 ];
 const noCachePaths = [
-  '/',
-  '/(.*).html',
   '/css/(.*)',
   '/js/(.*)',
-  '/version.json',
-  '/app/index.html',
   '/app/flutter_bootstrap.js',
   '/app/flutter_service_worker.js',
-  '/app/version.json',
   '/app/main.dart.js',
 ];
 
@@ -138,6 +160,7 @@ const distVercel = {
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
       ],
     },
+    ...noStorePaths.map((source) => ({ source, headers: noStoreHeaders })),
     ...noCachePaths.map((source) => ({ source, headers: noCacheHeaders })),
   ],
 };

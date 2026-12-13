@@ -7,11 +7,48 @@ export function createSceneManager({ getReduced, getIsLite } = {}) {
   let currentDef = null;
   let opToken = 0;
   let wantActive = false;
+  let watchdogId = 0;
+  let lastProgress = null;
+  let rebuiltForStall = false;
 
-  const isReducedOrLite = () => Boolean(getReduced?.() || getIsLite?.());
+  // LITE mode only disables heavy extras; only explicit/OS reduced motion freezes to poster frame.
+  const isReducedOnly = () => Boolean(getReduced?.());
+
+  function stopWatchdog() {
+    if (watchdogId) {
+      window.clearInterval(watchdogId);
+      watchdogId = 0;
+    }
+    lastProgress = null;
+  }
+
+  function startWatchdog() {
+    stopWatchdog();
+    if (isReducedOnly() || !currentCtrl || typeof currentCtrl.getProgress !== 'function') return;
+    lastProgress = currentCtrl.getProgress();
+    watchdogId = window.setInterval(() => {
+      if (state !== 'active' || document.hidden || isReducedOnly() || !currentCtrl || !currentEl || !currentDef) {
+        return;
+      }
+      const p = currentCtrl.getProgress?.();
+      if (typeof p === 'number' && lastProgress !== null && Math.abs(p - lastProgress) < 1e-4) {
+        if (!rebuiltForStall) {
+          rebuiltForStall = true;
+          console.warn('[settliv:scene] active scene stalled for 2s; rebuilding once');
+          const el = currentEl;
+          const def = currentDef;
+          mount(el, def);
+          activate();
+        }
+      } else {
+        lastProgress = p;
+      }
+    }, 2000);
+  }
 
   function unmount() {
     opToken += 1;
+    stopWatchdog();
     if (currentCtrl) {
       try {
         currentCtrl.destroy();
@@ -36,17 +73,30 @@ export function createSceneManager({ getReduced, getIsLite } = {}) {
   function mount(el, def) {
     if (state === 'destroyed' || !el || !def) return;
     const token = ++opToken;
+    if (currentEl !== el || currentDef !== def) {
+      rebuiltForStall = false;
+    }
     unmount();
     // Restore token after unmount incremented it
     opToken = token;
     currentEl = el;
     currentDef = def;
-    const reduced = isReducedOrLite();
-    currentCtrl = def.mount(el, { reduced });
+    const reduced = isReducedOnly();
+    try {
+      currentCtrl = def.mount(el, { reduced });
+    } catch (err) {
+      console.error('[settliv:scene] mount failed; falling back to poster frame', err);
+      try {
+        currentCtrl = def.mount(el, { reduced: true });
+      } catch (_) {
+        currentCtrl = null;
+      }
+    }
     state = 'mounted';
     if (wantActive && !document.hidden && !reduced && currentCtrl) {
       currentCtrl.play();
       state = 'active';
+      startWatchdog();
     } else if (reduced && currentCtrl) {
       currentCtrl.pause();
       state = 'paused';
@@ -61,18 +111,21 @@ export function createSceneManager({ getReduced, getIsLite } = {}) {
       return;
     }
     if (!currentCtrl || state === 'active') return;
-    if (document.hidden || isReducedOrLite()) {
+    if (document.hidden || isReducedOnly()) {
       currentCtrl.pause();
       state = 'paused';
+      stopWatchdog();
       return;
     }
     currentCtrl.play();
     state = 'active';
+    startWatchdog();
   }
 
   function pause() {
     if (state === 'destroyed') return;
     wantActive = false;
+    stopWatchdog();
     if (!currentCtrl || state === 'paused') return;
     currentCtrl.pause();
     state = 'paused';
@@ -81,13 +134,15 @@ export function createSceneManager({ getReduced, getIsLite } = {}) {
   function onVisibilityOrPage() {
     if (state === 'destroyed') return;
     if (document.hidden) {
+      stopWatchdog();
       if (currentCtrl && state === 'active') {
         currentCtrl.pause();
         state = 'paused';
       }
-    } else if (wantActive && currentCtrl && !isReducedOrLite()) {
+    } else if (wantActive && currentCtrl && !isReducedOnly()) {
       currentCtrl.play();
       state = 'active';
+      startWatchdog();
     }
   }
 

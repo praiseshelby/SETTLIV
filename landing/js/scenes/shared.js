@@ -44,6 +44,7 @@ export function bindSceneTimeline(el, tl, reduced) {
       play() {},
       pause() {},
       reset() {},
+      getProgress() { return 0; },
       destroy() { el.innerHTML = ''; },
     };
   }
@@ -61,6 +62,9 @@ export function bindSceneTimeline(el, tl, reduced) {
     },
     reset() {
       tl.pause(reduced ? tl.duration() * 0.75 : 0);
+    },
+    getProgress() {
+      return tl.totalTime();
     },
     destroy() {
       const targets = el.querySelectorAll('*');

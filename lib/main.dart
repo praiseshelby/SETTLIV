@@ -263,9 +263,20 @@ class _SettlivAppState extends ConsumerState<SettlivApp>
       // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
       _authRefresh.notifyListeners();
     });
+    final hasStoredSession = () {
+      try {
+        return SupabaseConfig.isSupabaseConfigured &&
+            Supabase.instance.client.auth.currentSession != null;
+      } catch (_) {
+        return false;
+      }
+    }();
     final router = widget.router ??
         (_managedRouter ??= createAppRouter(
-          initialLocation: resolveInitialRouteForGo(_effectiveGo),
+          initialLocation: resolveInitialRouteForGo(
+            _effectiveGo,
+            isSignedIn: hasStoredSession,
+          ),
           readAuthStatus: () => ref.read(authStateProvider),
           refreshListenable: _authRefresh,
           isOnboardingPending: () => ref.read(onboardingPendingProvider),

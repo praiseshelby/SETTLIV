@@ -38,12 +38,12 @@ final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 const bool kFlutterLandingEnabled = false;
 
 /// Resolves the initial router path from the web `?go=` query parameter.
-String resolveInitialRouteForGo(String? go) {
+String resolveInitialRouteForGo(String? go, {bool isSignedIn = false}) {
   switch (go) {
     case 'signin':
-      return '/signin';
+      return isSignedIn ? '/' : '/signin';
     case 'signup':
-      return '/signup';
+      return isSignedIn ? '/' : '/signup';
     case 'explore':
       if (DemoSession.isReloadNavigation() && DemoSession.isEnteredDemo) {
         return '/';
@@ -115,6 +115,11 @@ GoRouter createAppRouter({
         return traceReturn(null, 'landing_during_auth_loading');
       }
       if (isLoadingRoute) return traceReturn(null, 'already_auth_loading');
+      if (status is AuthLoading &&
+          !pendingOAuth &&
+          (loc == '/signin' || loc == '/signup')) {
+        return traceReturn(null, 'auth_route_direct_during_loading');
+      }
       if (fullUri == '/' || fullUri.isEmpty || isAuthRoute) {
         return traceReturn('/auth-loading', 'auth_loading_root');
       }

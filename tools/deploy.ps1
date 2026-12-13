@@ -65,6 +65,11 @@ $ver = Get-Content dist\version.json -Raw | ConvertFrom-Json
 $expectedBuild = $ver.build
 
 if ($Target -eq 'prod') {
+  $currentSha = (git rev-parse --short HEAD).Trim()
+  $buildSha = if ($expectedBuild -match '-([0-9a-f]+)$') { $Matches[1] } else { '' }
+  if ($buildSha -ne $currentSha) {
+    throw "Refusing to deploy stale dist: dist/version.json sha ($buildSha) != HEAD ($currentSha)."
+  }
   if (-not (Test-Path 'deploy\stage-pass.json')) {
     if ($DryRun) {
       Write-Host "DRY RUN NOTE: deploy\stage-pass.json not found (required for live prod)."
@@ -129,11 +134,11 @@ try {
 
 $verifyUrl = if ($Target -eq 'prod') { 'https://settliv.vercel.app' } else { "https://$StageProject.vercel.app" }
 $verified = $false
-for ($i = 1; $i -le 8; $i++) {
-  Write-Host "==> Verifying $verifyUrl (attempt $i/8)..."
+for ($i = 1; $i -le 9; $i++) {
+  Write-Host "==> Verifying $verifyUrl (attempt $i/9)..."
   node tools/verify-live.mjs $verifyUrl $expectedBuild
   if ($LASTEXITCODE -eq 0) { $verified = $true; break }
-  if ($i -lt 8) { Start-Sleep -Seconds 10 }
+  if ($i -lt 9) { Start-Sleep -Seconds 10 }
 }
 
 if (-not $verified) {

@@ -1209,3 +1209,9 @@ Project root: C:\Users\shelb\Downloads\SETTLIV-X. Never read, write or run anyth
 - **Protected Check**: `git diff --stat` confirms zero changes to `intro_handshake_*`, `settle_orbit_splash.dart`, `settliv_wordmark.dart`, `settliv_logomark.dart`, or `#intro` in `web/index.html`.
 - **Unverified / Gaps**: signed-in live Supabase E2E session not run locally (no live DB/auth session); Firefox/WebKit not installed.
 - **Analyzer Cleanup (`fix analyzer issues`)**: Cleared all 13 `flutter analyze` infos/warnings (`No issues found!`) across `experience_mode.dart`, `first_visit_compatibility_card.dart`, `screen_header.dart`, `auth_screens.dart`, `insights_web_view.dart`, `main.dart`, and 3 test files without `// ignore` or loosening `analysis_options.yaml`.
+
+---
+
+## Prompt 39 (`p39`) Handoff: Prod Verify, Liveness, Footer/Maker, Sign-In Flash & App Icons
+- **1a-1d Causes**: `assemble.mjs` served HTML/`version.json` with `max-age=0` instead of `no-store` and `verify-live.mjs` lacked `?cb=`; `scene-lifecycle.js` froze scenes on `isLite` (`<=4` cores/GB) and lacked `try/catch` + 2s stall watchdog; `app_router.dart` bounced `/signin`/`/signup` to `/auth-loading` during `AuthLoading`; `web/icons/*` & `web/favicon.png` differed from `landing/` icons.
+- **Fixes (F1-F7)**: `no-store` HTML/`version.json` headers + `?cb=` 90s polling + stale-dist SHA guard (`assemble.mjs`, `verify-live.mjs`, `deploy.ps1`); `scene-lifecycle.js` `isReducedOnly` + `try/catch` poster fallback + 2s watchdog + `tools/liveness.mjs`; compact `<=70svh/85svh` footer with 100%-width tight `SETTLIV` letters + plain-text `BUILT BY PRAISE SHELBY`; `/about` Maker band compact row + 40px chamfered LinkedIn button + two-segment emerald/coral step underline; zero-flash `/signin`/`/signup` boot (`app_router.dart`, `main.dart`, `test/p39_fixes_test.dart`); copied landing icons to `web/` & `dist/app/` with `?v=<build>` (`web/index.html`, `web/manifest.json`, `assemble.mjs`).

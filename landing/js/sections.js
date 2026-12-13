@@ -563,11 +563,21 @@ function renderFinalCtaAndWordmark({ reduced }) {
     const wrap = wmHost.querySelector('.big-wm__wrap');
 
     const fitWordmark = () => {
-      const containerW = wmHost.querySelector('.container')?.clientWidth || 1200;
-      const targetSize = Math.min(260, Math.max(36, Math.floor((containerW - 48) / 4.5)));
+      const container = wmHost.querySelector('.container');
+      const containerW = container ? container.clientWidth - 64 : 1136;
+      const lettersEl = wmHost.querySelector('#big-wm-letters');
+      if (!lettersEl) return;
+      wrap.style.setProperty('--wm-size', '100px');
+      const naturalW = chars.reduce((s, c) => s + c.getBoundingClientRect().width, 0);
+      const targetSize = naturalW > 0
+        ? Math.max(36, Math.floor(100 * (containerW / naturalW)))
+        : Math.max(36, Math.floor(containerW / 3.8));
       wrap.style.setProperty('--wm-size', `${targetSize}px`);
     };
     fitWordmark();
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(fitWordmark);
+    }
     window.addEventListener('resize', fitWordmark, { passive: true });
 
     if (reduced || !window.gsap || !window.ScrollTrigger) {

@@ -1085,3 +1085,101 @@ test.describe('l) P38 DEVICE POLICY, PHONE FRAME, OFFER QUEUE & TITLES', () => {
     await ctx.close();
   });
 });
+
+test.describe('m) P39 FOOTER, MAKER, SIGNIN FLASH & APP ICONS', () => {
+  for (const [w, h] of [[1440, 900], [1920, 1080]]) {
+    test(`F3/F4: footer proportions <=70svh/85svh, settled letters span 100%, and credit is plain text at ${w}x${h}`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await page.goto('/');
+      await page.locator('#site-footer').scrollIntoViewIfNeeded();
+      await page.waitForTimeout(450);
+
+      const m = await page.evaluate(() => {
+        const cta = document.getElementById('final-cta').getBoundingClientRect();
+        const wm = document.getElementById('big-wordmark').getBoundingClientRect();
+        const ft = document.getElementById('site-footer').getBoundingClientRect();
+        const letters = document.getElementById('big-wm-letters');
+        const container = document.querySelector('#big-wordmark .container');
+        const chars = Array.from(document.querySelectorAll('#big-wm-letters .big-wm__char')).map((c) => c.getBoundingClientRect());
+        let maxGapEm = 0;
+        const fs = parseFloat(getComputedStyle(letters).fontSize);
+        for (let i = 1; i < chars.length; i++) {
+          const gap = Math.max(0, chars[i].left - chars[i - 1].right);
+          maxGapEm = Math.max(maxGapEm, gap / fs);
+        }
+        return {
+          ctaPlusWm: wm.bottom - cta.top,
+          wholeBlock: ft.bottom - cta.top,
+          lettersW: letters.getBoundingClientRect().width,
+          containerW: container.clientWidth - 64,
+          maxGapEm,
+          makerLinks: document.querySelectorAll('a[href*="#maker"]').length,
+          creditText: document.querySelector('#site-footer .mono-label')?.textContent || '',
+        };
+      });
+      expect(m.ctaPlusWm).toBeLessThanOrEqual(h * 0.70);
+      expect(m.wholeBlock).toBeLessThanOrEqual(h * 0.85);
+      expect(m.lettersW).toBeGreaterThanOrEqual(m.containerW * 0.98);
+      expect(m.maxGapEm).toBeLessThanOrEqual(0.05);
+      expect(m.makerLinks).toBe(0);
+      expect(m.creditText.toUpperCase()).toContain('BUILT BY PRAISE SHELBY');
+    });
+  }
+
+  test('F5: /about maker band has LinkedIn button and two-segment underline', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/about');
+    const btn = page.locator('a.maker__linkedin');
+    await expect(btn).toBeVisible();
+    await expect(btn).toHaveAttribute('href', 'https://www.linkedin.com/in/praise-shelby-885682448/');
+    await expect(btn).toHaveAttribute('target', '_blank');
+    await expect(btn).toHaveAttribute('rel', 'noopener noreferrer');
+    const box = await btn.boundingBox();
+    expect(Math.round(box.height)).toBe(40);
+    await expect(page.locator('.maker__underline-e')).toHaveCount(1);
+    await expect(page.locator('.maker__underline-step')).toHaveCount(1);
+    await expect(page.locator('.maker__underline-c')).toHaveCount(1);
+  });
+
+  for (const go of ['signin', 'signup']) {
+    test(`F6: /app/?go=${go} never flashes /auth-loading or dashboard route in first 5s`, async ({ page }) => {
+      await page.addInitScript(() => {
+        window.__routeTrace = [location.pathname + location.search];
+        const origPush = history.pushState.bind(history);
+        const origReplace = history.replaceState.bind(history);
+        history.pushState = (...args) => { const r = origPush(...args); window.__routeTrace.push(location.pathname + location.search); return r; };
+        history.replaceState = (...args) => { const r = origReplace(...args); window.__routeTrace.push(location.pathname + location.search); return r; };
+      });
+      await page.goto(`/app/?go=${go}`);
+      for (let i = 0; i < 50; i++) {
+        await page.waitForTimeout(100);
+        const cur = await page.evaluate(() => location.pathname);
+        expect(cur).not.toBe('/app/auth-loading');
+      }
+      const trace = await page.evaluate(() => window.__routeTrace);
+      expect(trace.some((t) => t === '/app/' || t.includes('/auth-loading'))).toBe(false);
+    });
+  }
+
+  test('F7: /app/ HTML icons match landing icons by sha256 and title stays SETTLIV', async ({ page, request }) => {
+    const crypto = await import('node:crypto');
+    const fs = await import('node:fs');
+    const landingSvg = crypto.createHash('sha256').update(fs.readFileSync('../../landing/favicon.svg')).digest('hex');
+    const landingPng = crypto.createHash('sha256').update(fs.readFileSync('../../landing/favicon-32.png')).digest('hex');
+    const landingApple = crypto.createHash('sha256').update(fs.readFileSync('../../landing/apple-touch-icon.png')).digest('hex');
+
+    await page.goto('/app/?go=signin');
+    expect(await page.title()).toBe('SETTLIV');
+    const hrefs = await page.evaluate(() => Array.from(document.querySelectorAll('link[rel*="icon"]')).map((l) => l.getAttribute('href')));
+    expect(hrefs.some((h) => h.includes('favicon.svg?v='))).toBe(true);
+    expect(hrefs.some((h) => h.includes('favicon-32.png?v='))).toBe(true);
+    expect(hrefs.some((h) => h.includes('apple-touch-icon.png?v='))).toBe(true);
+
+    const r1 = await request.get('/app/favicon.svg');
+    const r2 = await request.get('/app/favicon-32.png');
+    const r3 = await request.get('/app/apple-touch-icon.png');
+    expect(crypto.createHash('sha256').update(await r1.body()).digest('hex')).toBe(landingSvg);
+    expect(crypto.createHash('sha256').update(await r2.body()).digest('hex')).toBe(landingPng);
+    expect(crypto.createHash('sha256').update(await r3.body()).digest('hex')).toBe(landingApple);
+  });
+});
