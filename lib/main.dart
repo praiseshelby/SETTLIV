@@ -16,7 +16,6 @@ import 'core/auth/oauth_web_helper_stub.dart'
     if (dart.library.js_interop) 'core/auth/oauth_web_helper_web.dart';
 import 'core/auth/screen_lock_provider.dart';
 import 'core/config/app_config.dart';
-import 'core/profile/device_profile.dart';
 import 'core/profile/experience_mode.dart';
 import 'core/profile/layout_diagnostics_stub.dart'
     if (dart.library.js_interop) 'core/profile/layout_diagnostics_web.dart';

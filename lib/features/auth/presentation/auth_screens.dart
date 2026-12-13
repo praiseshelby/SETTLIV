@@ -13,10 +13,8 @@ import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/profile/experience_mode.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
-import '../../../core/widgets/adaptive_presenter.dart';
 import '../../../core/widgets/glass_segmented.dart';
 import '../../../core/widgets/settliv_wordmark.dart';
-import '../../../data/repositories/in_memory_app_repository.dart';
 import '../../../supabase_config.dart';
 import 'auth_colors.dart';
 import 'widgets/auth_orbit_hero.dart';
@@ -540,7 +538,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
         ? leftHero
         : FadeTransition(opacity: _entranceCtrl, child: leftHero);
 
-    final showBackToHome = kIsWeb;
+    const showBackToHome = kIsWeb;
 
     Widget buildCard(bool dense) {
       final formCard = _buildFormBody(

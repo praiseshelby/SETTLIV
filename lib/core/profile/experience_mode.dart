@@ -6,7 +6,7 @@ import 'experience_session_stub.dart'
     if (dart.library.js_interop) 'experience_session_web.dart';
 export '../../data/repositories/in_memory_app_repository.dart' show sharedPreferencesProvider;
 
-const bool EXPERIENCE_RESETS_ON_EXIT = true;
+const bool kExperienceResetsOnExit = true;
 
 enum ExperienceMode {
   auto,
@@ -25,9 +25,9 @@ final deviceProfileProvider = Provider<DeviceProfile>((ref) {
 
 class ExperienceModeNotifier extends StateNotifier<ExperienceMode> {
   static const String legacyPrefKey = 'settliv_experience_mode';
-  final SharedPreferences? _prefs;
 
-  ExperienceModeNotifier(this._prefs) : super(_resolveInitial(_prefs));
+  ExperienceModeNotifier(SharedPreferences? prefs)
+      : super(_resolveInitial(prefs));
 
   static ExperienceMode _resolveInitial(SharedPreferences? prefs) {
     // Migrate legacy persistent Experience key once: stop reading it for initial layout
@@ -50,7 +50,7 @@ class ExperienceModeNotifier extends StateNotifier<ExperienceMode> {
   }
 
   Future<void> resetOnExit() async {
-    if (!EXPERIENCE_RESETS_ON_EXIT) return;
+    if (!kExperienceResetsOnExit) return;
     state = ExperienceMode.auto;
     ExperienceSession.clearMode();
   }

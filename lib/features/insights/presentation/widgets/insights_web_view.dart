@@ -2,7 +2,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import '../../../../core/layout/adaptive_layout.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -176,15 +175,6 @@ class _InsightsWebViewState extends ConsumerState<InsightsWebView> {
         .where((e) => e.value > 0 && groupMap.containsKey(e.key))
         .toList()
       ..sort((a, b) => b.value.compareTo(a.value));
-
-    DateTime? busiestDay;
-    int busiestDaySpend = 0;
-    dailySpend.forEach((day, amount) {
-      if (amount > busiestDaySpend) {
-        busiestDaySpend = amount;
-        busiestDay = day;
-      }
-    });
 
     final daysInPeriod = math.max(1, end.difference(start).inDays + 1);
     final avgPerDay = totalYourSpend ~/ daysInPeriod;

@@ -6,7 +6,6 @@ import 'package:settliv/core/auth/auth_provider.dart';
 import 'package:settliv/core/auth/fake_auth_repository.dart';
 import 'package:settliv/core/profile/experience_mode.dart';
 import 'package:settliv/core/theme/app_theme.dart';
-import 'package:settliv/data/repositories/in_memory_app_repository.dart';
 import 'package:settliv/features/auth/presentation/auth_screens.dart';
 import 'package:settliv/features/auth/presentation/widgets/auth_orbit_hero.dart';
 

@@ -2,7 +2,6 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../layout/adaptive_layout.dart';
 import '../profile/experience_mode.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_typography.dart';
@@ -50,46 +49,10 @@ class CompatibilityPreviewSheet extends StatelessWidget {
     required this.isCompact,
   });
 
-  static bool _hasShownThisSession = false;
-
   static Future<void> showIfNeeded(BuildContext context, WidgetRef ref) async {
     // Superseded by ExperienceShell's sequential overlay queue and
     // LayoutPreviewToast; never pop a competing modal on dashboard entry.
     return;
-    if (_hasShownThisSession) return;
-    if (WidgetsBinding.instance.runtimeType.toString().contains('Test')) return;
-    final profile = ref.read(deviceProfileProvider);
-    final isCompact = AdaptiveLayout.isCompact(context);
-    // Never show on phones or tablets (phones use PhoneAppViewOfferSheet;
-    // tablets have no app preview).
-    if (!profile.isDesktop || !isCompact) return;
-
-    final prefs = ref.read(sharedPreferencesProvider);
-    final dismissed =
-        prefs?.getBool(FirstVisitCompatibilityCard.prefKey) ?? false;
-    if (dismissed) return;
-
-    _hasShownThisSession = true;
-    await Future<void>.delayed(const Duration(milliseconds: 350));
-    if (!context.mounted) return;
-
-    final theme = context.settliv;
-    final effective = ref.read(effectiveExperienceProvider);
-
-    await showModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      backgroundColor: theme.transparent,
-      barrierColor: theme.scrim,
-      builder: (ctx) => CompatibilityPreviewSheet(
-        effectiveExperience: effective,
-        isCompact: isCompact,
-      ),
-    );
-
-    // Persist on any dismissal (Got it, View layouts, scrim tap, back)
-    prefs?.setBool(FirstVisitCompatibilityCard.prefKey, true);
   }
 
   @override

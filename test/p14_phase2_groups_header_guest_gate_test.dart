@@ -7,7 +7,6 @@ import 'package:settliv/core/auth/auth_repository.dart';
 import 'package:settliv/core/auth/fake_auth_repository.dart';
 import 'package:settliv/core/profile/experience_mode.dart';
 import 'package:settliv/core/theme/app_theme.dart';
-import 'package:settliv/data/repositories/in_memory_app_repository.dart';
 import 'package:settliv/features/groups/presentation/groups_screen.dart';
 import 'package:settliv/routes/app_router.dart';
 
