@@ -542,43 +542,122 @@ function renderFinalCtaAndWordmark({ reduced }) {
 
   const wmHost = document.getElementById('big-wordmark');
   if (wmHost) {
+    const hasSession = document.documentElement.classList.contains('has-session');
     const letters = 'SETTLIV'.split('');
     wmHost.innerHTML = `
       <div class="container">
-        <span class="sr-only">Settliv</span>
-        <div class="big-wm__wrap" aria-hidden="true">
-          <div class="big-wm__letters" id="big-wm-letters">
-            ${letters.map((ch, i) => `<span class="big-wm__char" data-idx="${i}">${ch}</span>`).join('')}
+        <div class="big-wm__grid">
+          <div class="big-wm__col">
+            <span class="sr-only">Settliv</span>
+            <div class="big-wm__wrap" aria-hidden="true">
+              <div class="big-wm__glow big-wm__glow--e"></div>
+              <div class="big-wm__glow big-wm__glow--c"></div>
+              <div class="big-wm__letters" id="big-wm-letters">
+                ${letters
+                  .map((ch, i) => {
+                    const cls = i === 2 ? ' big-wm__char--t1' : (i === 3 ? ' big-wm__char--t2' : '');
+                    return `<span class="big-wm__char${cls}" data-idx="${i}">${ch}</span>`;
+                  })
+                  .join('')}
+              </div>
+              <div class="big-wm__baseline ledger-rule__inner">
+                ${letters.map((_, i) => `<span class="big-wm__tick" data-tick="${i}" style="--tick-delay: ${i * 55}ms"></span>`).join('')}
+                <span class="ledger-rule__left"></span>
+                <span class="ledger-rule__step" aria-hidden="true"></span>
+                <span class="ledger-rule__right"></span>
+              </div>
+            </div>
           </div>
-          <div class="big-wm__baseline ledger-rule__inner">
-            <span class="ledger-rule__left"></span>
-            <span class="ledger-rule__step" aria-hidden="true"></span>
-            <span class="ledger-rule__right"></span>
+          <div class="big-wm__links mono-label">
+            <div class="site-footer__group">
+              <span class="site-footer__glabel">Product</span>
+              <a href="/features">${COPY.nav.features}</a>
+              <a href="/about">${COPY.nav.about}</a>
+              <a href="${appLink('explore')}">Explore without an account</a>
+            </div>
+            <div class="site-footer__group">
+              <span class="site-footer__glabel">Account</span>
+              ${
+                hasSession
+                  ? `<a href="${APP_URL}">Open Settliv</a>`
+                  : `<a href="${appLink('signin')}">${COPY.nav.signIn}</a><a href="${appLink('signup')}">${COPY.nav.createAccount}</a>`
+              }
+            </div>
+            <div class="site-footer__group">
+              <span class="site-footer__glabel">Legal</span>
+              <a href="${APP_URL}#/privacy">Privacy policy</a>
+            </div>
           </div>
         </div>
       </div>
     `;
 
     const chars = Array.from(wmHost.querySelectorAll('.big-wm__char'));
+    const ticks = Array.from(wmHost.querySelectorAll('.big-wm__tick'));
     const wrap = wmHost.querySelector('.big-wm__wrap');
+    const linksCol = wmHost.querySelector('.big-wm__links');
+
+    const measureCapRatio = () => {
+      try {
+        const c = document.createElement('canvas');
+        const ctx = c.getContext('2d');
+        if (!ctx) return 0.72;
+        ctx.font = '800 100px "Bricolage Grotesque", sans-serif';
+        const m = ctx.measureText('SETTLIV');
+        const asc = m.actualBoundingBoxAscent;
+        if (asc > 50 && asc < 95) return asc / 100;
+      } catch (_) {}
+      return 0.72;
+    };
 
     const fitWordmark = () => {
       const container = wmHost.querySelector('.container');
-      const containerW = container ? container.clientWidth - 64 : 1136;
       const lettersEl = wmHost.querySelector('#big-wm-letters');
-      if (!lettersEl) return;
+      if (!container || !lettersEl || !wrap) return;
+      const cs = getComputedStyle(container);
+      const padH = parseFloat(cs.paddingLeft || '0') + parseFloat(cs.paddingRight || '0');
+      const innerW = Math.max(240, container.clientWidth - padH);
+      const isDesktop = window.innerWidth >= 1024;
+      const colW = isDesktop ? Math.floor(innerW * 0.62) : innerW;
+
       wrap.style.setProperty('--wm-size', '100px');
-      const naturalW = chars.reduce((s, c) => s + c.getBoundingClientRect().width, 0);
-      const targetSize = naturalW > 0
-        ? Math.max(36, Math.floor(100 * (containerW / naturalW)))
-        : Math.max(36, Math.floor(containerW / 3.8));
+      const naturalW = lettersEl.getBoundingClientRect().width;
+      const capRatio = measureCapRatio();
+      const maxFontByWidth = naturalW > 0 ? 100 * (colW / naturalW) : colW / 4.5;
+      const maxCapByBand = isDesktop
+        ? Math.max(44, Math.floor(window.innerHeight * 0.26) - 134)
+        : 150;
+      const maxCap = Math.min(150, maxCapByBand, Math.floor(maxFontByWidth * capRatio));
+      const targetCap = Math.max(44, maxCap);
+      const targetSize = Math.floor(targetCap / capRatio);
+
       wrap.style.setProperty('--wm-size', `${targetSize}px`);
+      wrap.style.setProperty('--wm-cap', `${targetCap}px`);
+
+      const firstRect = chars[0]?.getBoundingClientRect();
+      const capTopOffset = firstRect ? Math.max(0, Math.round((firstRect.height - targetCap) / 2)) : 0;
+      wrap.style.setProperty('--wm-cap-top', `${capTopOffset}px`);
+      if (linksCol) {
+        linksCol.style.paddingTop = isDesktop ? `${capTopOffset}px` : '0px';
+      }
+      chars.forEach((ch, idx) => {
+        if (ticks[idx]) {
+          ticks[idx].style.left = `${ch.offsetLeft}px`;
+        }
+      });
     };
+
     fitWordmark();
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(fitWordmark);
     }
-    window.addEventListener('resize', fitWordmark, { passive: true });
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(fitWordmark);
+      const container = wmHost.querySelector('.container');
+      if (container) ro.observe(container);
+    } else {
+      window.addEventListener('resize', fitWordmark, { passive: true });
+    }
 
     if (reduced || !window.gsap || !window.ScrollTrigger) {
       wrap.classList.add('is-aligned');

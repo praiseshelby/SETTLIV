@@ -68,10 +68,7 @@ class _ExperienceSettingsSectionState extends ConsumerState<ExperienceSettingsSe
     final theme = context.settliv;
     final effective = ref.watch(effectiveExperienceProvider);
     final profile = ref.watch(deviceProfileProvider);
-    if (profile.isTablet) {
-      return const SizedBox.shrink();
-    }
-    final isDesktop = profile.isDesktop;
+    final isDesktopLike = profile.isDesktopLike;
 
     return AnimatedBuilder(
       animation: _pulseAnimation,
@@ -122,7 +119,7 @@ class _ExperienceSettingsSectionState extends ConsumerState<ExperienceSettingsSe
           const SizedBox(height: 12),
 
           // 2. Three Layout Tiles
-          _buildLayoutTiles(context, theme, effective, isDesktop),
+          _buildLayoutTiles(context, theme, effective, isDesktopLike),
           const SizedBox(height: 16),
 
           // 3. Compact Preview Notice Strip (~96px tall)
@@ -213,8 +210,8 @@ class _ExperienceSettingsSectionState extends ConsumerState<ExperienceSettingsSe
           Expanded(
             flex: 10,
             child: _buildSelectableTile(
-              title: 'Mobile app',
-              subtitle: 'Installed app',
+              title: 'App view',
+              subtitle: 'Default on phones',
               isSelected: isAppActive,
               painter: MobileAppThumbnailPainter(color: isAppActive ? theme.accent : theme.muted),
               theme: theme,

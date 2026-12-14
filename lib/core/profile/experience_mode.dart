@@ -25,14 +25,28 @@ final deviceProfileProvider = Provider<DeviceProfile>((ref) {
 
 class ExperienceModeNotifier extends StateNotifier<ExperienceMode> {
   static const String legacyPrefKey = 'settliv_experience_mode';
+  final DeviceProfile _profile;
 
-  ExperienceModeNotifier(SharedPreferences? prefs)
-      : super(_resolveInitial(prefs));
+  ExperienceModeNotifier(SharedPreferences? prefs, [DeviceProfile? profile])
+      : _profile = profile ?? const DeviceProfile(deviceClass: DeviceClass.desktop),
+        super(_resolveInitial(
+          prefs,
+          profile ?? const DeviceProfile(deviceClass: DeviceClass.desktop),
+        ));
 
-  static ExperienceMode _resolveInitial(SharedPreferences? prefs) {
+  static ExperienceMode _resolveInitial(
+    SharedPreferences? prefs,
+    DeviceProfile profile,
+  ) {
     // Migrate legacy persistent Experience key once: stop reading it for initial layout
     if (prefs != null && prefs.containsKey(legacyPrefKey)) {
       prefs.remove(legacyPrefKey);
+    }
+    if (profile.isPhone) {
+      final phoneMode = ExperienceSession.readPhoneLayout();
+      if (phoneMode == 'web') return ExperienceMode.web;
+      if (phoneMode == 'app') return ExperienceMode.app;
+      return ExperienceMode.auto;
     }
     final sessionMode = ExperienceSession.readMode();
     if (sessionMode == 'app') return ExperienceMode.app;
@@ -42,6 +56,14 @@ class ExperienceModeNotifier extends StateNotifier<ExperienceMode> {
 
   Future<void> setMode(ExperienceMode mode) async {
     state = mode;
+    if (_profile.isPhone) {
+      if (mode == ExperienceMode.auto) {
+        ExperienceSession.clearPhoneLayout();
+      } else {
+        ExperienceSession.writePhoneLayout(mode.name);
+      }
+      return;
+    }
     if (mode == ExperienceMode.auto) {
       ExperienceSession.clearMode();
     } else {
@@ -50,7 +72,7 @@ class ExperienceModeNotifier extends StateNotifier<ExperienceMode> {
   }
 
   Future<void> resetOnExit() async {
-    if (!kExperienceResetsOnExit) return;
+    if (!kExperienceResetsOnExit || _profile.isPhone) return;
     state = ExperienceMode.auto;
     ExperienceSession.clearMode();
   }
@@ -59,7 +81,8 @@ class ExperienceModeNotifier extends StateNotifier<ExperienceMode> {
 final experienceModeProvider =
     StateNotifierProvider<ExperienceModeNotifier, ExperienceMode>((ref) {
   final prefs = ref.watch(sharedPreferencesProvider);
-  return ExperienceModeNotifier(prefs);
+  final profile = ref.watch(deviceProfileProvider);
+  return ExperienceModeNotifier(prefs, profile);
 });
 
 EffectiveExperience resolveEffectiveExperience({
@@ -71,11 +94,14 @@ EffectiveExperience resolveEffectiveExperience({
   if (!isDashboard) {
     return EffectiveExperience.web;
   }
-  // Tablets and other non-phones/non-desktops always use web layouts
-  if (profile.isTablet) {
-    return EffectiveExperience.web;
+  // Phones default to full-screen app view on every dashboard entry unless explicitly switched to mobile web
+  if (profile.isPhone) {
+    if (mode == ExperienceMode.web) {
+      return EffectiveExperience.web;
+    }
+    return EffectiveExperience.app;
   }
-  // Phones and desktops default to web; switch to app/preview only when chosen
+  // Desktop-like devices (desktops, tablets, non-phones) default to web; switch to app preview only when chosen
   if (mode == ExperienceMode.app) {
     return EffectiveExperience.app;
   }

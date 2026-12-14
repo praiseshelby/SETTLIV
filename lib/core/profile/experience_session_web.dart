@@ -4,6 +4,7 @@ class ExperienceSession {
   ExperienceSession._();
 
   static const String _key = 'settliv.experience.mode';
+  static const String _phoneKey = 'settliv.phoneLayout';
 
   static String? readMode() {
     try {
@@ -25,5 +26,28 @@ class ExperienceSession {
 
   static void clearMode() => writeMode(null);
 
-  static void resetForTest() => clearMode();
+  static String? readPhoneLayout() {
+    try {
+      return web.window.localStorage.getItem(_phoneKey);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static void writePhoneLayout(String? mode) {
+    try {
+      if (mode == null) {
+        web.window.localStorage.removeItem(_phoneKey);
+      } else {
+        web.window.localStorage.setItem(_phoneKey, mode);
+      }
+    } catch (_) {}
+  }
+
+  static void clearPhoneLayout() => writePhoneLayout(null);
+
+  static void resetForTest() {
+    clearMode();
+    clearPhoneLayout();
+  }
 }

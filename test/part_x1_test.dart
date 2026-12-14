@@ -26,8 +26,8 @@ void main() {
       // desktop + web -> Web
       expect(resolveEffectiveExperience(profile: desktop, mode: ExperienceMode.web), EffectiveExperience.web);
 
-      // phone + auto -> Web (default mobile_web)
-      expect(resolveEffectiveExperience(profile: phone, mode: ExperienceMode.auto), EffectiveExperience.web);
+      // phone + auto -> App (default app_view on phones)
+      expect(resolveEffectiveExperience(profile: phone, mode: ExperienceMode.auto), EffectiveExperience.app);
       // phone + app -> App
       expect(resolveEffectiveExperience(profile: phone, mode: ExperienceMode.app), EffectiveExperience.app);
       // phone + web -> Web

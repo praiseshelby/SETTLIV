@@ -30,7 +30,7 @@ import 'intro_handshake_stub.dart'
 import 'routes/app_router.dart';
 import 'supabase_config.dart';
 
-const String kBuildMarker = 'p38';
+const String kBuildMarker = 'p40';
 
 bool _isDashboardPath(String path) {
   if (path == '/welcome' ||
@@ -265,8 +265,20 @@ class _SettlivAppState extends ConsumerState<SettlivApp>
     });
     final hasStoredSession = () {
       try {
-        return SupabaseConfig.isSupabaseConfigured &&
-            Supabase.instance.client.auth.currentSession != null;
+        if (!SupabaseConfig.isSupabaseConfigured ||
+            !SupabaseConfig.isInitialized) {
+          return false;
+        }
+        final session = Supabase.instance.client.auth.currentSession;
+        if (session == null || session.isExpired) return false;
+        final expiresIn = session.expiresIn;
+        if (expiresIn != null && expiresIn <= 0) return false;
+        final expiresAt = session.expiresAt;
+        if (expiresAt != null &&
+            expiresAt * 1000 <= DateTime.now().millisecondsSinceEpoch) {
+          return false;
+        }
+        return true;
       } catch (_) {
         return false;
       }
@@ -306,7 +318,6 @@ class _SettlivAppState extends ConsumerState<SettlivApp>
             : child;
 
         final media = MediaQuery.of(context);
-        final isWideViewport = media.size.width > 600;
         final routePath = _readRoutePath(router);
         final isDashboard = _isDashboardPath(routePath);
         final effectiveExperience = resolveEffectiveExperience(
@@ -314,20 +325,19 @@ class _SettlivAppState extends ConsumerState<SettlivApp>
           mode: mode,
           isDashboard: isDashboard,
         );
-        final showPhoneFrame = profile.isDesktop &&
+        final showPhoneFrame = profile.isDesktopLike &&
             effectiveExperience == EffectiveExperience.app &&
-            isDashboard &&
-            isWideViewport;
+            isDashboard;
 
         final layoutDiag = showPhoneFrame
             ? 'app_preview'
-            : (effectiveExperience == EffectiveExperience.app
-                ? 'app_view'
-                : (profile.isPhone
-                    ? 'mobile_web'
-                    : (media.size.width >= 1100
-                        ? 'web_expanded'
-                        : 'web_compact')));
+            : (profile.isPhone
+                ? (effectiveExperience == EffectiveExperience.app
+                    ? 'app_view'
+                    : 'mobile_web')
+                : (media.size.width >= 1100
+                    ? 'web_expanded'
+                    : 'web_compact'));
         setDocumentLayoutDiagnostics(
           device: profile.diagnosticName,
           layout: layoutDiag,

@@ -21,6 +21,7 @@ class DeviceProfile {
   bool get isPhone => deviceClass == DeviceClass.phone;
   bool get isTablet => deviceClass == DeviceClass.tablet;
   bool get isDesktop => deviceClass == DeviceClass.desktop;
+  bool get isDesktopLike => deviceClass != DeviceClass.phone;
   bool get isTouch => deviceClass != DeviceClass.desktop;
 
   String get diagnosticName => deviceClass.name;
@@ -33,6 +34,7 @@ DeviceClass classifyDevice({
   required bool hasCoarsePointer,
   required bool hasNoHover,
   required num minScreenSideCssPx,
+  num? maxScreenSideCssPx,
   required String userAgent,
   required int maxTouchPoints,
   bool? userAgentDataMobile,
@@ -55,7 +57,13 @@ DeviceClass classifyDevice({
     return DeviceClass.desktop;
   }
 
-  final mobileHint = userAgentDataMobile ?? ua.contains('mobi');
+  final bool smallPortraitPhoneLike = minScreenSideCssPx <= 480 &&
+      maxScreenSideCssPx != null &&
+      minScreenSideCssPx > 0 &&
+      (maxScreenSideCssPx / minScreenSideCssPx) >= 1.6;
+  final mobileHint = (userAgentDataMobile == true) ||
+      (userAgentDataMobile != false && ua.contains('mobi')) ||
+      smallPortraitPhoneLike;
   if (hasCoarsePointer &&
       hasNoHover &&
       minScreenSideCssPx < 600 &&

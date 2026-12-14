@@ -177,8 +177,18 @@ class AuthErrorMapper {
         raw.contains('failed host lookup') ||
         raw.contains('network') ||
         raw.contains('clientexception') ||
-        raw.contains('connection')) {
-      return 'No connection. Check your internet and try again.';
+        raw.contains('connection') ||
+        raw.contains('failed to fetch') ||
+        raw.contains('xmlhttprequest') ||
+        raw.contains('timeout') ||
+        raw.contains('timed out') ||
+        raw.contains('formatexception') ||
+        raw.contains('unexpected character') ||
+        raw.contains('<html') ||
+        raw.contains('<!doctype') ||
+        raw.contains('cloudflare') ||
+        RegExp(r'\b5\d{2}\b').hasMatch(raw)) {
+      return "Can't reach Settliv right now. Try again in a minute.";
     }
     return 'Something went wrong. Please try again.';
   }

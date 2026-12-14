@@ -9,6 +9,7 @@ export function initFooter() {
 
   const hasSession = document.documentElement.classList.contains('has-session');
   const reduced = getEffectiveReducedMotion();
+  const hasBigWordmark = Boolean(document.getElementById('big-wordmark'));
 
   host.className = 'site-footer';
   host.innerHTML = `
@@ -19,11 +20,11 @@ export function initFooter() {
           ${wordmarkHtml({ sizePx: 20 })}
         </a>
         <span class="mono-label">${COPY.footer.copyright} &middot; BUILT BY PRAISE SHELBY</span>
-        <button type="button" id="motion-toggle" class="motion-toggle" aria-pressed="${reduced}">
-          Motion: ${reduced ? 'Reduced' : 'Full'}
-        </button>
       </div>
-
+      <button type="button" id="motion-toggle" class="motion-toggle" aria-pressed="${reduced}">
+        Motion: ${reduced ? 'Reduced' : 'Full'}
+      </button>
+      ${hasBigWordmark ? '' : `
       <div class="site-footer__groups mono-label">
         <div class="site-footer__group">
           <span class="site-footer__glabel">Product</span>
@@ -43,7 +44,7 @@ export function initFooter() {
           <span class="site-footer__glabel">Legal</span>
           <a href="${APP_URL}#/privacy">Privacy policy</a>
         </div>
-      </div>
+      </div>`}
     </div>
   `;
 

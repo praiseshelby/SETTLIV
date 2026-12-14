@@ -33,7 +33,7 @@ class SupabaseAuthRepository implements AuthRepository {
     @visibleForTesting this.updateLoginOverride,
   }) {
     final initialSession = _client.auth.currentSession;
-    if (initialSession != null) {
+    if (initialSession != null && !_isSessionExpired(initialSession)) {
       _processSession(initialSession, updateLogin: false).catchError((_) {});
     } else {
       _status = const AuthSignedOut();
@@ -41,7 +41,7 @@ class SupabaseAuthRepository implements AuthRepository {
     final stream = authStateStreamOverride ?? _client.auth.onAuthStateChange;
     _sub = stream.listen((data) {
       final session = data.session;
-      if (session == null) {
+      if (session == null || _isSessionExpired(session)) {
         if (_status is! AuthConfirmationPending &&
             _status is! AuthRecoveryPending) {
           _emit(const AuthSignedOut());
@@ -55,6 +55,18 @@ class SupabaseAuthRepository implements AuthRepository {
         ).catchError((_) {});
       }
     });
+  }
+
+  static bool _isSessionExpired(sb.Session session) {
+    if (session.isExpired) return true;
+    final expiresIn = session.expiresIn;
+    if (expiresIn != null && expiresIn <= 0) return true;
+    final expiresAt = session.expiresAt;
+    if (expiresAt != null &&
+        expiresAt * 1000 <= DateTime.now().millisecondsSinceEpoch) {
+      return true;
+    }
+    return false;
   }
 
   @override

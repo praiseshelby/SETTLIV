@@ -38,12 +38,17 @@ final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 const bool kFlutterLandingEnabled = false;
 
 /// Resolves the initial router path from the web `?go=` query parameter.
-String resolveInitialRouteForGo(String? go, {bool isSignedIn = false}) {
+String resolveInitialRouteForGo(
+  String? go, {
+  bool isSignedIn = false,
+  bool isExpired = false,
+}) {
+  final validSession = isSignedIn && !isExpired;
   switch (go) {
     case 'signin':
-      return isSignedIn ? '/' : '/signin';
+      return validSession ? '/' : '/signin';
     case 'signup':
-      return isSignedIn ? '/' : '/signup';
+      return validSession ? '/' : '/signup';
     case 'explore':
       if (DemoSession.isReloadNavigation() && DemoSession.isEnteredDemo) {
         return '/';
@@ -175,6 +180,9 @@ GoRouter createAppRouter({
     }
 
     if (status is AuthGuest) {
+      if (loc == '/signin' || loc == '/signup' || loc == '/demo-notice') {
+        return traceReturn(null, 'guest_auth_or_demo_route');
+      }
       final onboardingPending = isOnboardingPending?.call() ?? false;
       if (onboardingPending) {
         return traceReturn(isTourRoute ? null : '/tour', 'guest_onboarding');
@@ -536,7 +544,7 @@ class _AuthLoadingScreenState extends ConsumerState<_AuthLoadingScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: context.settliv.canvas,
-      body: const Center(child: CircularProgressIndicator()),
+      body: const SizedBox.shrink(),
     );
   }
 }

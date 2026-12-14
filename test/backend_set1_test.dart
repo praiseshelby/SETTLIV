@@ -49,7 +49,7 @@ void main() {
       );
       expect(
         AuthErrorMapper.map('SocketException: failed host lookup'),
-        'No connection. Check your internet and try again.',
+        "Can't reach Settliv right now. Try again in a minute.",
       );
       expect(
         AuthErrorMapper.map('weak_password'),

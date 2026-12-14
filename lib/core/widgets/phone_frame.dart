@@ -73,11 +73,10 @@ class _PhoneFrameState extends ConsumerState<PhoneFrame> {
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
-    final screenWidth = media.size.width;
-    final isWideViewport = screenWidth > 600;
+    final profile = ref.watch(deviceProfileProvider);
 
-    // Never shown on phones / narrow viewports (<= 600px)
-    if (!isWideViewport) {
+    // Never shown on phones
+    if (profile.isPhone) {
       return widget.child;
     }
 

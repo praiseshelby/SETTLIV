@@ -364,7 +364,7 @@ void main() {
       expect(find.text('PC website'), findsOneWidget);
       expect(find.text('PCs only'), findsOneWidget);
       expect(find.text('Mobile web'), findsOneWidget);
-      expect(find.text('Mobile app'), findsOneWidget);
+      expect(find.text('App view'), findsOneWidget);
     });
   });
 

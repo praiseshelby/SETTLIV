@@ -36,14 +36,14 @@ void main() {
       expect(phoneProfile.isTouch, isTrue);
     });
 
-    test('Mode resolution table: desktop+auto->Web, desktop+app->App, desktop+web->Web, phone+auto->Web, phone+app->App, phone+web->Web', () {
-      // Test matrix per P38 layout policy:
+    test('Mode resolution table: desktop+auto->Web, desktop+app->App, desktop+web->Web, phone+auto->App, phone+app->App, phone+web->Web', () {
+      // Test matrix per P40 layout policy:
       final matrix = [
         (DeviceClass.desktop, ExperienceMode.auto, EffectiveExperience.web),
         (DeviceClass.desktop, ExperienceMode.app, EffectiveExperience.app),
         (DeviceClass.desktop, ExperienceMode.web, EffectiveExperience.web),
 
-        (DeviceClass.phone, ExperienceMode.auto, EffectiveExperience.web),
+        (DeviceClass.phone, ExperienceMode.auto, EffectiveExperience.app),
         (DeviceClass.phone, ExperienceMode.app, EffectiveExperience.app),
         (DeviceClass.phone, ExperienceMode.web, EffectiveExperience.web),
       ];

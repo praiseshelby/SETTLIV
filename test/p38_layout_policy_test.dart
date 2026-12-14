@@ -147,31 +147,33 @@ void main() {
       }
     });
 
-    test('tablets NEVER get app view or preview', () {
-      for (final mode in ExperienceMode.values) {
-        expect(
-          resolveEffectiveExperience(
-            profile: tablet,
-            mode: mode,
-            isDashboard: true,
-          ),
-          EffectiveExperience.web,
-        );
-      }
-    });
-
-    test('phones default to web and only use app when opted in', () {
+    test('tablets (desktopLike) default to web and can opt into app preview', () {
       expect(
-        resolveEffectiveExperience(profile: phone, mode: ExperienceMode.auto),
+        resolveEffectiveExperience(profile: tablet, mode: ExperienceMode.auto),
         EffectiveExperience.web,
       );
       expect(
-        resolveEffectiveExperience(profile: phone, mode: ExperienceMode.web),
+        resolveEffectiveExperience(profile: tablet, mode: ExperienceMode.web),
         EffectiveExperience.web,
+      );
+      expect(
+        resolveEffectiveExperience(profile: tablet, mode: ExperienceMode.app),
+        EffectiveExperience.app,
+      );
+    });
+
+    test('phones default to app view and only use mobile web when opted in', () {
+      expect(
+        resolveEffectiveExperience(profile: phone, mode: ExperienceMode.auto),
+        EffectiveExperience.app,
       );
       expect(
         resolveEffectiveExperience(profile: phone, mode: ExperienceMode.app),
         EffectiveExperience.app,
+      );
+      expect(
+        resolveEffectiveExperience(profile: phone, mode: ExperienceMode.web),
+        EffectiveExperience.web,
       );
     });
   });
@@ -287,7 +289,7 @@ void main() {
       DemoSession.setTourReminderPending(false);
     });
 
-    testWidgets('phone guest sees tour offer -> app-view offer -> demo toast one at a time',
+    testWidgets('phone guest sees tour offer -> no app-view offer sheet -> clean dismissal',
         (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1.0;
@@ -333,25 +335,18 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Step 1: Guest tour offer dialog is shown, NOT app-view offer yet.
+      // Step 1: Guest tour offer dialog is shown, NOT app-view offer.
       expect(find.text('Want a one-minute tour?'), findsOneWidget);
       expect(find.text('Prefer a full-screen feel?'), findsNothing);
       expect(find.byType(DemoReminderToast), findsNothing);
 
-      // Skip tour -> Stage 2: Phone app-view offer sheet opens.
+      // Skip tour -> No app-view offer sheet, no demo toast.
       await tester.tap(find.text('Skip to app'));
       await tester.pumpAndSettle();
 
       expect(find.text('Want a one-minute tour?'), findsNothing);
-      expect(find.text('Prefer a full-screen feel?'), findsOneWidget);
-      expect(find.byType(DemoReminderToast), findsNothing);
-
-      // Stay on web -> Stage 2 closes, offer persisted, no simultaneous modals.
-      await tester.tap(find.text('Stay on web'));
-      await tester.pumpAndSettle();
-
       expect(find.text('Prefer a full-screen feel?'), findsNothing);
-      expect(AppViewOfferStore.read()?.choice, 'web');
+      expect(find.byType(DemoReminderToast), findsNothing);
     });
   });
 }

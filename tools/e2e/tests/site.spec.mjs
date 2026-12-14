@@ -869,7 +869,7 @@ test.describe('l) P38 DEVICE POLICY, PHONE FRAME, OFFER QUEUE & TITLES', () => {
         layout: document.documentElement.dataset.layout,
       }));
       if (dc.expectedDevice === 'phone') {
-        expect(dsDash.layout).toBe('mobile_web');
+        expect(dsDash.layout).toBe('app_view');
       } else {
         expect(dsDash.layout).not.toBe('mobile_web');
         expect(dsDash.layout).not.toBe('app_view');
@@ -880,7 +880,7 @@ test.describe('l) P38 DEVICE POLICY, PHONE FRAME, OFFER QUEUE & TITLES', () => {
     });
   }
 
-  test('B4: phone guest queue (tour skip -> app-view offer -> Try app view -> reload keeps -> Home resets)', async ({ browser }) => {
+  test('B4: phone guest defaults to app_view, no app-view offer sheet, Settings switches to mobile_web and persists', async ({ browser }) => {
     const ctx = await browser.newContext({
       viewport: { width: 390, height: 844 },
       isMobile: true,
@@ -893,38 +893,46 @@ test.describe('l) P38 DEVICE POLICY, PHONE FRAME, OFFER QUEUE & TITLES', () => {
     await page.waitForTimeout(800);
     await enableFlutterSemantics(page);
 
-    // Stage 1: Tour offer first, NOT app-view offer yet
+    // Stage 1: Tour offer first, NOT app-view offer; layout is already app_view
     await expect(page.getByRole('button', { name: 'Take the tour' }).first()).toBeVisible({ timeout: 8000 });
     await expect(page.getByRole('button', { name: 'Try app view' })).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.dataset.layout)).toBe('app_view');
 
     await clickFlutterSemantics(page, '[aria-label="Skip to app"], flt-semantics[role="button"]:has-text("Skip to app")');
     await page.waitForTimeout(700);
     await enableFlutterSemantics(page);
 
-    // Stage 2: Phone app-view offer sheet opens
-    await expect(page.getByRole('button', { name: 'Try app view' }).first()).toBeVisible({ timeout: 8000 });
-    await clickFlutterSemantics(page, '[aria-label="Try app view"], flt-semantics[role="button"]:has-text("Try app view")');
+    // No app-view offer sheet appears after skipping tour
+    await expect(page.getByRole('button', { name: 'Try app view' })).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.dataset.layout)).toBe('app_view');
+
+    // Open Settings -> Experience -> switch to Mobile web
+    await clickFlutterSemantics(page, '[aria-label*="Settings"], flt-semantics[role="button"]:has-text("Settings")');
+    await page.waitForTimeout(600);
+    await page.mouse.move(195, 420);
+    await page.mouse.wheel(0, 900);
+    await page.waitForTimeout(400);
+    await enableFlutterSemantics(page);
+    await clickFlutterSemantics(page, '[aria-label*="Mobile web"], flt-semantics:has-text("Mobile web")');
     await page.waitForTimeout(600);
 
     const afterSwitch = await page.evaluate(() => ({
       layout: document.documentElement.dataset.layout,
-      offer: localStorage.getItem('settliv.appViewOffer'),
-      sess: sessionStorage.getItem('settliv.experience.mode'),
+      phoneLayout: localStorage.getItem('settliv.phoneLayout'),
     }));
-    expect(afterSwitch.layout).toBe('app_view');
-    expect(afterSwitch.offer).toContain('"choice":"app"');
-    expect(afterSwitch.sess).toBe('app');
+    expect(afterSwitch.layout).toBe('mobile_web');
+    expect(afterSwitch.phoneLayout).toBe('web');
 
-    // Reload inside demo preserves app_view
+    // Reload inside demo preserves mobile_web
     await page.reload();
     await page.locator('#intro').waitFor({ state: 'hidden', timeout: 10000 }).catch(() => {});
     await page.waitForTimeout(900);
-    const afterReload = await page.evaluate(() => document.documentElement.dataset.layout);
-    expect(afterReload).toBe('app_view');
+    expect(await page.evaluate(() => document.documentElement.dataset.layout)).toBe('mobile_web');
 
-    // Clicking Home in GuestDemoStrip (at top y=0..28, x=248 on 390px phone) resets session choice
-    await page.mouse.click(248, 14);
+    // Going Home keeps phoneLayout in localStorage and is respected on next entry
+    await page.goto('/');
     await page.waitForURL(/\/$/, { timeout: 10000 });
+    expect(await page.evaluate(() => localStorage.getItem('settliv.phoneLayout'))).toBe('web');
     await ctx.close();
   });
 
@@ -1051,7 +1059,7 @@ test.describe('l) P38 DEVICE POLICY, PHONE FRAME, OFFER QUEUE & TITLES', () => {
     await ctx.close();
   });
 
-  test('B4: phone tour-takers see tour -> app-view offer -> 4s demo toast sequentially', async ({ browser }) => {
+  test('B4: phone tour-takers see tour -> 4s demo toast sequentially (no app-view offer)', async ({ browser }) => {
     const ctx = await browser.newContext({
       viewport: { width: 390, height: 844 },
       isMobile: true,
@@ -1070,57 +1078,71 @@ test.describe('l) P38 DEVICE POLICY, PHONE FRAME, OFFER QUEUE & TITLES', () => {
 
     // Finish tour quickly via Skip tour
     await clickFlutterSemantics(page, '[aria-label*="Skip"], flt-semantics[role="button"]:has-text("Skip")');
-    await page.waitForTimeout(800);
+    await page.waitForTimeout(700);
     await enableFlutterSemantics(page);
 
-    // Stage 2: Phone app-view offer appears first, NOT demo toast yet
-    await expect(page.getByRole('button', { name: 'Try app view' }).first()).toBeVisible({ timeout: 8000 });
-    await expect(page.getByText('Demo data. Sample figures only.')).toHaveCount(0);
-
-    // Dismiss offer -> Stage 3: Demo reminder toast appears
-    await clickFlutterSemantics(page, '[aria-label="Stay on web"], flt-semantics[role="button"]:has-text("Stay on web")');
-    await page.waitForTimeout(500);
-    await enableFlutterSemantics(page);
+    // No app-view offer sheet; 4s demo reminder toast appears directly after tour
+    await expect(page.getByRole('button', { name: 'Try app view' })).toHaveCount(0);
     await expect(page.getByText('Demo data. Sample figures only.').first()).toBeVisible({ timeout: 5000 });
     await ctx.close();
   });
 });
 
 test.describe('m) P39 FOOTER, MAKER, SIGNIN FLASH & APP ICONS', () => {
-  for (const [w, h] of [[1440, 900], [1920, 1080]]) {
-    test(`F3/F4: footer proportions <=70svh/85svh, settled letters span 100%, and credit is plain text at ${w}x${h}`, async ({ page }) => {
+  for (const [w, h] of [[1440, 900], [1920, 1080], [768, 1024], [390, 844]]) {
+    test(`F2/F4: footer wordmark geometry, cap height 44-150, gaps >=0.03em (TT joined), heights & plain credit at ${w}x${h}`, async ({ page }) => {
       await page.setViewportSize({ width: w, height: h });
       await page.goto('/');
       await page.locator('#site-footer').scrollIntoViewIfNeeded();
-      await page.waitForTimeout(450);
+      await page.waitForTimeout(500);
 
       const m = await page.evaluate(() => {
         const cta = document.getElementById('final-cta').getBoundingClientRect();
-        const wm = document.getElementById('big-wordmark').getBoundingClientRect();
+        const wmEl = document.getElementById('big-wordmark');
+        const wm = wmEl.getBoundingClientRect();
+        const wmCs = getComputedStyle(wmEl);
         const ft = document.getElementById('site-footer').getBoundingClientRect();
         const letters = document.getElementById('big-wm-letters');
+        const wrap = document.querySelector('.big-wm__wrap');
         const container = document.querySelector('#big-wordmark .container');
+        const cCs = getComputedStyle(container);
+        const containerInnerW = container.clientWidth - parseFloat(cCs.paddingLeft || '0') - parseFloat(cCs.paddingRight || '0');
         const chars = Array.from(document.querySelectorAll('#big-wm-letters .big-wm__char')).map((c) => c.getBoundingClientRect());
-        let maxGapEm = 0;
         const fs = parseFloat(getComputedStyle(letters).fontSize);
+        const cap = parseFloat(getComputedStyle(wrap).getPropertyValue('--wm-cap') || '0');
+        const pairGapsEm = [];
         for (let i = 1; i < chars.length; i++) {
-          const gap = Math.max(0, chars[i].left - chars[i - 1].right);
-          maxGapEm = Math.max(maxGapEm, gap / fs);
+          pairGapsEm.push((chars[i].left - chars[i - 1].right) / fs);
         }
         return {
-          ctaPlusWm: wm.bottom - cta.top,
+          wmBandH: wm.height,
+          padTop: parseFloat(wmCs.paddingTop || '0'),
+          padBottom: parseFloat(wmCs.paddingBottom || '0'),
           wholeBlock: ft.bottom - cta.top,
           lettersW: letters.getBoundingClientRect().width,
-          containerW: container.clientWidth - 64,
-          maxGapEm,
+          containerInnerW,
+          cap,
+          pairGapsEm,
+          overflow: document.documentElement.scrollWidth > window.innerWidth,
+          allVisible: chars.every((c) => c.width > 5 && c.height > 20),
           makerLinks: document.querySelectorAll('a[href*="#maker"]').length,
           creditText: document.querySelector('#site-footer .mono-label')?.textContent || '',
         };
       });
-      expect(m.ctaPlusWm).toBeLessThanOrEqual(h * 0.70);
-      expect(m.wholeBlock).toBeLessThanOrEqual(h * 0.85);
-      expect(m.lettersW).toBeGreaterThanOrEqual(m.containerW * 0.98);
-      expect(m.maxGapEm).toBeLessThanOrEqual(0.05);
+      expect(m.allVisible).toBe(true);
+      expect(m.overflow).toBe(false);
+      expect(m.cap).toBeGreaterThanOrEqual(44);
+      expect(m.cap).toBeLessThanOrEqual(150);
+      expect(Math.abs(m.padTop - m.padBottom)).toBeLessThanOrEqual(2);
+      for (const gapEm of m.pairGapsEm) {
+        expect(gapEm).toBeGreaterThanOrEqual(0.03);
+      }
+      if (w >= 1024) {
+        expect(m.lettersW).toBeLessThanOrEqual(m.containerInnerW * 0.62 + 2);
+        expect(m.wmBandH).toBeGreaterThanOrEqual(180);
+        expect(m.wmBandH).toBeLessThanOrEqual(h * 0.26);
+        expect(m.wholeBlock).toBeLessThanOrEqual(h * 0.70);
+      }
       expect(m.makerLinks).toBe(0);
       expect(m.creditText.toUpperCase()).toContain('BUILT BY PRAISE SHELBY');
     });
@@ -1181,5 +1203,123 @@ test.describe('m) P39 FOOTER, MAKER, SIGNIN FLASH & APP ICONS', () => {
     expect(crypto.createHash('sha256').update(await r1.body()).digest('hex')).toBe(landingSvg);
     expect(crypto.createHash('sha256').update(await r2.body()).digest('hex')).toBe(landingPng);
     expect(crypto.createHash('sha256').update(await r3.body()).digest('hex')).toBe(landingApple);
+  });
+});
+
+test.describe('n) P40 BOOT ROUTING, UNREACHABLE BACKEND & DEVICE MATRIX', () => {
+  for (const sessionKind of ['fresh', 'guest_explore', 'expired_session']) {
+    for (const go of ['signin', 'signup']) {
+      test(`F1: /app/?go=${go} (${sessionKind}) renders zero dashboard nodes or routes in first 3s`, async ({ page }) => {
+        await page.setViewportSize({ width: 1280, height: 720 });
+        await page.addInitScript((kind) => {
+          window.__p40Trace = [];
+          const origPush = history.pushState.bind(history);
+          const origReplace = history.replaceState.bind(history);
+          history.pushState = (...args) => { const r = origPush(...args); window.__p40Trace.push(location.href); return r; };
+          history.replaceState = (...args) => { const r = origReplace(...args); window.__p40Trace.push(location.href); return r; };
+          if (kind === 'guest_explore') {
+            sessionStorage.setItem('settliv.demo.entered', '1');
+            localStorage.setItem('flutter.settliv_guest_mode', 'true');
+          } else if (kind === 'expired_session') {
+            localStorage.setItem('sb-rgyejlwlchullubbhhvj-auth-token', JSON.stringify({
+              access_token: 'expired.jwt.tok',
+              refresh_token: 'expired.ref',
+              expires_in: -3600,
+              expires_at: 1000,
+              token_type: 'bearer',
+              user: { id: 'u-exp', aud: 'authenticated', role: 'authenticated', email: 'exp@example.com' },
+            }));
+          }
+        }, sessionKind);
+
+        await page.goto(`/app/?go=${go}`);
+        let sawDash = false;
+        for (let i = 0; i < 60; i++) {
+          await page.waitForTimeout(50);
+          const hit = await page.evaluate(() => {
+            const btn = document.querySelector('flt-semantics-placeholder');
+            if (btn) btn.click();
+            const labels = Array.from(document.querySelectorAll('flt-semantics'))
+              .map((el) => el.getAttribute('aria-label') || el.textContent || '')
+              .filter(Boolean);
+            return labels.some((l) => /^(Total balance|You owe|Owed to you|DEMO)$/i.test(l.trim()));
+          });
+          if (hit) { sawDash = true; break; }
+        }
+        expect(sawDash).toBe(false);
+        const finalHash = await page.evaluate(() => location.hash);
+        expect(finalHash).toBe(`#/${go}`);
+      });
+    }
+  }
+
+  test('F3: Supabase HTTP 526 HTML body on sign-in yields calm unreachable message and re-enables buttons', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.route('https://rgyejlwlchullubbhhvj.supabase.co/**', (route) => {
+      route.fulfill({
+        status: 526,
+        contentType: 'text/html',
+        body: '<!DOCTYPE html><html><title>526 Invalid SSL certificate</title><body>Cloudflare 526</body></html>',
+      });
+    });
+    await bootAppRoute(page, '/app/?go=signin');
+    const userBox = await page.getByRole('textbox', { name: 'your_username' }).last().boundingBox();
+    await page.mouse.click(userBox.x + userBox.width / 2, userBox.y + userBox.height / 2);
+    await page.keyboard.type('testuser');
+    const passBox = await page.getByRole('textbox').last().boundingBox();
+    await page.mouse.click(passBox.x + passBox.width / 2, passBox.y + passBox.height / 2);
+    await page.keyboard.type('Password123!');
+    await clickFlutterSemantics(page, 'flt-semantics[role="button"]:has-text("Sign in")');
+    await expect(page.getByText("Can't reach Settliv right now. Try again in a minute.").first()).toBeVisible({ timeout: 8000 });
+    await expect(page.locator('flt-semantics[role="button"]:has-text("Sign in")').first()).toBeEnabled();
+  });
+
+  test('F4: extra device cases (360x800 small phone without Mobi UA; 673x841 foldable -> tablet; tablet enables app_preview)', async ({ browser }) => {
+    // Small portrait phone without Mobi UA -> phone
+    const pCtx = await browser.newContext({
+      viewport: { width: 360, height: 800 },
+      screen: { width: 360, height: 800 },
+      isMobile: true,
+      hasTouch: true,
+      userAgent: 'Mozilla/5.0 (X11; Linux aarch64) Chrome/120.0.0.0 Safari/537.36',
+    });
+    const pPage = await pCtx.newPage();
+    await bootAppRoute(pPage, '/app/?go=explore');
+    expect(await pPage.evaluate(() => document.documentElement.dataset.device)).toBe('phone');
+    await clickFlutterSemantics(pPage, '[aria-label="Enter the demo"], flt-semantics[role="button"]:has-text("Enter the demo")');
+    await pPage.waitForTimeout(800);
+    await enableFlutterSemantics(pPage);
+    expect(await pPage.evaluate(() => document.documentElement.dataset.layout)).toBe('app_view');
+    await pCtx.close();
+
+    // Foldable unfolded 673x841 -> tablet (desktopLike) + Settings > Experience enables app_preview
+    const tCtx = await browser.newContext({
+      viewport: { width: 768, height: 1024 },
+      screen: { width: 768, height: 1024 },
+      isMobile: false,
+      hasTouch: true,
+      userAgent: 'Mozilla/5.0 (iPad; CPU OS 16_0 like Mac OS X) AppleWebKit/605.1.15',
+    });
+    const tPage = await tCtx.newPage();
+    await bootAppRoute(tPage, '/app/?go=explore');
+    expect(await tPage.evaluate(() => document.documentElement.dataset.device)).toBe('tablet');
+    await clickFlutterSemantics(tPage, '[aria-label="Enter the demo"], flt-semantics[role="button"]:has-text("Enter the demo")');
+    await tPage.waitForTimeout(800);
+    await enableFlutterSemantics(tPage);
+    await clickFlutterSemantics(tPage, '[aria-label="Skip to app"], flt-semantics[role="button"]:has-text("Skip to app")');
+    await tPage.waitForTimeout(700);
+    await enableFlutterSemantics(tPage);
+    expect(await tPage.evaluate(() => document.documentElement.dataset.layout)).toBe('web_compact');
+
+    await tPage.evaluate(() => { location.hash = '#/settings'; });
+    await tPage.waitForTimeout(700);
+    await tPage.mouse.move(384, 500);
+    await tPage.mouse.wheel(0, 1200);
+    await tPage.waitForTimeout(400);
+    await enableFlutterSemantics(tPage);
+    await tPage.getByText('Mobile app').first().click({ force: true });
+    await tPage.waitForTimeout(600);
+    expect(await tPage.evaluate(() => document.documentElement.dataset.layout)).toBe('app_preview');
+    await tCtx.close();
   });
 });

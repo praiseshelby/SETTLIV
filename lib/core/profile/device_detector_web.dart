@@ -32,6 +32,7 @@ DeviceProfile detectDevice() {
     final hasCoarse = web.window.matchMedia('(pointer: coarse)').matches;
     final hasNoHover = web.window.matchMedia('(hover: none)').matches;
     final minScreen = math.min(web.window.screen.width, web.window.screen.height);
+    final maxScreen = math.max(web.window.screen.width, web.window.screen.height);
 
     bool? uaDataMobile;
     double? mem;
@@ -58,6 +59,7 @@ DeviceProfile detectDevice() {
       hasCoarsePointer: hasCoarse,
       hasNoHover: hasNoHover,
       minScreenSideCssPx: minScreen,
+      maxScreenSideCssPx: maxScreen,
       userAgent: ua,
       maxTouchPoints: nav.maxTouchPoints,
       userAgentDataMobile: uaDataMobile,

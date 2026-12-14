@@ -2,15 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/onboarding/presentation/guest_tour_offer.dart';
-import '../../features/onboarding/presentation/phone_app_view_offer_sheet.dart';
 import '../auth/auth_provider.dart';
 import '../auth/auth_repository.dart';
 import '../auth/demo_session_stub.dart'
     if (dart.library.js_interop) '../auth/demo_session_web.dart';
 import '../auth/display_name_prompt_sheet.dart';
 import '../auth/sharing_needs_account_sheet.dart';
-import '../profile/app_view_offer_store_stub.dart'
-    if (dart.library.js_interop) '../profile/app_view_offer_store_web.dart';
 import '../profile/experience_mode.dart';
 import '../theme/motion_tokens.dart';
 import 'adaptive_web_shell.dart';
@@ -39,7 +36,6 @@ class _ExperienceShellState extends ConsumerState<ExperienceShell>
   final Set<String> _promptedNameUserIds = {};
   bool _handledSharingGate = false;
   bool _tourOfferScheduled = false;
-  bool _appViewOfferScheduled = false;
   bool _overlayQueueRunning = false;
   bool _showDemoReminderToast = false;
 
@@ -64,8 +60,7 @@ class _ExperienceShellState extends ConsumerState<ExperienceShell>
 
   /// Sequential overlay queue:
   /// 1) onboarding / guest tour offer
-  /// 2) phone-only app-view offer (30-day gated)
-  /// 3) 4s demo reminder toast
+  /// 2) 4s demo reminder toast (explorers who took the tour only)
   /// Never shows two overlay/modal surfaces at the same time.
   Future<void> _processOverlayQueue(AuthStatus status) async {
     if (!mounted || _overlayQueueRunning) return;
@@ -105,25 +100,7 @@ class _ExperienceShellState extends ConsumerState<ExperienceShell>
         }
       }
 
-      // Stage 2: phone-only app-view offer (after onboarding/tour/skip or returning sign-in)
-      final profile = ref.read(deviceProfileProvider);
-      final currentMode = ref.read(experienceModeProvider);
-      if (!_appViewOfferScheduled &&
-          currentMode != ExperienceMode.app &&
-          AppViewOfferStore.shouldShowOffer(isPhone: profile.isPhone)) {
-        _appViewOfferScheduled = true;
-        final choice = await showPhoneAppViewOfferSheet(context);
-        if (!mounted) return;
-        final savedChoice = choice == 'app' ? 'app' : 'web';
-        AppViewOfferStore.save(savedChoice);
-        if (savedChoice == 'app') {
-          ref
-              .read(experienceModeProvider.notifier)
-              .setMode(ExperienceMode.app);
-        }
-      }
-
-      // Stage 3: 4s demo reminder toast (guest only, after prior modals close)
+      // Stage 2: 4s demo reminder toast (guest only, after prior modals close)
       if (status is AuthGuest &&
           DemoSession.isTourReminderPending &&
           !DemoSession.hasShownReminderToast) {
