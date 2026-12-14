@@ -634,15 +634,86 @@ function renderFinalCtaAndWordmark({ reduced }) {
       wrap.style.setProperty('--wm-size', `${targetSize}px`);
       wrap.style.setProperty('--wm-cap', `${targetCap}px`);
 
-      const firstRect = chars[0]?.getBoundingClientRect();
-      const capTopOffset = firstRect ? Math.max(0, Math.round((firstRect.height - targetCap) / 2)) : 0;
+      const firstChar = chars[0];
+      const charH = firstChar ? firstChar.offsetHeight : targetCap;
+      const capTopOffset = firstChar ? Math.max(0, Math.round((charH - targetCap) / 2)) : 0;
       wrap.style.setProperty('--wm-cap-top', `${capTopOffset}px`);
       if (linksCol) {
         linksCol.style.paddingTop = isDesktop ? `${capTopOffset}px` : '0px';
       }
+
+      // Measure T's exact crossbar thickness on canvas + layout offsets (unaffected by GSAP transform)
+      const t1 = chars[2];
+      const t2 = chars[3];
+      if (t1 && t2) {
+        const t1W = t1.offsetWidth;
+        const t1H = t1.offsetHeight;
+        const gapPx = t2.offsetLeft - (t1.offsetLeft + t1W);
+        let ttTop = Math.max(0, Math.round((t1H - targetCap) / 2));
+        let ttH = Math.round(targetSize * 0.145);
+        let inkLeft = 0;
+        let inkRight = t1W;
+        try {
+          const c = document.createElement('canvas');
+          const cw = Math.ceil(t1W) + 8;
+          const ch = Math.ceil(t1H) + 8;
+          c.width = cw;
+          c.height = ch;
+          const ctx = c.getContext('2d');
+          if (ctx) {
+            ctx.font = `800 ${targetSize}px "Bricolage Grotesque", sans-serif`;
+            ctx.textBaseline = 'alphabetic';
+            ctx.fillStyle = '#fff';
+            const m = ctx.measureText('T');
+            const asc = m.actualBoundingBoxAscent || targetCap;
+            const baselineY = Math.round(asc + 4);
+            ctx.fillText('T', 4, baselineY);
+            const colX = Math.round(4 + (m.width || cw * 0.5) * 0.22);
+            const imgData = ctx.getImageData(colX, 0, 1, ch).data;
+            let barTop = -1;
+            let barBot = -1;
+            for (let y = 0; y < ch; y++) {
+              if (imgData[y * 4 + 3] > 210) {
+                if (barTop < 0) barTop = y;
+                barBot = y;
+              } else if (barTop >= 0) {
+                break;
+              }
+            }
+            if (barTop >= 0 && barBot > barTop) {
+              ttTop = Math.max(0, Math.round((t1H - asc) / 2) + (barTop - 4));
+              ttH = Math.max(4, barBot - barTop + 1);
+              const midRowY = Math.round((barTop + barBot) / 2);
+              const rowData = ctx.getImageData(0, midRowY, cw, 1).data;
+              let firstX = -1;
+              let lastX = -1;
+              for (let x = 0; x < cw; x++) {
+                if (rowData[x * 4 + 3] > 200) {
+                  if (firstX < 0) firstX = x;
+                  lastX = x;
+                }
+              }
+              if (firstX >= 0 && lastX > firstX) {
+                inkLeft = Math.max(0, firstX - 4);
+                inkRight = Math.min(t1W, lastX - 4 + 1);
+              }
+            }
+          }
+        } catch (_) {}
+
+        const ttLeft = Math.floor(inkRight) - 4;
+        const ttWidth = Math.ceil((t1W - inkRight) + gapPx + inkLeft) + 8;
+        wrap.style.setProperty('--tt-left', `${ttLeft}px`);
+        wrap.style.setProperty('--tt-width', `${ttWidth}px`);
+        wrap.style.setProperty('--tt-top', `${ttTop}px`);
+        wrap.style.setProperty('--tt-h', `${ttH}px`);
+        wrap.style.setProperty('--tt-char-h', `${charH}px`);
+        wrap.style.setProperty('--tt-bg-y', `${-ttTop}px`);
+      }
+
       chars.forEach((ch, idx) => {
         if (ticks[idx]) {
-          ticks[idx].style.left = `${ch.offsetLeft}px`;
+          ticks[idx].style.left = `${Math.round(ch.offsetLeft)}px`;
         }
       });
     };

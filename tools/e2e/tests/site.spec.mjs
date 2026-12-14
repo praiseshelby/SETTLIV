@@ -1323,3 +1323,77 @@ test.describe('n) P40 BOOT ROUTING, UNREACHABLE BACKEND & DEVICE MATRIX', () => 
     await tCtx.close();
   });
 });
+
+test.describe('o) P41 FOOTER WORDMARK SEAM REGRESSION', () => {
+  for (const [w, h] of [[1440, 900], [1920, 1080]]) {
+    for (const dpr of [1, 2, 3]) {
+      test(`P41: T-T crossbar mid-bar luminance diff <= 6/255 and horizon y equal within 1px at ${w}x${h} dpr=${dpr}`, async ({ browser }) => {
+        const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr });
+        const page = await ctx.newPage();
+        await page.goto('/');
+        await page.locator('#big-wordmark').scrollIntoViewIfNeeded();
+        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        await page.waitForTimeout(500);
+
+        const buf = await page.locator('#big-wm-letters').screenshot();
+        const result = await page.evaluate(async (b64) => {
+          const img = new Image();
+          img.src = 'data:image/png;base64,' + b64;
+          await new Promise((r) => { img.onload = r; });
+          const c = document.createElement('canvas');
+          c.width = img.width;
+          c.height = img.height;
+          const cx = c.getContext('2d');
+          cx.drawImage(img, 0, 0);
+
+          const wmRect = document.getElementById('big-wm-letters').getBoundingClientRect();
+          const t1 = document.querySelector('.big-wm__char--t1').getBoundingClientRect();
+          const t2 = document.querySelector('.big-wm__char--t2').getBoundingClientRect();
+          const dprX = img.width / wmRect.width;
+
+          const sx = Math.floor((t1.left - wmRect.left + t1.width * 0.15) * dprX);
+          const ex = Math.floor((t2.left - wmRect.left + t2.width * 0.85) * dprX);
+          const probeX = Math.floor((t1.left - wmRect.left + t1.width * 0.25) * dprX);
+          let topRow = -1;
+          let botRow = -1;
+          for (let y = 0; y < img.height; y++) {
+            const d = cx.getImageData(probeX, y, 1, 1).data;
+            const lum = 0.2126 * d[0] + 0.7152 * d[1] + 0.0722 * d[2];
+            if (lum > 180) {
+              if (topRow < 0) topRow = y;
+              botRow = y;
+            } else if (topRow >= 0 && y - topRow > 2) {
+              break;
+            }
+          }
+          const midY = Math.floor((topRow + botRow) / 2);
+          const rowData = cx.getImageData(sx, midY, ex - sx, 1).data;
+          const lums = [];
+          for (let i = 0; i < ex - sx; i++) {
+            lums.push(0.2126 * rowData[i * 4] + 0.7152 * rowData[i * 4 + 1] + 0.0722 * rowData[i * 4 + 2]);
+          }
+          let maxDiff = 0;
+          for (let i = 1; i < lums.length - 1; i++) {
+            const diff = Math.max(Math.abs(lums[i] - lums[i - 1]), Math.abs(lums[i] - lums[i + 1]));
+            if (diff > maxDiff) maxDiff = diff;
+          }
+
+          // Check horizon y across all 7 letters (50% of char height)
+          const chars = Array.from(document.querySelectorAll('#big-wm-letters .big-wm__char'));
+          const horizons = chars.map((ch) => {
+            const r = ch.getBoundingClientRect();
+            return (r.top - wmRect.top) + r.height * 0.5;
+          });
+          const horizonSpread = Math.max(...horizons) - Math.min(...horizons);
+
+          return { maxDiff, minLum: Math.min(...lums), horizonSpread };
+        }, buf.toString('base64'));
+
+        expect(result.minLum).toBeGreaterThan(180);
+        expect(result.maxDiff).toBeLessThanOrEqual(6);
+        expect(result.horizonSpread).toBeLessThanOrEqual(1);
+        await ctx.close();
+      });
+    }
+  }
+});
