@@ -44,24 +44,25 @@ export function bindSceneTimeline(el, tl, reduced) {
       play() {},
       pause() {},
       reset() {},
+      setTimeScale() {},
       getProgress() { return 0; },
       destroy() { el.innerHTML = ''; },
     };
   }
-  if (reduced) {
-    tl.progress(0.75).pause();
-  } else {
-    tl.pause(0);
-  }
+  tl.timeScale(reduced ? 0.45 : 1);
+  tl.pause(0);
   return {
     play() {
-      if (!reduced) tl.play();
+      tl.play();
     },
     pause() {
       tl.pause();
     },
+    setTimeScale(s) {
+      tl.timeScale(s);
+    },
     reset() {
-      tl.pause(reduced ? tl.duration() * 0.75 : 0);
+      tl.pause(0);
     },
     getProgress() {
       return tl.totalTime();

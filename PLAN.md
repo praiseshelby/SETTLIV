@@ -1234,3 +1234,9 @@ Project root: C:\Users\shelb\Downloads\SETTLIV-X. Never read, write or run anyth
 - **Root cause**: `-webkit-text-stroke` on `.big-wm__char` stroked internal glyph contours and left a hollow black top strip where `--wm-cap-top` pushed `background-position` down, while `.big-wm__char--t1::after` used scattered `getBoundingClientRect()` and ignored `T` side-bearings.
 - **Fix (`landing/css/main.css`, `landing/js/sections.js`)**: moved `drop-shadow` rim/depth to `.big-wm__letters` (no `-webkit-text-stroke`), set `background-size: 100% 100%; background-position: 0 0` on `.big-wm__char`, and sized/positioned the `::after` bridge from layout `offsetLeft/offsetWidth/offsetHeight` + canvas-measured `T` ink edges and crossbar slice.
 - **Regression test (`tools/e2e/tests/site.spec.mjs`)**: added `o) P41` (`1440x900` & `1920x1080` x `dpr=1,2,3`), asserting mid-bar luminance diff `<= 6/255` and horizon `y` spread `<= 1px`.
+
+---
+
+## Prompt 42 (`p42`): Footer T-T Join Shadow + Unfrozen `/features` & Bento Animations
+- **Fix A (`landing/css/main.css`, `landing/js/sections.js`, `tools/e2e/tests/site.spec.mjs`)**: moved depth shadow into one shared `.big-wm__shadow` duplicate behind `#big-wm-letters`, kept `>= 3px` T-T crossbar overlap at integer pixel offsets, and tightened P41/P42 seam test to `<= 3/255`.
+- **Fix B (`landing/js/scene-lifecycle.js`, `landing/js/scenes/shared.js`, `landing/js/features.js`, `landing/css/main.css`, `landing/js/sections.js`, `tools/liveness.mjs`)**: removed `if (reduced || isLite)` early freeze in `features.js` and `isReducedOnly()` pause in `scene-lifecycle.js`/`shared.js` (slowed to `0.45x` instead of freezing), used dynamic `getEffectiveReducedMotion()`, changed bento reduced-motion CSS from `animation: none` to `7s` slow duration, animated all bento cells + Layouts SVG, and extended `tools/liveness.mjs` across all 5 profiles on `/`, `/features`, and `/about`.

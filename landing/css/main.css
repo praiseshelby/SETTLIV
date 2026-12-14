@@ -1143,6 +1143,45 @@ html.is-lite .stage-panel__glass {
   transition: transform 220ms var(--ease-out), border-color 220ms var(--ease-out);
 }
 
+.bento-brick-l {
+  animation: bentoBrickL 3.2s ease-in-out infinite alternate;
+}
+
+.bento-brick-r {
+  animation: bentoBrickR 3.2s ease-in-out infinite alternate;
+}
+
+.bento-bar {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: bentoBarRise 2.8s ease-in-out infinite alternate;
+}
+
+.bento-tick-pulse {
+  display: inline-block;
+  animation: bentoTickPulse 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes bentoBrickL {
+  from { transform: translateX(-3px); }
+  to { transform: translateX(2px); }
+}
+
+@keyframes bentoBrickR {
+  from { transform: translateX(3px); }
+  to { transform: translateX(-2px); }
+}
+
+@keyframes bentoBarRise {
+  from { transform: scaleY(0.84); }
+  to { transform: scaleY(1); }
+}
+
+@keyframes bentoTickPulse {
+  from { opacity: 0.55; transform: translateX(-2px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
 .bento-upi-slab {
   animation: upiSlide 3.6s var(--ease-out) infinite alternate;
 }
@@ -1803,11 +1842,30 @@ html.is-lite .stage-panel__glass {
   font-weight: 800;
   line-height: 0.76;
   letter-spacing: 0.045em;
-  filter: drop-shadow(0 -0.6px 0 rgba(255, 255, 255, 0.35)) drop-shadow(0 2px 0 #4A5266) drop-shadow(0 10px 24px rgba(0, 0, 0, 0.45));
+}
+
+.big-wm__shadow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.045em;
+  font-family: var(--font-display);
+  font-size: var(--wm-size, 140px);
+  font-weight: 800;
+  line-height: 0.76;
+  letter-spacing: 0.045em;
+  color: #3A4254;
+  transform: translate3d(0, 2px, 0);
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
 }
 
 .big-wm__char {
   position: relative;
+  z-index: 1;
   display: inline-block;
   font-variation-settings: "wght" 800, "wdth" 100;
   color: #DDE3EE;
@@ -1818,7 +1876,6 @@ html.is-lite .stage-panel__glass {
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  transition: transform 260ms var(--ease-out);
 }
 
 .big-wm__char--t1::after {
@@ -1940,8 +1997,14 @@ html.is-lite .stage-panel--hero {
   .bento-orbit,
   .bento-scan,
   .bento-pulse,
-  .bento-ripple {
-    animation: none;
+  .bento-ripple,
+  .bento-upi-slab,
+  .bento-nudge-bar,
+  .bento-brick-l,
+  .bento-brick-r,
+  .bento-bar,
+  .bento-tick-pulse {
+    animation-duration: 7s;
   }
 }
 
@@ -2226,11 +2289,20 @@ html.is-lite .stage-panel--hero {
   }
 }
 
-html.is-reduced-motion .ticker__track,
 html.is-reduced-motion .bento-orbit,
 html.is-reduced-motion .bento-scan,
 html.is-reduced-motion .bento-pulse,
 html.is-reduced-motion .bento-ripple,
+html.is-reduced-motion .bento-upi-slab,
+html.is-reduced-motion .bento-nudge-bar,
+html.is-reduced-motion .bento-brick-l,
+html.is-reduced-motion .bento-brick-r,
+html.is-reduced-motion .bento-bar,
+html.is-reduced-motion .bento-tick-pulse {
+  animation-duration: 7s !important;
+  animation-play-state: running !important;
+}
+
 html.is-reduced-motion .explore-orbit,
 html.is-reduced-motion .explore-door {
   animation: none !important;

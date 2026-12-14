@@ -87,10 +87,10 @@ function renderHighlights({ reduced }) {
       title: 'Free core, no ads, no upsells',
       body: 'No banners, no promoted loans, no clutter.',
       svg: `
-        <div class="bento-ticks${reduced ? ' is-static' : ''}">
-          <div class="bento-tick-row"><span>FREE CORE</span><span>&#10003;</span></div>
-          <div class="bento-tick-row"><span>NO ADS</span><span>&#10003;</span></div>
-          <div class="bento-tick-row"><span>NO UPSELLS</span><span>&#10003;</span></div>
+        <div class="bento-ticks">
+          <div class="bento-tick-row"><span>FREE CORE</span><span class="bento-tick-pulse">&#10003;</span></div>
+          <div class="bento-tick-row"><span>NO ADS</span><span class="bento-tick-pulse">&#10003;</span></div>
+          <div class="bento-tick-row"><span>NO UPSELLS</span><span class="bento-tick-pulse">&#10003;</span></div>
         </div>
       `,
     },
@@ -553,6 +553,7 @@ function renderFinalCtaAndWordmark({ reduced }) {
               <div class="big-wm__glow big-wm__glow--e"></div>
               <div class="big-wm__glow big-wm__glow--c"></div>
               <div class="big-wm__letters" id="big-wm-letters">
+                <div class="big-wm__shadow" aria-hidden="true">${letters.map((ch) => `<span>${ch}</span>`).join('')}</div>
                 ${letters
                   .map((ch, i) => {
                     const cls = i === 2 ? ' big-wm__char--t1' : (i === 3 ? ' big-wm__char--t2' : '');
@@ -720,10 +721,16 @@ function renderFinalCtaAndWordmark({ reduced }) {
 
     fitWordmark();
     if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(fitWordmark);
+      document.fonts.ready.then(() => {
+        fitWordmark();
+        if (window.ScrollTrigger) window.ScrollTrigger.refresh();
+      });
     }
     if (typeof ResizeObserver !== 'undefined') {
-      const ro = new ResizeObserver(fitWordmark);
+      const ro = new ResizeObserver(() => {
+        fitWordmark();
+        if (window.ScrollTrigger) window.ScrollTrigger.refresh();
+      });
       const container = wmHost.querySelector('.container');
       if (container) ro.observe(container);
     } else {
@@ -748,8 +755,8 @@ function renderFinalCtaAndWordmark({ reduced }) {
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: wmHost,
-          start: 'top 95%',
-          end: 'top 72%',
+          start: 'top 98%',
+          end: 'top 80%',
           scrub: 0.35,
           invalidateOnRefresh: true,
           onLeave: () => wrap.classList.add('is-aligned'),

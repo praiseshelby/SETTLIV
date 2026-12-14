@@ -1390,7 +1390,7 @@ test.describe('o) P41 FOOTER WORDMARK SEAM REGRESSION', () => {
         }, buf.toString('base64'));
 
         expect(result.minLum).toBeGreaterThan(180);
-        expect(result.maxDiff).toBeLessThanOrEqual(6);
+        expect(result.maxDiff).toBeLessThanOrEqual(3);
         expect(result.horizonSpread).toBeLessThanOrEqual(1);
         await ctx.close();
       });

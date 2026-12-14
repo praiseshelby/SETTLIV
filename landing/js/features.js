@@ -1,5 +1,5 @@
 import { COPY, appLink } from './site-config.js';
-import { createGovernor } from './governor.js';
+import { createGovernor, getEffectiveReducedMotion } from './governor.js';
 import { SCENES } from './scenes/index.js';
 import { createSceneManager } from './scene-lifecycle.js';
 
@@ -135,8 +135,8 @@ const FEATURE_CAPABILITIES = [
       <svg class="devices-svg" viewBox="0 0 360 280" role="img" aria-label="Phone and desktop web layout outlines" style="pointer-events:none">
         <polygon points="34,34 228,34 244,50 244,202 34,202" fill="none" stroke="var(--white)" stroke-width="1.5"/>
         <polygon points="210,64 308,64 322,78 322,240 210,240" fill="var(--surface-1)" stroke="var(--emerald)" stroke-width="1.5"/>
-        <rect x="226" y="88" width="80" height="28" rx="3" fill="var(--hairline-dark)"/>
-        <rect x="226" y="128" width="80" height="16" rx="2" fill="var(--hairline-dark)"/>
+        <rect class="bento-upi-slab" x="226" y="88" width="80" height="28" rx="3" fill="var(--hairline-dark)"/>
+        <rect class="bento-nudge-bar" x="226" y="128" width="80" height="16" rx="2" fill="var(--emerald)" opacity="0.7"/>
       </svg>
     `,
     next: { id: 'themes', label: 'Themes' },
@@ -355,12 +355,10 @@ function renderCapabilities(reduced, isLite = false) {
     panel.dataset.bg = def.bgToken;
     titleEl.textContent = def.title;
     subEl.textContent = def.sub;
-    const mgr = createSceneManager({ getReduced: () => reduced, getIsLite: () => isLite });
-
-    if (reduced || isLite) {
-      mgr.mount(art, def);
-      return;
-    }
+    const mgr = createSceneManager({
+      getReduced: () => getEffectiveReducedMotion(),
+      getIsLite: () => isLite,
+    });
 
     const io = new IntersectionObserver(
       (entries) => {
@@ -371,9 +369,14 @@ function renderCapabilities(reduced, isLite = false) {
           mgr.unmount();
         }
       },
-      { threshold: 0.12 },
+      { threshold: 0.05 },
     );
     io.observe(sec);
+    const rect = sec.getBoundingClientRect();
+    if (rect.top < window.innerHeight && rect.bottom > 0) {
+      mgr.mount(art, def);
+      mgr.activate();
+    }
   });
 }
 

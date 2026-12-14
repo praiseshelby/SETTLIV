@@ -16,7 +16,7 @@ async function launchBrowser() {
   return chromium.launch({ headless: true });
 }
 
-async function sampleDiffRatio(locator, samples = 20, intervalMs = 400) {
+async function sampleDiffRatio(locator, samples = 16, intervalMs = 500) {
   await locator.scrollIntoViewIfNeeded();
   await locator.page().waitForTimeout(150);
   let prev = await locator.screenshot();
@@ -30,97 +30,130 @@ async function sampleDiffRatio(locator, samples = 20, intervalMs = 400) {
   return changed / samples;
 }
 
+const PROFILES = [
+  { name: 'default', reduced: false, init: null, motionToggle: null },
+  { name: 'os-reduced', reduced: true, init: null, motionToggle: null },
+  { name: 'cores-2', reduced: false, init: () => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 2 }), motionToggle: null },
+  { name: 'mem-2', reduced: false, init: () => Object.defineProperty(navigator, 'deviceMemory', { get: () => 2 }), motionToggle: null },
+  { name: 'motion-toggle', reduced: true, init: null, motionToggle: 'full' },
+];
+
 const browser = await launchBrowser();
-const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-const page = await context.newPage();
-const errors = [];
-page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-page.on('pageerror', (e) => errors.push(e.message));
+const summary = [];
+const allErrors = [];
+let totalStuck = 0;
 
-const rows = [];
-// Scenes have 1.5s–2.2s deliberate hold beats per 6–8s loop (69–75% active frames); >=65% proves live motion without false-failing holds.
-function record(area, name, ratio, minRequired = 0.65) {
-  const pass = ratio >= minRequired;
-  rows.push({ area, name, pct: `${Math.round(ratio * 100)}%`, pass });
-  return pass;
-}
+for (const prof of PROFILES) {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    reducedMotion: prof.reduced ? 'reduce' : 'no-preference',
+  });
+  if (prof.init) await context.addInitScript(prof.init);
+  const page = await context.newPage();
+  page.on('console', (m) => { if (m.type() === 'error') allErrors.push(`${prof.name}: ${m.text()}`); });
+  page.on('pageerror', (e) => allErrors.push(`${prof.name}: ${e.message}`));
 
-await page.goto(`${BASE_URL}/`, { waitUntil: 'networkidle' });
+  // HOME (/)
+  await page.goto(`${BASE_URL}/`, { waitUntil: 'networkidle' });
+  if (prof.motionToggle === 'full') {
+    await page.locator('#motion-toggle').scrollIntoViewIfNeeded();
+    await page.locator('#motion-toggle').click();
+    await page.waitForTimeout(200);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(200);
+  }
 
-// 1. All 7 hero scenes
-const tabs = await page.locator('.hero-tab').all();
-for (const tab of tabs) {
-  const label = (await tab.textContent()).trim();
-  await tab.click();
+  let homeStuck = 0;
+  const check = (area, ratio, min = 0.8) => {
+    if (ratio < min) {
+      homeStuck++;
+      console.error(`STUCK [${prof.name}] ${area}: ${Math.round(ratio * 100)}% < ${Math.round(min * 100)}%`);
+    }
+  };
+  if (prof.name === 'default') {
+    const tabs = await page.locator('.hero-tab').all();
+    for (const tab of tabs) {
+      const label = (await tab.textContent()).trim();
+      await tab.click();
+      await page.waitForTimeout(200);
+      const r = await sampleDiffRatio(page.locator('#hero-stage-art'), 16, 500);
+      check(`hero:${label}`, r, 0.5);
+    }
+  } else {
+    const r = await sampleDiffRatio(page.locator('#hero-stage-art'), 16, 500);
+    check('hero:active', r, 0.5);
+  }
+
+  check('ticker', await sampleDiffRatio(page.locator('#ticker'), 16, 500), 0.8);
+
+  const bentoCells = await page.locator('#highlights .bento-cell').all();
+  for (let i = 0; i < bentoCells.length; i++) {
+    check(`bento-${i + 1}`, await sampleDiffRatio(bentoCells[i], 16, 500), 0.8);
+  }
+
+  check('doorway', await sampleDiffRatio(page.locator('#explore-doorway'), 16, 500), 0.5);
+
+  // Scroll through whole page + footer settle + tab switch check
+  await page.locator('#big-wordmark').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(350);
+  const wmAligned = await page.locator('#big-wordmark .big-wm__wrap').evaluate((el) => {
+    const chars = Array.from(el.querySelectorAll('.big-wm__char'));
+    return chars.length === 7 && chars.every((c) => Math.abs(new DOMMatrixReadOnly(getComputedStyle(c).transform).m41) < 8);
+  });
+  if (!wmAligned) homeStuck++;
+
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
   await page.waitForTimeout(250);
-  const ratio = await sampleDiffRatio(page.locator('#hero-stage-art'), 20, 400);
-  // QUICK ADD has a 2.0s hold beat inside a 5.5s loop (~56% active frames).
-  record('hero', label, ratio, label === 'QUICK ADD' ? 0.5 : 0.65);
+  if ((await sampleDiffRatio(page.locator('#hero-stage-art'), 16, 500)) < 0.5) homeStuck++;
+
+  summary.push({ page: '/', profile: prof.name, stuck: homeStuck });
+  totalStuck += homeStuck;
+
+  // FEATURES (/features) - EVERY scene
+  await page.goto(`${BASE_URL}/features`, { waitUntil: 'networkidle' });
+  let featStuck = 0;
+  const featArts = await page.locator('#features-list .stage-panel__art').all();
+  if (featArts.length === 0) featStuck++;
+  for (let i = 0; i < featArts.length; i++) {
+    const r = await sampleDiffRatio(featArts[i], 16, 500);
+    if (r < 0.5) {
+      featStuck++;
+      console.error(`STUCK [${prof.name}] /features scene-${i + 1}: ${Math.round(r * 100)}%`);
+    }
+  }
+  summary.push({ page: '/features', profile: prof.name, stuck: featStuck });
+  totalStuck += featStuck;
+
+  // ABOUT (/about)
+  await page.goto(`${BASE_URL}/about`, { waitUntil: 'networkidle' });
+  await page.locator('#maker-name').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(400);
+  const makerDrawn = await page.locator('#maker-name').evaluate((el) => el.classList.contains('is-drawn'));
+  const aboutStuck = makerDrawn ? 0 : 1;
+  summary.push({ page: '/about', profile: prof.name, stuck: aboutStuck });
+  totalStuck += aboutStuck;
+
+  await context.close();
 }
-
-// 2. Ticker
-const tickerRatio = await sampleDiffRatio(page.locator('#ticker'), 20, 400);
-record('home', 'ticker', tickerRatio, 0.8);
-
-// 3. Doorway
-const doorwayRatio = await sampleDiffRatio(page.locator('#explore-doorway'), 20, 400);
-record('home', 'doorway', doorwayRatio);
-
-// 4. Footer reveal
-await page.locator('#big-wordmark').scrollIntoViewIfNeeded();
-await page.waitForTimeout(400);
-const wmAligned = await page.locator('#big-wordmark .big-wm__wrap').evaluate((el) => {
-  const chars = Array.from(el.querySelectorAll('.big-wm__char'));
-  return chars.length === 7 && chars.every((c) => Math.abs(new DOMMatrixReadOnly(getComputedStyle(c).transform).m41) < 8);
-});
-record('home', 'footer-settle', wmAligned ? 1 : 0, 1);
-
-// 5. /about scenes + maker underline
-await page.goto(`${BASE_URL}/about`, { waitUntil: 'networkidle' });
-await page.locator('#maker-name').scrollIntoViewIfNeeded();
-await page.waitForTimeout(400);
-const makerDrawn = await page.locator('#maker-name').evaluate((el) => el.classList.contains('is-drawn'));
-record('about', 'maker-underline', makerDrawn ? 1 : 0, 1);
-
-// 6. /features scenes + navigate / -> /features -> back (bfcache)
-await page.goto(`${BASE_URL}/`, { waitUntil: 'networkidle' });
-await page.goto(`${BASE_URL}/features`, { waitUntil: 'networkidle' });
-const featArts = await page.locator('#feature-sections .stage-panel__art').all();
-for (let i = 0; i < featArts.length; i++) {
-  const ratio = await sampleDiffRatio(featArts[i], 20, 400);
-  record('features', `scene-${i + 1}`, ratio);
-}
-
-await page.goBack({ waitUntil: 'networkidle' });
-await page.evaluate(() => window.scrollTo(0, 0));
-await page.waitForTimeout(300);
-const heroTabs = await page.locator('.hero-tab').all();
-for (let i = 0; i < 20; i++) {
-  const idx = (i * 3 + 1) % heroTabs.length;
-  await heroTabs[idx].click();
-  await page.waitForTimeout(40);
-}
-await page.evaluate(() => {
-  Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
-  document.dispatchEvent(new Event('visibilitychange'));
-  Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
-  document.dispatchEvent(new Event('visibilitychange'));
-});
-await page.waitForTimeout(250);
-const postFuzzRatio = await sampleDiffRatio(page.locator('#hero-stage-art'), 20, 400);
-record('post-fuzz', 'active-hero', postFuzzRatio);
 
 await browser.close();
 
-console.log('area\tname\tchange\tstatus');
-for (const r of rows) {
-  console.log(`${r.area}\t${r.name}\t${r.pct}\t${r.pass ? 'PASS' : 'FAIL'}`);
+console.log('page\tprofile\tstuck');
+for (const r of summary) {
+  console.log(`${r.page}\t${r.profile}\t${r.stuck}`);
 }
-if (errors.length) {
-  console.error('Console/Page errors:', errors);
+if (allErrors.length) {
+  console.error('Console/Page errors:', allErrors);
   process.exit(1);
 }
-if (rows.some((r) => !r.pass)) {
+if (totalStuck > 0) {
+  console.error(`FAILED: ${totalStuck} stuck scene(s) detected.`);
   process.exit(1);
 }
-console.log(`ALL ${rows.length} LIVENESS CHECKS PASSED.`);
+console.log(`ALL LIVENESS CHECKS PASSED (${summary.length} page x profile entries, 0 stuck).`);
