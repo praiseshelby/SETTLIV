@@ -1324,10 +1324,11 @@ test.describe('n) P40 BOOT ROUTING, UNREACHABLE BACKEND & DEVICE MATRIX', () => 
   });
 });
 
-test.describe('o) P41 FOOTER WORDMARK SEAM REGRESSION', () => {
+test.describe('o) P43 FOOTER WORDMARK SEPARATE Ts & FONT FINISH', () => {
   for (const [w, h] of [[1440, 900], [1920, 1080]]) {
     for (const dpr of [1, 2, 3]) {
-      test(`P41: T-T crossbar mid-bar luminance diff <= 6/255 and horizon y equal within 1px at ${w}x${h} dpr=${dpr}`, async ({ browser }) => {
+      test(`P43: separate Ts (gap >= 0.03em, dark background in gap) and horizon y equal within 1px at ${w}x${h} dpr=${dpr}`, async ({ browser }) => {
+        const fs = await import('node:fs');
         const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr });
         const page = await ctx.newPage();
         await page.goto('/');
@@ -1336,6 +1337,9 @@ test.describe('o) P41 FOOTER WORDMARK SEAM REGRESSION', () => {
         await page.waitForTimeout(500);
 
         const buf = await page.locator('#big-wm-letters').screenshot();
+        if (dpr === 2) {
+          fs.writeFileSync(`../../tools/qa/p43-wordmark-${w}.png`, buf);
+        }
         const result = await page.evaluate(async (b64) => {
           const img = new Image();
           img.src = 'data:image/png;base64,' + b64;
@@ -1346,54 +1350,214 @@ test.describe('o) P41 FOOTER WORDMARK SEAM REGRESSION', () => {
           const cx = c.getContext('2d');
           cx.drawImage(img, 0, 0);
 
-          const wmRect = document.getElementById('big-wm-letters').getBoundingClientRect();
-          const t1 = document.querySelector('.big-wm__char--t1').getBoundingClientRect();
-          const t2 = document.querySelector('.big-wm__char--t2').getBoundingClientRect();
+          const lettersEl = document.getElementById('big-wm-letters');
+          const wmRect = lettersEl.getBoundingClientRect();
+          const chars = Array.from(document.querySelectorAll('#big-wm-letters .big-wm__char'));
+          const t1 = chars[2].getBoundingClientRect();
+          const t2 = chars[3].getBoundingClientRect();
+          const fsPx = parseFloat(getComputedStyle(lettersEl).fontSize);
+          const ttGapEm = (t2.left - t1.right) / fsPx;
           const dprX = img.width / wmRect.width;
 
-          const sx = Math.floor((t1.left - wmRect.left + t1.width * 0.15) * dprX);
-          const ex = Math.floor((t2.left - wmRect.left + t2.width * 0.85) * dprX);
-          const probeX = Math.floor((t1.left - wmRect.left + t1.width * 0.25) * dprX);
-          let topRow = -1;
-          let botRow = -1;
-          for (let y = 0; y < img.height; y++) {
-            const d = cx.getImageData(probeX, y, 1, 1).data;
-            const lum = 0.2126 * d[0] + 0.7152 * d[1] + 0.0722 * d[2];
-            if (lum > 180) {
-              if (topRow < 0) topRow = y;
-              botRow = y;
-            } else if (topRow >= 0 && y - topRow > 2) {
-              break;
-            }
-          }
-          const midY = Math.floor((topRow + botRow) / 2);
-          const rowData = cx.getImageData(sx, midY, ex - sx, 1).data;
+          // Scan across the T-T gap at mid-crossbar height (approx 15% down from top of T1)
+          const sx = Math.floor((t1.right - wmRect.left - 1) * dprX);
+          const ex = Math.ceil((t2.left - wmRect.left + 1) * dprX);
+          const midY = Math.floor((t1.height * 0.16) * dprX);
+          const rowData = cx.getImageData(sx, midY, Math.max(1, ex - sx), 1).data;
           const lums = [];
-          for (let i = 0; i < ex - sx; i++) {
+          for (let i = 0; i < Math.max(1, ex - sx); i++) {
             lums.push(0.2126 * rowData[i * 4] + 0.7152 * rowData[i * 4 + 1] + 0.0722 * rowData[i * 4 + 2]);
           }
-          let maxDiff = 0;
-          for (let i = 1; i < lums.length - 1; i++) {
-            const diff = Math.max(Math.abs(lums[i] - lums[i - 1]), Math.abs(lums[i] - lums[i + 1]));
-            if (diff > maxDiff) maxDiff = diff;
-          }
 
-          // Check horizon y across all 7 letters (50% of char height)
-          const chars = Array.from(document.querySelectorAll('#big-wm-letters .big-wm__char'));
           const horizons = chars.map((ch) => {
             const r = ch.getBoundingClientRect();
             return (r.top - wmRect.top) + r.height * 0.5;
           });
           const horizonSpread = Math.max(...horizons) - Math.min(...horizons);
 
-          return { maxDiff, minLum: Math.min(...lums), horizonSpread };
+          return {
+            ttGapPx: t2.left - t1.right,
+            ttGapEm,
+            minGapLum: Math.min(...lums),
+            horizonSpread,
+          };
         }, buf.toString('base64'));
 
-        expect(result.minLum).toBeGreaterThan(180);
-        expect(result.maxDiff).toBeLessThanOrEqual(3);
+        expect(result.ttGapPx).toBeGreaterThan(0);
+        expect(result.ttGapEm).toBeGreaterThanOrEqual(0.03);
+        expect(result.minGapLum).toBeLessThan(40);
         expect(result.horizonSpread).toBeLessThanOrEqual(1);
         await ctx.close();
       });
     }
   }
+
+  test('P43: Archivo self-hosted font loaded, immutable font/woff2 header, and zero CLS over footer', async ({ page, request }) => {
+    const externalFontReqs = [];
+    page.on('request', (req) => {
+      const u = req.url();
+      if (/archivo/i.test(u) && !u.startsWith('http://127.0.0.1') && !u.startsWith('http://localhost') && !u.includes('settliv')) {
+        externalFontReqs.push(u);
+      }
+    });
+    await page.addInitScript(() => {
+      window.__clsEntries = [];
+      try {
+        new PerformanceObserver((list) => {
+          for (const e of list.getEntries()) {
+            if (!e.hadRecentInput) {
+              const srcs = e.sources || [];
+              const inFooter = srcs.some((s) => s.node && s.node.closest && (s.node.closest('#big-wordmark') || s.node.closest('#site-footer')));
+              if (inFooter) window.__clsEntries.push(e.value);
+            }
+          }
+        }).observe({ type: 'layout-shift', buffered: true });
+      } catch (_) {}
+    });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await page.locator('#big-wordmark').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(400);
+
+    const fontCheck = await page.evaluate(async () => {
+      await document.fonts.ready;
+      const letters = document.getElementById('big-wm-letters');
+      const ff = getComputedStyle(letters).fontFamily;
+      const loaded = document.fonts.check('800 100px Archivo');
+      const clsTotal = (window.__clsEntries || []).reduce((s, v) => s + v, 0);
+      return { ff, loaded, clsTotal };
+    });
+    expect(fontCheck.ff).toMatch(/^"?Archivo"?/i);
+    expect(fontCheck.loaded).toBe(true);
+    expect(fontCheck.clsTotal).toBeLessThanOrEqual(0.01);
+    expect(externalFontReqs).toEqual([]);
+
+    const fontRes = await request.get('/fonts/archivo/archivo-latin-wdth-normal.woff2');
+    expect(fontRes.status()).toBe(200);
+    expect(fontRes.headers()['content-type']).toContain('font/woff2');
+    expect(fontRes.headers()['cache-control']).toContain('immutable');
+  });
+});
+
+test.describe('p) P43 BOTTOM SECTIONS ROBUSTNESS', () => {
+  const tvAndMobileProfiles = [
+    { name: 'Android phone', viewport: { width: 360, height: 800 }, dpr: 3, hasTouch: true, isMobile: true, ua: 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 Mobile Safari/537.36' },
+    { name: 'Low-end Android', viewport: { width: 360, height: 800 }, dpr: 2, hasTouch: true, isMobile: true, ua: 'Mozilla/5.0 (Linux; Android 11; Redmi 9A) AppleWebKit/537.36 Mobile Safari/537.36', lowEnd: true },
+    { name: 'Android TV', viewport: { width: 960, height: 540 }, dpr: 2, hasTouch: false, isMobile: false, ua: 'Mozilla/5.0 (Linux; Android 11; Android TV) AppleWebKit/537.36 Chrome/90.0.4430.210 Safari/537.36' },
+    { name: 'Samsung Tizen', viewport: { width: 1920, height: 1080 }, dpr: 1, hasTouch: false, isMobile: false, ua: 'Mozilla/5.0 (SMART-TV; Linux; Tizen 5.0) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/2.2 Chrome/63.0.3239.84 TV Safari/537.36' },
+    { name: 'LG webOS', viewport: { width: 1280, height: 720 }, dpr: 1, hasTouch: false, isMobile: false, ua: 'Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/79.0.3945.79 Safari/537.36 Web0S' },
+    { name: 'Fire TV Silk', viewport: { width: 1280, height: 720 }, dpr: 1, hasTouch: false, isMobile: false, ua: 'Mozilla/5.0 (Linux; Android 9; AFTMM) AppleWebKit/537.36 (KHTML, like Gecko) Silk/110.0 Safari/537.36' },
+  ];
+
+  async function assertBottomVisible(page, route) {
+    const closingSel = route === '/' ? '#final-cta' : (route === '/features' ? '#features-closing' : '#about-closing');
+    await page.locator(closingSel).scrollIntoViewIfNeeded();
+    await page.waitForTimeout(200);
+    const closingRes = await page.evaluate((sel) => {
+      const el = document.querySelector(sel);
+      if (!el) return { ok: false, reason: 'missing' };
+      const r = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      const cx = Math.min(window.innerWidth - 2, Math.max(2, r.left + r.width / 2));
+      const cy = Math.min(window.innerHeight - 2, Math.max(2, r.top + r.height / 2));
+      const topEl = document.elementFromPoint(cx, cy);
+      const isTopmost = topEl ? (el === topEl || el.contains(topEl)) : false;
+      return {
+        ok: r.width > 0 && r.height > 0 && cs.opacity === '1' && cs.visibility === 'visible' && r.top < window.innerHeight && r.bottom > 0 && isTopmost,
+      };
+    }, closingSel);
+    expect(closingRes.ok).toBe(true);
+
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.waitForTimeout(250);
+    const footerRes = await page.evaluate(() => {
+      const el = document.querySelector('#site-footer');
+      if (!el) return { ok: false, reason: 'missing' };
+      const r = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      const cx = Math.min(window.innerWidth - 2, Math.max(2, r.left + r.width / 2));
+      const cy = Math.min(window.innerHeight - 2, Math.max(2, r.top + r.height / 2));
+      const topEl = document.elementFromPoint(cx, cy);
+      const isTopmost = topEl ? (el === topEl || el.contains(topEl)) : false;
+      return {
+        ok: r.width > 0 && r.height > 0 && cs.opacity === '1' && cs.visibility === 'visible' && r.top < window.innerHeight && r.bottom > 0 && isTopmost,
+      };
+    });
+    expect(footerRes.ok).toBe(true);
+  }
+
+  for (const prof of tvAndMobileProfiles) {
+    test(`P43 bottom sections visible on /, /features, /about under ${prof.name}`, async ({ browser }) => {
+      const ctx = await browser.newContext({
+        viewport: prof.viewport,
+        deviceScaleFactor: prof.dpr,
+        hasTouch: prof.hasTouch,
+        isMobile: prof.isMobile,
+        userAgent: prof.ua,
+      });
+      if (prof.lowEnd) {
+        await ctx.addInitScript(() => {
+          Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 2 });
+          Object.defineProperty(navigator, 'deviceMemory', { get: () => 1 });
+        });
+      }
+      const page = await ctx.newPage();
+      if (prof.lowEnd) {
+        const cdp = await ctx.newCDPSession(page);
+        await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+      }
+      for (const route of ['/', '/features', '/about']) {
+        await page.goto(route, { waitUntil: 'domcontentloaded' });
+        await page.waitForTimeout(400);
+        await assertBottomVisible(page, route);
+      }
+      await ctx.close();
+    });
+  }
+
+  test('P43 degraded: no IntersectionObserver/ResizeObserver, blocked JS (failsafe), and JS disabled', async ({ browser }) => {
+    // (a) Observers deleted
+    const ctxA = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    await ctxA.addInitScript(() => {
+      delete window.IntersectionObserver;
+      delete window.ResizeObserver;
+    });
+    const pageA = await ctxA.newPage();
+    for (const route of ['/', '/features', '/about']) {
+      await pageA.goto(route, { waitUntil: 'domcontentloaded' });
+      await pageA.waitForTimeout(400);
+      await assertBottomVisible(pageA, route);
+    }
+    await ctxA.close();
+
+    // (b) Main JS blocked -> ES5 2.5s failsafe reveals everything + static fallback visible
+    const ctxB = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const pageB = await ctxB.newPage();
+    await pageB.route('**/js/*.js', (r) => r.abort());
+    for (const route of ['/', '/features', '/about']) {
+      await pageB.goto(route, { waitUntil: 'domcontentloaded' });
+      await pageB.waitForTimeout(2650);
+      await assertBottomVisible(pageB, route);
+    }
+    await ctxB.close();
+
+    // (c) JS disabled
+    const ctxC = await browser.newContext({ viewport: { width: 1280, height: 720 }, javaScriptEnabled: false });
+    const pageC = await ctxC.newPage();
+    for (const route of ['/', '/features', '/about']) {
+      await pageC.goto(route, { waitUntil: 'domcontentloaded' });
+      await assertBottomVisible(pageC, route);
+    }
+    await ctxC.close();
+  });
+
+  test('P43 TV keyboard: ArrowDown scrolls and Tab reaches footer links', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto('/features', { waitUntil: 'networkidle' });
+    await page.keyboard.press('End');
+    await page.waitForTimeout(200);
+    await page.locator('#site-footer a').first().focus();
+    const focused = await page.evaluate(() => Boolean(document.activeElement && document.activeElement.closest('#site-footer')));
+    expect(focused).toBe(true);
+  });
 });

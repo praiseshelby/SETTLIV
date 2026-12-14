@@ -162,6 +162,12 @@ const distVercel = {
     },
     ...noStorePaths.map((source) => ({ source, headers: noStoreHeaders })),
     ...noCachePaths.map((source) => ({ source, headers: noCacheHeaders })),
+    {
+      source: '/fonts/(.*)',
+      headers: [
+        { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+      ],
+    },
   ],
 };
 

@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <script>(function(){document.documentElement.className+=' js';setTimeout(function(){if(!window.__settlivReady){document.documentElement.className+=' reveal-off';}},2500);})();</script>
   <script>
     (function(){try{var n=Math.floor(Date.now()/1000);for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&/^sb-.*-auth-token$/.test(k)){var d=JSON.parse(localStorage.getItem(k)||'null');if(d&&d.access_token&&(!d.expires_at||d.expires_at>n)){document.documentElement.classList.add('has-session');break;}}}}catch(_){}})();
   </script>
@@ -53,9 +54,30 @@
 
     <div class="settle-divider ledger-rule" data-divider><div class="container ledger-rule__inner"><span class="ledger-rule__left"></span><span class="ledger-rule__step" aria-hidden="true"></span><span class="ledger-rule__right"></span></div></div>
 
-    <section id="features-closing" class="section theme-ink-800 closing-band" aria-label="Get started"></section>
+    <section id="features-closing" class="section theme-ink-800 closing-band" aria-label="Get started">
+      <div class="container">
+        <p class="mono-label">READY WHEN YOU ARE</p>
+        <h2 class="section-title">Settle up. Then <span class="accent-emerald">live.</span></h2>
+        <div class="cta-row" style="margin-top: 24px;">
+          <a href="/app/?go=signup" class="btn btn-primary">Create account</a>
+          <a href="/app/?go=explore" class="btn btn-ghost">Explore without an account</a>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <footer id="site-footer"></footer>
+  <footer id="site-footer" class="site-footer">
+    <div class="container site-footer__slim">
+      <div class="site-footer__brand">
+        <a href="/" class="lockup" aria-label="Settliv home"><span class="lockup__wordmark">SETTLIV</span></a>
+        <span class="mono-label">&copy; 2026 SETTLIV &middot; BUILT BY PRAISE SHELBY</span>
+      </div>
+      <div class="site-footer__groups mono-label">
+        <div class="site-footer__group"><span class="site-footer__glabel">Product</span><a href="/features">Features</a><a href="/about">About</a><a href="/app/?go=explore">Explore without an account</a></div>
+        <div class="site-footer__group"><span class="site-footer__glabel">Account</span><a href="/app/?go=signin">Sign in</a><a href="/app/?go=signup">Create account</a></div>
+        <div class="site-footer__group"><span class="site-footer__glabel">Legal</span><a href="/app/#/privacy">Privacy policy</a></div>
+      </div>
+    </div>
+  </footer>
 </body>
 </html>

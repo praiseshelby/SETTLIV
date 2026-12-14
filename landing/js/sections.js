@@ -162,26 +162,32 @@ function renderExplore({ getIsLite, reduced } = {}) {
     const doorwayDef = {
       mount: (el, opts) => mountDoorwayScene(el, opts),
     };
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          manager.mount(doorwayEl, doorwayDef);
-          manager.activate();
-        } else {
-          manager.pause();
-        }
-      },
-      { threshold: 0.15 },
-    );
-    io.observe(doorwayEl);
-    window.addEventListener('pagehide', () => {
-      io.disconnect();
-      manager.destroy();
-    }, { once: true });
+    if (typeof IntersectionObserver !== 'undefined') {
+      const io = new IntersectionObserver(
+        (entries) => {
+          if (entries[0]?.isIntersecting) {
+            manager.mount(doorwayEl, doorwayDef);
+            manager.activate();
+          } else {
+            manager.pause();
+          }
+        },
+        { threshold: 0.15 },
+      );
+      io.observe(doorwayEl);
+      window.addEventListener('pagehide', () => {
+        io.disconnect();
+        manager.destroy();
+      }, { once: true });
+    } else {
+      manager.mount(doorwayEl, doorwayDef);
+      manager.activate();
+    }
     window.__doorwayManager = manager;
   }
 
   initDockedExplore();
+  window.__settlivReady = true;
 }
 
 function initDockedExplore() {
@@ -203,7 +209,9 @@ function initDockedExplore() {
   const onScroll = () => {
     const max = document.documentElement.scrollHeight - window.innerHeight;
     const pct = max > 0 ? window.scrollY / max : 0;
-    dock.classList.toggle('is-visible', pct >= 0.4);
+    const footer = document.getElementById('site-footer');
+    const footerVisible = footer ? footer.getBoundingClientRect().top < window.innerHeight : false;
+    dock.classList.toggle('is-visible', pct >= 0.4 && !footerVisible);
   };
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
@@ -555,10 +563,7 @@ function renderFinalCtaAndWordmark({ reduced }) {
               <div class="big-wm__letters" id="big-wm-letters">
                 <div class="big-wm__shadow" aria-hidden="true">${letters.map((ch) => `<span>${ch}</span>`).join('')}</div>
                 ${letters
-                  .map((ch, i) => {
-                    const cls = i === 2 ? ' big-wm__char--t1' : (i === 3 ? ' big-wm__char--t2' : '');
-                    return `<span class="big-wm__char${cls}" data-idx="${i}">${ch}</span>`;
-                  })
+                  .map((ch, i) => `<span class="big-wm__char" data-idx="${i}">${ch}</span>`)
                   .join('')}
               </div>
               <div class="big-wm__baseline ledger-rule__inner">
@@ -603,7 +608,7 @@ function renderFinalCtaAndWordmark({ reduced }) {
         const c = document.createElement('canvas');
         const ctx = c.getContext('2d');
         if (!ctx) return 0.72;
-        ctx.font = '800 100px "Bricolage Grotesque", sans-serif';
+        ctx.font = '800 100px "Archivo", sans-serif';
         const m = ctx.measureText('SETTLIV');
         const asc = m.actualBoundingBoxAscent;
         if (asc > 50 && asc < 95) return asc / 100;
@@ -643,75 +648,6 @@ function renderFinalCtaAndWordmark({ reduced }) {
         linksCol.style.paddingTop = isDesktop ? `${capTopOffset}px` : '0px';
       }
 
-      // Measure T's exact crossbar thickness on canvas + layout offsets (unaffected by GSAP transform)
-      const t1 = chars[2];
-      const t2 = chars[3];
-      if (t1 && t2) {
-        const t1W = t1.offsetWidth;
-        const t1H = t1.offsetHeight;
-        const gapPx = t2.offsetLeft - (t1.offsetLeft + t1W);
-        let ttTop = Math.max(0, Math.round((t1H - targetCap) / 2));
-        let ttH = Math.round(targetSize * 0.145);
-        let inkLeft = 0;
-        let inkRight = t1W;
-        try {
-          const c = document.createElement('canvas');
-          const cw = Math.ceil(t1W) + 8;
-          const ch = Math.ceil(t1H) + 8;
-          c.width = cw;
-          c.height = ch;
-          const ctx = c.getContext('2d');
-          if (ctx) {
-            ctx.font = `800 ${targetSize}px "Bricolage Grotesque", sans-serif`;
-            ctx.textBaseline = 'alphabetic';
-            ctx.fillStyle = '#fff';
-            const m = ctx.measureText('T');
-            const asc = m.actualBoundingBoxAscent || targetCap;
-            const baselineY = Math.round(asc + 4);
-            ctx.fillText('T', 4, baselineY);
-            const colX = Math.round(4 + (m.width || cw * 0.5) * 0.22);
-            const imgData = ctx.getImageData(colX, 0, 1, ch).data;
-            let barTop = -1;
-            let barBot = -1;
-            for (let y = 0; y < ch; y++) {
-              if (imgData[y * 4 + 3] > 210) {
-                if (barTop < 0) barTop = y;
-                barBot = y;
-              } else if (barTop >= 0) {
-                break;
-              }
-            }
-            if (barTop >= 0 && barBot > barTop) {
-              ttTop = Math.max(0, Math.round((t1H - asc) / 2) + (barTop - 4));
-              ttH = Math.max(4, barBot - barTop + 1);
-              const midRowY = Math.round((barTop + barBot) / 2);
-              const rowData = ctx.getImageData(0, midRowY, cw, 1).data;
-              let firstX = -1;
-              let lastX = -1;
-              for (let x = 0; x < cw; x++) {
-                if (rowData[x * 4 + 3] > 200) {
-                  if (firstX < 0) firstX = x;
-                  lastX = x;
-                }
-              }
-              if (firstX >= 0 && lastX > firstX) {
-                inkLeft = Math.max(0, firstX - 4);
-                inkRight = Math.min(t1W, lastX - 4 + 1);
-              }
-            }
-          }
-        } catch (_) {}
-
-        const ttLeft = Math.floor(inkRight) - 4;
-        const ttWidth = Math.ceil((t1W - inkRight) + gapPx + inkLeft) + 8;
-        wrap.style.setProperty('--tt-left', `${ttLeft}px`);
-        wrap.style.setProperty('--tt-width', `${ttWidth}px`);
-        wrap.style.setProperty('--tt-top', `${ttTop}px`);
-        wrap.style.setProperty('--tt-h', `${ttH}px`);
-        wrap.style.setProperty('--tt-char-h', `${charH}px`);
-        wrap.style.setProperty('--tt-bg-y', `${-ttTop}px`);
-      }
-
       chars.forEach((ch, idx) => {
         if (ticks[idx]) {
           ticks[idx].style.left = `${Math.round(ch.offsetLeft)}px`;
@@ -719,16 +655,34 @@ function renderFinalCtaAndWordmark({ reduced }) {
       });
     };
 
+    if (document.fonts && document.fonts.load) {
+      document.fonts.load('800 100px Archivo').then(() => {
+        fitWordmark();
+        if (window.ScrollTrigger) window.ScrollTrigger.refresh();
+      }).catch(() => {});
+    }
     fitWordmark();
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => {
+        if (document.fonts && document.fonts.load) {
+      document.fonts.load('800 100px Archivo').then(() => {
         fitWordmark();
+        if (window.ScrollTrigger) window.ScrollTrigger.refresh();
+      }).catch(() => {});
+    }
+    fitWordmark();
         if (window.ScrollTrigger) window.ScrollTrigger.refresh();
       });
     }
     if (typeof ResizeObserver !== 'undefined') {
       const ro = new ResizeObserver(() => {
+        if (document.fonts && document.fonts.load) {
+      document.fonts.load('800 100px Archivo').then(() => {
         fitWordmark();
+        if (window.ScrollTrigger) window.ScrollTrigger.refresh();
+      }).catch(() => {});
+    }
+    fitWordmark();
         if (window.ScrollTrigger) window.ScrollTrigger.refresh();
       });
       const container = wmHost.querySelector('.container');

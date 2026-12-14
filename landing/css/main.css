@@ -415,6 +415,7 @@ button {
 
 /* HERO: full viewport, graphite with layered emerald/coral/pearl light fields (no grid lines) */
 .hero {
+  min-height: 100vh;
   min-height: 100svh;
   display: flex;
   align-items: center;
@@ -553,6 +554,8 @@ button {
 }
 
 .stage-panel--hero {
+  height: calc(100vh - var(--nav-h) - 108px);
+  max-height: 640px;
   height: min(calc(100svh - var(--nav-h) - 108px), 640px);
   min-height: 350px;
   background: var(--stage-dark);
@@ -716,7 +719,19 @@ html.is-lite .stage-panel__glass {
   mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent);
 }
 
-.hero-tabs.is-scroll::-webkit-scrollbar {
+.hero-tabs.is-scrollhtml.reveal-off [data-divider],
+html.reveal-off .section-title,
+html.reveal-off .stage-panel,
+html.reveal-off .bento-cell,
+html.reveal-off .closing-band,
+html.reveal-off .site-footer,
+html.reveal-off .maker-band {
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: none !important;
+}
+
+::-webkit-scrollbar {
   display: none;
 }
 
@@ -1231,12 +1246,14 @@ html.is-lite .stage-panel__glass {
     position: fixed;
     right: 24px;
     bottom: 24px;
+    bottom: calc(24px + env(safe-area-inset-bottom));
     z-index: 90;
     display: inline-flex;
     align-items: center;
     gap: 10px;
     height: 40px;
     padding: 0 10px 0 14px;
+    background: rgba(14, 17, 25, 0.94);
     background: var(--glass-bg-nav);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
@@ -1832,16 +1849,39 @@ html.is-lite .stage-panel__glass {
   to { transform: translateX(120%); }
 }
 
+@font-face {
+  font-family: 'Archivo';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  src: url('/fonts/archivo/archivo-latin-wdth-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Archivo Fallback';
+  src: local('Arial'), local('Helvetica Neue'), local('sans-serif');
+  size-adjust: 102%;
+  ascent-override: 90%;
+  descent-override: 22%;
+  line-gap-override: 0%;
+}
+
 .big-wm__letters {
   position: relative;
   display: inline-flex;
   align-items: baseline;
   gap: 0.045em;
-  font-family: var(--font-display);
+  font-family: 'Archivo', 'Archivo Fallback', sans-serif;
   font-size: var(--wm-size, 140px);
   font-weight: 800;
+  font-stretch: 108%;
   line-height: 0.76;
   letter-spacing: 0.045em;
+  font-optical-sizing: auto;
+  font-kerning: normal;
+  font-variation-settings: "wght" 800, "wdth" 108;
 }
 
 .big-wm__shadow {
@@ -1851,13 +1891,17 @@ html.is-lite .stage-panel__glass {
   display: inline-flex;
   align-items: baseline;
   gap: 0.045em;
-  font-family: var(--font-display);
+  font-family: 'Archivo', 'Archivo Fallback', sans-serif;
   font-size: var(--wm-size, 140px);
   font-weight: 800;
+  font-stretch: 108%;
   line-height: 0.76;
   letter-spacing: 0.045em;
-  color: #3A4254;
-  transform: translate3d(0, 2px, 0);
+  font-optical-sizing: auto;
+  font-kerning: normal;
+  font-variation-settings: "wght" 800, "wdth" 108;
+  color: transparent;
+  text-shadow: 0 2px 0 #3A4254;
   pointer-events: none;
   user-select: none;
   z-index: 0;
@@ -1867,7 +1911,9 @@ html.is-lite .stage-panel__glass {
   position: relative;
   z-index: 1;
   display: inline-block;
-  font-variation-settings: "wght" 800, "wdth" 100;
+  font-variation-settings: "wght" 800, "wdth" 108;
+  font-optical-sizing: auto;
+  font-kerning: normal;
   color: #DDE3EE;
   background-image: linear-gradient(180deg, #F7F9FC 0%, #C8D0E0 46%, #8993AB 50%, #B9C2D6 72%, #E9EDF5 100%);
   background-size: 100% 100%;
@@ -1876,20 +1922,6 @@ html.is-lite .stage-panel__glass {
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-}
-
-.big-wm__char--t1::after {
-  content: '';
-  position: absolute;
-  left: var(--tt-left, calc(100% - 2px));
-  top: var(--tt-top, 0px);
-  width: var(--tt-width, calc(0.045em + 4px));
-  height: var(--tt-h, 0.14em);
-  background-image: linear-gradient(180deg, #F7F9FC 0%, #C8D0E0 46%, #8993AB 50%, #B9C2D6 72%, #E9EDF5 100%);
-  background-size: 100% var(--tt-char-h, 100%);
-  background-position: 0 var(--tt-bg-y, 0px);
-  background-repeat: no-repeat;
-  pointer-events: none;
 }
 
 .big-wm__baseline {
@@ -2126,7 +2158,19 @@ html.is-lite .stage-panel--hero {
   scrollbar-width: none;
 }
 
-.subnav__inner::-webkit-scrollbar {
+.subnav__innerhtml.reveal-off [data-divider],
+html.reveal-off .section-title,
+html.reveal-off .stage-panel,
+html.reveal-off .bento-cell,
+html.reveal-off .closing-band,
+html.reveal-off .site-footer,
+html.reveal-off .maker-band {
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: none !important;
+}
+
+::-webkit-scrollbar {
   display: none;
 }
 
@@ -2212,6 +2256,7 @@ html.is-lite .stage-panel--hero {
 
 /* Step 3: 320px-1920px Responsive, Safe-Area, Touch Targets & Motion Toggle */
 .hero {
+  min-height: 100vh;
   min-height: 100svh;
   padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
 }
@@ -2342,14 +2387,16 @@ html.is-reduced-motion .hero__slot-word {
   display: inline-block;
   margin: 12px 0 0;
   font-family: var(--font-display);
+  font-size: 48px;
   font-size: clamp(36px, 4.8vw, 64px);
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1.05;
+  color: #DDE3EE;
   background: var(--pearl-chrome);
   -webkit-background-clip: text;
   background-clip: text;
-  color: transparent;
+  -webkit-text-fill-color: transparent;
 }
 
 .maker__underline {
@@ -2360,9 +2407,18 @@ html.is-reduced-motion .hero__slot-word {
   height: 2px;
   display: flex;
   align-items: center;
-  transform: scaleX(0);
+  transform: scaleX(1);
   transform-origin: left;
   transition: transform 800ms var(--ease-out);
+}
+
+html.js:not(.reveal-off) .maker__underline {
+  transform: scaleX(0);
+}
+
+html.js:not(.reveal-off) .maker__name.is-drawn .maker__underline,
+html.reveal-off .maker__underline {
+  transform: scaleX(1);
 }
 
 .maker__underline-e {
@@ -2466,6 +2522,18 @@ html.is-reduced-motion .hero__slot-word {
 ::selection {
   background: rgba(25, 227, 161, 0.28);
   color: var(--white);
+}
+
+html.reveal-off [data-divider],
+html.reveal-off .section-title,
+html.reveal-off .stage-panel,
+html.reveal-off .bento-cell,
+html.reveal-off .closing-band,
+html.reveal-off .site-footer,
+html.reveal-off .maker-band {
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: none !important;
 }
 
 ::-webkit-scrollbar {

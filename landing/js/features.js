@@ -360,20 +360,25 @@ function renderCapabilities(reduced, isLite = false) {
       getIsLite: () => isLite,
     });
 
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          if (mgr.getState() === 'idle') mgr.mount(art, def);
-          mgr.activate();
-        } else {
-          mgr.unmount();
-        }
-      },
-      { threshold: 0.05 },
-    );
-    io.observe(sec);
-    const rect = sec.getBoundingClientRect();
-    if (rect.top < window.innerHeight && rect.bottom > 0) {
+    if (typeof IntersectionObserver !== 'undefined') {
+      const io = new IntersectionObserver(
+        (entries) => {
+          if (entries[0]?.isIntersecting) {
+            if (mgr.getState() === 'idle') mgr.mount(art, def);
+            mgr.activate();
+          } else {
+            mgr.unmount();
+          }
+        },
+        { threshold: 0.05 },
+      );
+      io.observe(sec);
+      const rect = sec.getBoundingClientRect();
+      if (rect.top < window.innerHeight && rect.bottom > 0) {
+        mgr.mount(art, def);
+        mgr.activate();
+      }
+    } else {
       mgr.mount(art, def);
       mgr.activate();
     }
@@ -397,8 +402,9 @@ function renderClosing() {
 
 function initDividers(reduced) {
   const divs = document.querySelectorAll('[data-divider]');
-  if (reduced) {
+  if (reduced || typeof IntersectionObserver === 'undefined') {
     divs.forEach((d) => d.classList.add('is-merged'));
+    window.__settlivReady = true;
     return;
   }
   const io = new IntersectionObserver(
@@ -413,6 +419,7 @@ function initDividers(reduced) {
     { threshold: 0.4 },
   );
   divs.forEach((d) => io.observe(d));
+  window.__settlivReady = true;
 }
 
 if (document.readyState === 'loading') {

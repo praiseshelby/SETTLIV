@@ -31,12 +31,13 @@ export function initAboutPage() {
   renderClosing();
   initDividers(gov.reducedMotion);
   initMakerUnderline(gov.reducedMotion);
+  window.__settlivReady = true;
 }
 
 function initMakerUnderline(reduced) {
   const el = document.getElementById('maker-name');
   if (!el) return;
-  if (reduced) {
+  if (reduced || typeof IntersectionObserver === 'undefined') {
     el.classList.add('is-drawn');
     return;
   }
@@ -98,7 +99,7 @@ function renderClosing() {
 
 function initDividers(reduced) {
   const divs = document.querySelectorAll('[data-divider]');
-  if (reduced) {
+  if (reduced || typeof IntersectionObserver === 'undefined') {
     divs.forEach((d) => d.classList.add('is-merged'));
     return;
   }
