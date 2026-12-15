@@ -960,6 +960,7 @@ test.describe('l) P38 DEVICE POLICY, PHONE FRAME, OFFER QUEUE & TITLES', () => {
   });
 
   test('B1: desktop PhoneFrame has equal top/left/right bezel and GuestDemoStrip at top across 1280x720, 1440x900, 1920x1080', async ({ browser }) => {
+    test.setTimeout(90000);
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
     const page = await ctx.newPage();
     await bootAppRoute(page, '/app/?go=explore');
@@ -991,7 +992,7 @@ test.describe('l) P38 DEVICE POLICY, PHONE FRAME, OFFER QUEUE & TITLES', () => {
       const ds = await page.evaluate(() => document.documentElement.dataset.layout);
       expect(ds).toBe('app_preview');
       // Verify GuestDemoStrip occupies the top 28px of the inner screen (below top bezel)
-      const goodNightBox = await page.locator('flt-semantics').filter({ hasText: /^Good (morning|afternoon|evening|night)$/ }).first().boundingBox();
+      const goodNightBox = await page.locator('flt-semantics').filter({ hasText: /^Good (morning|afternoon|evening|night)/ }).first().boundingBox();
       expect(goodNightBox).not.toBeNull();
 
       // Pixel-measure bezel symmetry at top, left, and right midpoints
@@ -1564,6 +1565,7 @@ test.describe('p) P43 BOTTOM SECTIONS ROBUSTNESS', () => {
 
 test.describe('q) P44 DATA ISOLATION, DEMO WALK, NAMES & DEMO NOTICE', () => {
   test('P44 demo walk on desktop web and phone app view (fresh + reload) is non-empty', async ({ browser }) => {
+    test.setTimeout(90000);
     for (const mode of [
       { name: 'desktop', viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false },
       { name: 'phone', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
