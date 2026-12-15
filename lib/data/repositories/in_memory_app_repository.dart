@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/auth/auth_provider.dart';
 import '../../core/auth/auth_repository.dart';
+import '../../core/utils/display_name_resolver.dart';
 import '../../supabase_config.dart';
 import '../models/person.dart';
 import '../models/group.dart';
@@ -39,6 +40,18 @@ final ledgerSyncStateProvider = StateProvider<LedgerSyncState>((ref) {
   return const LedgerSyncState();
 });
 
+/// Single scope key isolating user data: user id when signed in, `'demo'` in
+/// guest explore mode, or `'signed_out'` otherwise.
+final dataScopeProvider = Provider<String>(
+  (ref) {
+    final authStatus = ref.watch(authStateProvider);
+    if (authStatus is AuthSignedIn) return authStatus.user.id;
+    if (authStatus is AuthGuest) return 'demo';
+    return 'signed_out';
+  },
+  dependencies: [authStateProvider],
+);
+
 class AppStateNotifier extends Notifier<int> {
   late AppRepository repository;
   bool _hadSignedInUser = false;
@@ -51,12 +64,12 @@ class AppStateNotifier extends Notifier<int> {
     if (authStatus is AuthSignedIn) {
       _hadSignedInUser = true;
       final authUser = authStatus.user;
-      final profileName = authUser.displayName.trim().isNotEmpty
-          ? authUser.displayName.trim()
-          : (authUser.username ??
-              (authUser.email != null && authUser.email!.contains('@')
-                  ? authUser.email!.split('@').first
-                  : 'You'));
+      final profileName = DisplayNameResolver.resolve(
+        profileDisplayName: authUser.displayName,
+        username: authUser.username,
+        email: authUser.email,
+        fallback: 'You',
+      );
       final profilePerson = Person(
         id: authUser.id,
         name: profileName,
@@ -96,20 +109,38 @@ class AppStateNotifier extends Notifier<int> {
           initialUser: profilePerson,
         );
       }
-    } else if (authStatus is AuthSignedOut && _hadSignedInUser) {
-      // Clear previous user's in-memory state on sign-out
-      _hadSignedInUser = false;
-      final cleanRepo = PersistentAppRepository(
+    } else if (authStatus is AuthGuest) {
+      repository = PersistentAppRepository(
+        prefs: prefs,
+        storageKey: 'settliv_ledger_demo',
+      );
+    } else if (authStatus is AuthSignedOut &&
+        !_hadSignedInUser &&
+        !SupabaseConfig.isInitialized) {
+      // Standalone widget tests without Supabase or explicit auth override.
+      repository = PersistentAppRepository(
+        prefs: prefs,
+        storageKey: 'settliv_ledger_demo',
+      );
+    } else {
+      // Signed out after a session, loading, confirmation pending, or error.
+      if (authStatus is AuthSignedOut) {
+        _hadSignedInUser = false;
+      }
+      repository = PersistentAppRepository(
         prefs: null,
         storageKey: 'settliv_signed_out_empty',
         startEmpty: true,
       );
-      repository = cleanRepo;
-    } else {
-      // Guest mode or standalone widget tests
-      repository = PersistentAppRepository(prefs: prefs);
     }
     return 0; // State version counter
+  }
+
+  /// Re-seeds the demo ledger fresh when entering a new demo session.
+  Future<void> reseedDemoFresh() async {
+    if (ref.read(authStateProvider) is! AuthGuest) return;
+    await repository.resetDemoData();
+    notifyChange();
   }
 
   void notifyChange() {

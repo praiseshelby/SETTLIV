@@ -1,6 +1,7 @@
 import '../../../core/theme/app_typography.dart';
 import 'package:flutter/material.dart';
 import '../../data/models/person.dart';
+import '../utils/display_name_resolver.dart';
 import '../theme/app_theme.dart';
 import 'stock_avatar_painter.dart';
 
@@ -21,7 +22,7 @@ class PersonAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final displayName = person?.name ?? name ?? 'User';
-    final initials = _extractInitials(displayName);
+    final initials = DisplayNameResolver.initials(displayName);
     final theme = context.settliv;
     final gradient = _getGradientForName(displayName, theme);
     final kind = person?.avatarKind ?? 'initials';
@@ -100,15 +101,6 @@ class PersonAvatar extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  String _extractInitials(String input) {
-    final parts = input.trim().split(RegExp(r'\s+'));
-    if (parts.isEmpty || parts[0].isEmpty) return '?';
-    if (parts.length == 1) {
-      return parts[0].substring(0, parts[0].length >= 2 ? 2 : 1).toUpperCase();
-    }
-    return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
   }
 
   List<Color> _getGradientForName(String input, SettlivThemeExtension theme) {

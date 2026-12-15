@@ -1014,6 +1014,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> {
           BalanceBarsChart(
             netBalances: summary.netBalances,
             people: members,
+            currentUserId: ref.read(appRepositoryProvider).currentUserId,
           ),
           const SizedBox(height: 16),
 

@@ -31,11 +31,10 @@ class PlanScreen extends ConsumerStatefulWidget {
 }
 
 class _PlanScreenState extends ConsumerState<PlanScreen> {
-  static const String _kMonthlyBudgetPrefsKey = 'settliv_plan_monthly_budget';
-  static const String _kCategoryLimitsPrefsKey = 'settliv_plan_category_limits';
+  static const String _kMonthlyBudgetPrefsKeyPrefix = 'settliv_plan_monthly_budget';
+  static const String _kCategoryLimitsPrefsKeyPrefix = 'settliv_plan_category_limits';
 
-  int _monthlyBudgetPaise = 5000000; // Default ₹50,000
-  Map<ExpenseCategory, int> _categoryLimits = {
+  static const Map<ExpenseCategory, int> _demoCategoryLimits = {
     ExpenseCategory.food: 1500000,
     ExpenseCategory.rent: 1800000,
     ExpenseCategory.travel: 500000,
@@ -44,16 +43,29 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
     ExpenseCategory.groceries: 500000,
   };
 
+  int _monthlyBudgetPaise = 0;
+  Map<ExpenseCategory, int> _categoryLimits = {};
+  String? _loadedScope;
+
+  String _budgetKeyFor(String scope) => '${_kMonthlyBudgetPrefsKeyPrefix}_$scope';
+  String _limitsKeyFor(String scope) => '${_kCategoryLimitsPrefsKeyPrefix}_$scope';
+
   @override
   void initState() {
     super.initState();
-    _loadBudgets();
+    _loadBudgets(ref.read(dataScopeProvider));
   }
 
-  Future<void> _loadBudgets() async {
-    final prefs = await SharedPreferences.getInstance();
-    final savedBudget = prefs.getInt(_kMonthlyBudgetPrefsKey);
-    final savedCatJson = prefs.getString(_kCategoryLimitsPrefsKey);
+  Future<void> _loadBudgets(String scope) async {
+    _loadedScope = scope;
+    final isDemo = scope == 'demo';
+    _monthlyBudgetPaise = isDemo ? 5000000 : 0;
+    _categoryLimits = isDemo ? Map.of(_demoCategoryLimits) : {};
+
+    final prefs = ref.read(sharedPreferencesProvider) ??
+        await SharedPreferences.getInstance();
+    final savedBudget = prefs.getInt(_budgetKeyFor(scope));
+    final savedCatJson = prefs.getString(_limitsKeyFor(scope));
 
     if (savedBudget != null && savedBudget > 0) {
       _monthlyBudgetPaise = savedBudget;
@@ -79,12 +91,14 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
   }
 
   Future<void> _saveBudgets() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt(_kMonthlyBudgetPrefsKey, _monthlyBudgetPaise);
+    final scope = ref.read(dataScopeProvider);
+    final prefs = ref.read(sharedPreferencesProvider) ??
+        await SharedPreferences.getInstance();
+    await prefs.setInt(_budgetKeyFor(scope), _monthlyBudgetPaise);
     final jsonMap = {
       for (final entry in _categoryLimits.entries) entry.key.name: entry.value,
     };
-    await prefs.setString(_kCategoryLimitsPrefsKey, jsonEncode(jsonMap));
+    await prefs.setString(_limitsKeyFor(scope), jsonEncode(jsonMap));
   }
 
   void _openEditBudgetSheet(SettlivThemeExtension theme) {
@@ -215,6 +229,14 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final scope = ref.watch(dataScopeProvider);
+    if (_loadedScope != scope) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _loadedScope != scope) {
+          _loadBudgets(scope);
+        }
+      });
+    }
     final theme = context.settliv;
     final repo = ref.watch(appRepositoryProvider);
     final currentUserId = repo.currentUserId;
@@ -296,7 +318,9 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                   ),
                 ),
                 Text(
-                  'of ${CurrencyFormatter.formatPaise(_monthlyBudgetPaise)}',
+                  _monthlyBudgetPaise > 0
+                      ? 'of ${CurrencyFormatter.formatPaise(_monthlyBudgetPaise)}'
+                      : 'No budget set',
                   style: AppTypography.caption.copyWith(
                     color: theme.muted,
                     fontSize: 14,

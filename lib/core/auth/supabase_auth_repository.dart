@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
+import '../utils/display_name_resolver.dart';
 import 'auth_repository.dart';
 
 class SupabaseAuthRepository implements AuthRepository {
@@ -163,20 +164,14 @@ class SupabaseAuthRepository implements AuthRepository {
     }
 
     final nowMs = DateTime.now().millisecondsSinceEpoch;
-    final metaName =
-        (sbUser.userMetadata?['display_name'] as String?) ??
-        (sbUser.userMetadata?['full_name'] as String?) ??
-        (sbUser.userMetadata?['name'] as String?);
     final username = isUsername ? sbUser.email!.split('@').first : null;
     final realEmail = isUsername ? null : sbUser.email;
-    final fallbackName = username ??
-        (realEmail != null && realEmail.contains('@')
-            ? realEmail.split('@').first
-            : 'You');
-    final fallbackDisplayName =
-        (metaName != null && metaName.trim().isNotEmpty)
-            ? metaName.trim()
-            : fallbackName;
+    final fallbackDisplayName = DisplayNameResolver.resolve(
+      userMetadata: sbUser.userMetadata,
+      username: username,
+      email: sbUser.email,
+      fallback: 'You',
+    );
     final fallbackLayout =
         ((sbUser.userMetadata?['layout'] as String?) ?? _pendingLayout) == 'app'
             ? 'app'

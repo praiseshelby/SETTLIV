@@ -1,34 +1,41 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../data/repositories/in_memory_app_repository.dart';
 import '../../../add_expense/presentation/widgets/scan_sheet.dart';
 import '../../domain/shortcut_engine.dart';
 import 'split_calculator_sheet.dart';
 
-class HomeShortcutsRow extends StatefulWidget {
+class HomeShortcutsRow extends ConsumerStatefulWidget {
   const HomeShortcutsRow({super.key});
 
   @override
-  State<HomeShortcutsRow> createState() => _HomeShortcutsRowState();
+  ConsumerState<HomeShortcutsRow> createState() => _HomeShortcutsRowState();
 }
 
-class _HomeShortcutsRowState extends State<HomeShortcutsRow> {
-  static const String _kShortcutPrefsKey = 'settliv_shortcut_usages_v1';
+class _HomeShortcutsRowState extends ConsumerState<HomeShortcutsRow> {
+  static const String _kShortcutPrefsKeyPrefix = 'settliv_shortcut_usages_v1';
   List<ShortcutDefinition> _shortcuts = [];
   Map<ShortcutId, ShortcutUsage> _usages = {};
+  String? _loadedScope;
+
+  String _prefsKeyFor(String scope) => '${_kShortcutPrefsKeyPrefix}_$scope';
 
   @override
   void initState() {
     super.initState();
-    _loadShortcutsOnAppOpen();
+    _loadShortcutsOnAppOpen(ref.read(dataScopeProvider));
   }
 
-  Future<void> _loadShortcutsOnAppOpen() async {
-    final prefs = await SharedPreferences.getInstance();
-    final jsonStr = prefs.getString(_kShortcutPrefsKey);
+  Future<void> _loadShortcutsOnAppOpen(String scope) async {
+    _loadedScope = scope;
+    final prefs = ref.read(sharedPreferencesProvider) ??
+        await SharedPreferences.getInstance();
+    final jsonStr = prefs.getString(_prefsKeyFor(scope));
     final now = DateTime.now();
 
     if (jsonStr != null && jsonStr.isNotEmpty) {
@@ -47,9 +54,14 @@ class _HomeShortcutsRowState extends State<HomeShortcutsRow> {
     final now = DateTime.now();
     _usages = ShortcutEngine.recordTap(_usages, shortcut.id, now);
 
-    // Persist counters
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_kShortcutPrefsKey, ShortcutEngine.serializeUsages(_usages));
+    // Persist counters scoped to the active data scope
+    final scope = ref.read(dataScopeProvider);
+    final prefs = ref.read(sharedPreferencesProvider) ??
+        await SharedPreferences.getInstance();
+    await prefs.setString(
+      _prefsKeyFor(scope),
+      ShortcutEngine.serializeUsages(_usages),
+    );
 
     // Note: Do NOT re-rank while the user is looking at the screen, as per spec:
     // "Order is recomputed on app open, never while the user is looking at it."
@@ -93,6 +105,14 @@ class _HomeShortcutsRowState extends State<HomeShortcutsRow> {
 
   @override
   Widget build(BuildContext context) {
+    final scope = ref.watch(dataScopeProvider);
+    if (_loadedScope != scope) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _loadedScope != scope) {
+          _loadShortcutsOnAppOpen(scope);
+        }
+      });
+    }
     final theme = context.settliv;
     final list = _shortcuts.isNotEmpty
         ? _shortcuts

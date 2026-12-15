@@ -150,12 +150,17 @@ class PersistentAppRepository implements AppRepository {
       final int loadedSeedVersion = data['seedVersion'] as int? ?? 0;
       if (version != schemaVersion || loadedSeedVersion < seedVersion) {
         _wasCorruptDataRecovered = true;
-        _resetToSeed();
+        if (startEmpty) {
+          _resetToEmpty();
+        } else {
+          _resetToSeed();
+        }
         _saveToStorageImmediate();
         return false;
       }
 
-      final String currentUserId = data['currentUserId'] as String? ?? SeedData.currentUserId;
+      final String currentUserId = data['currentUserId'] as String? ??
+          (startEmpty ? (initialUser?.id ?? 'user_self') : SeedData.currentUserId);
       final peopleList = (data['people'] as List<dynamic>?)
               ?.map((p) => Person.fromJson(p as Map<String, dynamic>))
               .toList() ??
@@ -799,7 +804,8 @@ class PersistentAppRepository implements AppRepository {
         return false;
       }
 
-      final String currentUserId = data['currentUserId'] as String? ?? SeedData.currentUserId;
+      final String currentUserId = data['currentUserId'] as String? ??
+          (startEmpty ? (initialUser?.id ?? 'user_self') : SeedData.currentUserId);
       final peopleList = (data['people'] as List<dynamic>?)
               ?.map((p) => Person.fromJson(p as Map<String, dynamic>))
               .toList() ??

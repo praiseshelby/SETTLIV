@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,6 +9,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/auth/auth_provider.dart';
 import '../../../core/profile/experience_mode.dart';
+import '../../../data/repositories/in_memory_app_repository.dart';
 import '../../../core/auth/demo_session_stub.dart'
     if (dart.library.js_interop) '../../../core/auth/demo_session_web.dart';
 import '../../../core/auth/oauth_web_helper_stub.dart'
@@ -26,17 +30,48 @@ class DemoNoticeScreen extends ConsumerStatefulWidget {
 }
 
 class _DemoNoticeScreenState extends ConsumerState<DemoNoticeScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   late final AnimationController _ctrl;
+  late final AnimationController _bgIntroCtrl;
+  Timer? _sweepTimer;
+  double _sweepPhase = 0.0;
+  bool _appResumed = true;
   bool _submitting = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _ctrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 400),
     );
+    _bgIntroCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 500),
+    );
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _appResumed = state == AppLifecycleState.resumed;
+  }
+
+  void _ensureSweepTimer(bool disableAnimations, bool isTest) {
+    if (disableAnimations || isTest) {
+      _sweepTimer?.cancel();
+      _sweepTimer = null;
+      return;
+    }
+    if (_sweepTimer != null) return;
+    // 9s cycle, capped at ~30fps (33ms interval)
+    _sweepTimer = Timer.periodic(const Duration(milliseconds: 33), (_) {
+      if (!mounted || !_appResumed) return;
+      if (!TickerMode.of(context)) return;
+      setState(() {
+        _sweepPhase = (_sweepPhase + 33.0 / 9000.0) % 1.0;
+      });
+    });
   }
 
   @override
@@ -48,14 +83,23 @@ class _DemoNoticeScreenState extends ConsumerState<DemoNoticeScreen>
         WidgetsBinding.instance.runtimeType.toString().contains('Test');
     if (disableAnimations || isTest) {
       _ctrl.value = 1.0;
+      _bgIntroCtrl.value = 1.0;
     } else if (_ctrl.status == AnimationStatus.dismissed) {
-      _ctrl.forward();
+      _ctrl.forward().whenComplete(() {
+        if (mounted && _bgIntroCtrl.status == AnimationStatus.dismissed) {
+          _bgIntroCtrl.forward();
+        }
+      });
     }
+    _ensureSweepTimer(disableAnimations, isTest);
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _sweepTimer?.cancel();
     _ctrl.dispose();
+    _bgIntroCtrl.dispose();
     super.dispose();
   }
 
@@ -64,6 +108,7 @@ class _DemoNoticeScreenState extends ConsumerState<DemoNoticeScreen>
     setState(() => _submitting = true);
     DemoSession.markEnteredDemo();
     await ref.read(authStateProvider.notifier).enterGuestMode();
+    await ref.read(appStateProvider.notifier).reseedDemoFresh();
     if (!mounted) return;
     final dest = widget.fromLocation;
     if (dest != null &&
@@ -120,8 +165,53 @@ class _DemoNoticeScreenState extends ConsumerState<DemoNoticeScreen>
       },
       child: Scaffold(
         backgroundColor: bg,
-        body: SafeArea(
-          child: Center(
+        body: Stack(
+          children: [
+            Positioned.fill(
+              child: IgnorePointer(
+                child: AnimatedBuilder(
+                  animation: _bgIntroCtrl,
+                  builder: (context, child) {
+                    final bt = Curves.easeOutCubic.transform(_bgIntroCtrl.value);
+                    return Opacity(
+                      opacity: bt,
+                      child: Transform.translate(
+                        offset: disableAnimations
+                            ? Offset.zero
+                            : Offset(0, 8 * (1 - bt)),
+                        child: child,
+                      ),
+                    );
+                  },
+                  child: RepaintBoundary(
+                    child: CustomPaint(
+                      painter: _DemoNoticeBgPainter(
+                        isDark: isDark,
+                        emerald: theme.emerald,
+                        coral: theme.coral,
+                        lineBase: isDark ? AuthColors.white : AuthColors.ink900,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            if (!disableAnimations)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: RepaintBoundary(
+                    child: CustomPaint(
+                      painter: _DemoNoticeSweepPainter(
+                        phase: _sweepPhase,
+                        isDark: isDark,
+                        emerald: theme.emerald,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            SafeArea(
+              child: Center(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(20),
               child: ConstrainedBox(
@@ -273,7 +363,9 @@ class _DemoNoticeScreenState extends ConsumerState<DemoNoticeScreen>
                 ),
               ),
             ),
+            ),
           ),
+        ],
         ),
       ),
     );
@@ -318,4 +410,165 @@ class _LedgerStepSettlingPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _LedgerStepSettlingPainter old) =>
       old.progress != progress || old.emerald != emerald || old.coral != coral;
+}
+
+class _DemoNoticeBgPainter extends CustomPainter {
+  final bool isDark;
+  final Color emerald;
+  final Color coral;
+  final Color lineBase;
+
+  const _DemoNoticeBgPainter({
+    required this.isDark,
+    required this.emerald,
+    required this.coral,
+    required this.lineBase,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final clear = lineBase.withValues(alpha: 0.0);
+
+    // 1. Two soft LINEAR light fields (blurred rectangles, <= 12% opacity)
+    final emeraldRect = Rect.fromLTWH(w * 0.04, h * 0.06, w * 0.34, h * 0.24);
+    canvas.drawRect(
+      emeraldRect,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          emeraldRect.topLeft,
+          emeraldRect.bottomRight,
+          [
+            emerald.withValues(alpha: isDark ? 0.11 : 0.09),
+            emerald.withValues(alpha: 0.0),
+          ],
+        )
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 44),
+    );
+
+    final coralRect = Rect.fromLTWH(w * 0.62, h * 0.68, w * 0.34, h * 0.24);
+    canvas.drawRect(
+      coralRect,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          coralRect.bottomRight,
+          coralRect.topLeft,
+          [
+            coral.withValues(alpha: isDark ? 0.10 : 0.08),
+            coral.withValues(alpha: 0.0),
+          ],
+        )
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 44),
+    );
+
+    // 2. Ledger floor: 7 hairlines converging toward horizon at ~62% height
+    final horizonY = h * 0.62;
+    final vanishX = w * 0.5;
+    final lineColor = lineBase.withValues(alpha: isDark ? 0.07 : 0.065);
+    final floorPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0
+      ..shader = ui.Gradient.linear(
+        Offset(0, horizonY),
+        Offset(w, horizonY),
+        [
+          clear,
+          lineColor,
+          lineColor,
+          clear,
+        ],
+        const [0.0, 0.18, 0.82, 1.0],
+      );
+
+    // Perspective rays from horizon down to bottom edge
+    for (int i = -3; i <= 3; i++) {
+      final t = i / 3.0;
+      final topX = vanishX + t * (w * 0.16);
+      final botX = vanishX + t * (w * 0.62);
+      canvas.drawLine(Offset(topX, horizonY), Offset(botX, h), floorPaint);
+    }
+
+    // 3. Behind-card chamfered plane offset (-28, -28)
+    final cardW = math.min(520.0, math.max(0.0, w - 40.0));
+    final cardH = math.min(312.0, math.max(0.0, h - 40.0));
+    if (cardW > 80 && cardH > 80) {
+      final left = (w - cardW) / 2 - 28.0;
+      final top = (h - cardH) / 2 - 28.0;
+      const chamfer = 18.0;
+      final planePath = Path()
+        ..moveTo(left, top)
+        ..lineTo(left + cardW - chamfer, top)
+        ..lineTo(left + cardW, top + chamfer)
+        ..lineTo(left + cardW, top + cardH)
+        ..lineTo(left, top + cardH)
+        ..close();
+
+      canvas.drawPath(
+        planePath,
+        Paint()..color = lineBase.withValues(alpha: 0.025),
+      );
+      canvas.drawPath(
+        planePath,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.0
+          ..color = lineBase.withValues(alpha: isDark ? 0.10 : 0.08),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DemoNoticeBgPainter old) =>
+      old.isDark != isDark ||
+      old.emerald != emerald ||
+      old.coral != coral ||
+      old.lineBase != lineBase;
+}
+
+class _DemoNoticeSweepPainter extends CustomPainter {
+  final double phase;
+  final bool isDark;
+  final Color emerald;
+
+  const _DemoNoticeSweepPainter({
+    required this.phase,
+    required this.isDark,
+    required this.emerald,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final cardW = math.min(520.0, math.max(0.0, w - 40.0));
+    final cardH = math.min(308.0, math.max(0.0, h - 40.0));
+    if (cardW <= 80 || cardH <= 80) return;
+
+    final left = (w - cardW) / 2;
+    final top = (h - cardH) / 2;
+    final sweepX = left - 80.0 + (cardW + 160.0) * phase;
+    final highlightColor = emerald.withValues(alpha: isDark ? 0.35 : 0.28);
+
+    final clear = emerald.withValues(alpha: 0.0);
+    final edgePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2
+      ..shader = ui.Gradient.linear(
+        Offset(sweepX - 70, top),
+        Offset(sweepX + 70, top),
+        [clear, highlightColor, clear],
+        const [0.0, 0.5, 1.0],
+      );
+
+    canvas.drawLine(
+      Offset(left, top),
+      Offset(left + cardW - 18.0, top),
+      edgePaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _DemoNoticeSweepPainter old) =>
+      old.phase != phase || old.isDark != isDark || old.emerald != emerald;
 }

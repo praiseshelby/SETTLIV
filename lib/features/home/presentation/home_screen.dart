@@ -10,6 +10,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/category_palette.dart';
 import '../../../core/utils/currency_formatter.dart';
+import '../../../core/utils/display_name_resolver.dart';
 import '../../../core/utils/name_normalizer.dart';
 import '../../../core/widgets/balance_hero_card.dart';
 import '../../../core/widgets/group_cover_art.dart';
@@ -184,9 +185,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     });
     final recentGroups = sortedGroups.take(2).toList();
 
+    final firstName = DisplayNameResolver.firstName(
+      DisplayNameResolver.resolve(
+        profileDisplayName: currentUser?.name == 'You' ? null : currentUser?.name,
+        fallback: 'there',
+      ),
+    );
+
     return ScreenScaffold(
       header: ScreenHeader(
-        title: getTimeGreeting(now),
+        title: '${getTimeGreeting(now)}, $firstName',
         titleBlockKey: const Key('home-greeting-block'),
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
         subtitle: Text(

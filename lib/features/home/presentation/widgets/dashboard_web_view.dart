@@ -13,6 +13,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/category_palette.dart';
 import '../../../../core/utils/currency_formatter.dart';
+import '../../../../core/utils/display_name_resolver.dart';
 import '../../../../core/utils/name_normalizer.dart';
 import '../../../../core/widgets/web_balance_badge.dart';
 import '../../../../core/widgets/web_glass_card.dart';
@@ -219,8 +220,9 @@ class _DashboardWebViewState extends ConsumerState<DashboardWebView> {
         );
       }
     }
-    if (upcomingItems.isEmpty) {
-      // Seed realistic upcoming items so MonthDial displays real content per Rule 2
+    final scope = ref.watch(dataScopeProvider);
+    if (upcomingItems.isEmpty && scope == 'demo') {
+      // Demo mode only: preview upcoming dues in MonthDial
       upcomingItems.addAll([
         UpcomingDueItem(
           title: 'Wifi & broadband',
@@ -236,6 +238,13 @@ class _DashboardWebViewState extends ConsumerState<DashboardWebView> {
     }
     upcomingItems.sort((a, b) => a.dueDate.compareTo(b.dueDate));
 
+    final firstName = DisplayNameResolver.firstName(
+      DisplayNameResolver.resolve(
+        profileDisplayName: currentUser?.name == 'You' ? null : currentUser?.name,
+        fallback: 'there',
+      ),
+    );
+
     return SingleChildScrollView(
       padding: EdgeInsets.symmetric(
         horizontal: isCompact ? 16 : 32,
@@ -248,7 +257,7 @@ class _DashboardWebViewState extends ConsumerState<DashboardWebView> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // 1. Web Header: large display greeting + date, month dial
-              _buildHeader(context, theme, now, upcomingItems: upcomingItems, isCompact: isCompact),
+              _buildHeader(context, theme, now, firstName: firstName, upcomingItems: upcomingItems, isCompact: isCompact),
               const SizedBox(height: 24),
 
               // 2. Bento Grid (or single-column on compact)
@@ -397,10 +406,11 @@ class _DashboardWebViewState extends ConsumerState<DashboardWebView> {
     BuildContext context,
     SettlivThemeExtension theme,
     DateTime now, {
+    required String firstName,
     required List<UpcomingDueItem> upcomingItems,
     required bool isCompact,
   }) {
-    final greeting = getTimeGreeting(now);
+    final greeting = '${getTimeGreeting(now)}, $firstName';
     final dateStr = DateFormat('EEEE, d MMMM').format(now);
 
     return Row(

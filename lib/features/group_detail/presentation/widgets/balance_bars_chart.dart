@@ -8,11 +8,13 @@ import '../../../../data/models/person.dart';
 class BalanceBarsChart extends StatefulWidget {
   final Map<String, int> netBalances; // personId -> paise
   final List<Person> people;
+  final String currentUserId;
 
   const BalanceBarsChart({
     super.key,
     required this.netBalances,
     required this.people,
+    this.currentUserId = '',
   });
 
   @override
@@ -107,10 +109,16 @@ class _BalanceBarsChartState extends State<BalanceBarsChart>
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              person.id == 'person_arjun' ? 'You (${person.name})' : person.name,
+                              widget.currentUserId.isNotEmpty &&
+                                      person.id == widget.currentUserId
+                                  ? 'You (${person.name})'
+                                  : person.name,
                               style: AppTypography.body.copyWith(
                                 color: theme.ink,
-                                fontWeight: person.id == 'person_arjun' ? FontWeight.w700 : FontWeight.w600,
+                                fontWeight: widget.currentUserId.isNotEmpty &&
+                                        person.id == widget.currentUserId
+                                    ? FontWeight.w700
+                                    : FontWeight.w600,
                                 fontSize: 13,
                               ),
                             ),

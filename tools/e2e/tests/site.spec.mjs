@@ -1561,3 +1561,224 @@ test.describe('p) P43 BOTTOM SECTIONS ROBUSTNESS', () => {
     expect(focused).toBe(true);
   });
 });
+
+test.describe('q) P44 DATA ISOLATION, DEMO WALK, NAMES & DEMO NOTICE', () => {
+  test('P44 demo walk on desktop web and phone app view (fresh + reload) is non-empty', async ({ browser }) => {
+    for (const mode of [
+      { name: 'desktop', viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false },
+      { name: 'phone', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
+    ]) {
+      const ctx = await browser.newContext({
+        viewport: mode.viewport,
+        isMobile: mode.isMobile,
+        hasTouch: mode.hasTouch,
+      });
+      const page = await ctx.newPage();
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      await page.goto('/app/?go=explore', { waitUntil: 'domcontentloaded' });
+      await enableFlutterSemantics(page);
+      await clickFlutterSemantics(page, '[aria-label="Enter the demo"], flt-semantics[role="button"]:has-text("Enter the demo")');
+      await enableFlutterSemantics(page);
+      const skipBtn = page.locator('[aria-label="Skip to app"], flt-semantics[role="button"]:has-text("Skip to app")').first();
+      if (await skipBtn.isVisible({ timeout: 4000 }).catch(() => false)) {
+        await skipBtn.click({ force: true });
+      }
+      await enableFlutterSemantics(page);
+      await expect(page.locator('flt-semantics:has-text("NET POSITION")').first()).toBeVisible({ timeout: 10000 });
+
+      for (const route of ['#/groups', '#/records', '#/insights', '#/balances', '#/settings']) {
+        await page.evaluate((h) => { location.hash = h; }, route);
+        await expect.poll(async () => {
+          await enableFlutterSemantics(page);
+          return await page.locator('flt-semantics').count();
+        }, { timeout: 10000 }).toBeGreaterThan(4);
+      }
+
+      // Reload inside active demo preserves session & non-empty demo
+      await page.evaluate(() => { location.hash = '#/'; });
+      await page.waitForTimeout(300);
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await expect.poll(async () => {
+        await enableFlutterSemantics(page);
+        return await page.locator('flt-semantics:has-text("NET POSITION")').count();
+      }, { timeout: 15000 }).toBeGreaterThan(0);
+      expect(errors).toEqual([]);
+      await ctx.close();
+    }
+  });
+
+  test('P44 simulated new account has zero demo strings, derived name, and empty MonthDial', async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await ctx.newPage();
+    const nowIso = new Date().toISOString();
+    const simUser = {
+      id: 'uid-p44-new',
+      aud: 'authenticated',
+      role: 'authenticated',
+      email: 'priya.nair@example.com',
+      created_at: nowIso,
+      updated_at: nowIso,
+      user_metadata: { full_name: 'Priya Nair' },
+      app_metadata: { provider: 'google', providers: ['google'] },
+      identities: [],
+    };
+    await page.route('https://rgyejlwlchullubbhhvj.supabase.co/**', async (route) => {
+      const url = route.request().url();
+      if (url.includes('/auth/v1/user')) {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(simUser),
+        });
+        return;
+      }
+      if (url.includes('/rest/v1/profiles')) {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            id: 'uid-p44-new',
+            display_name: 'Priya Nair',
+            email: 'priya.nair@example.com',
+            provider: 'google',
+            onboarded: true,
+            layout: 'web',
+            schema_version: 1,
+          }),
+        });
+        return;
+      }
+      if (url.includes('/rest/v1/user_settings')) {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ user_id: 'uid-p44-new', seeded_at_ms: 1700000000000 }),
+        });
+        return;
+      }
+      await route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+    });
+    const exp = Math.floor(Date.now() / 1000) + 3600;
+    const headerB64 = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
+    const payloadB64 = Buffer.from(JSON.stringify({
+      sub: 'uid-p44-new',
+      aud: 'authenticated',
+      role: 'authenticated',
+      email: 'priya.nair@example.com',
+      exp,
+    })).toString('base64url');
+    const simJwt = `${headerB64}.${payloadB64}.simsig`;
+    await page.addInitScript(({ expiresAt, jwt, user }) => {
+      localStorage.setItem('sb-rgyejlwlchullubbhhvj-auth-token', JSON.stringify({
+        access_token: jwt,
+        refresh_token: 'sim.refresh',
+        expires_in: 3600,
+        expires_at: expiresAt,
+        token_type: 'bearer',
+        user,
+      }));
+    }, { expiresAt: exp, jwt: simJwt, user: simUser });
+
+    for (const route of ['/#/', '/#/groups', '/#/records', '/#/insights', '/#/balances', '/#/settings']) {
+      await page.goto(`/app${route}`, { waitUntil: 'domcontentloaded' });
+      await expect.poll(async () => {
+        await enableFlutterSemantics(page);
+        return await page.locator('flt-semantics').count();
+      }, { timeout: 15000 }).toBeGreaterThan(2);
+      const allText = await page.evaluate(() =>
+        Array.from(document.querySelectorAll('flt-semantics'))
+          .map((el) => `${el.getAttribute('aria-label') || ''} ${el.textContent || ''}`)
+          .join(' '),
+      );
+      for (const banned of ['Arjun', 'Goa Trip', 'Wifi & broadband', 'Cook & maid', 'House party brew']) {
+        expect(allText).not.toContain(banned);
+      }
+    }
+
+    await page.goto('/app/#/', { waitUntil: 'domcontentloaded' });
+    await enableFlutterSemantics(page);
+    await expect(page.locator('flt-semantics:has-text("Priya")').first()).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('flt-semantics:has-text("No dues this month")').first()).toBeVisible({ timeout: 10000 });
+    await ctx.close();
+  });
+
+  test('P44 demo -> Create account flow goes to #/signup cleanly', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto('/app/?go=explore', { waitUntil: 'domcontentloaded' });
+    await enableFlutterSemantics(page);
+    await clickFlutterSemantics(page, '[aria-label="Enter the demo"], flt-semantics[role="button"]:has-text("Enter the demo")');
+    await page.waitForTimeout(800);
+    await enableFlutterSemantics(page);
+    await clickFlutterSemantics(page, '[aria-label="Skip to app"], flt-semantics[role="button"]:has-text("Skip to app")');
+    await page.waitForTimeout(800);
+    await expect.poll(async () => {
+      await enableFlutterSemantics(page);
+      return await page.locator('flt-semantics:has-text("NET POSITION")').count();
+    }, { timeout: 10000 }).toBeGreaterThan(0);
+    await page.evaluate(() => { location.hash = '#/settings'; });
+    await page.waitForTimeout(600);
+    await page.mouse.move(640, 400);
+    await page.mouse.wheel(0, 1000);
+    await page.waitForTimeout(400);
+    await expect.poll(async () => {
+      await enableFlutterSemantics(page);
+      return await page.locator('flt-semantics[role="button"]:has-text("Create account")').count();
+    }, { timeout: 10000 }).toBeGreaterThan(0);
+    await clickFlutterSemantics(page, 'flt-semantics[role="button"]:has-text("Create account")');
+    await expect.poll(async () => {
+      await enableFlutterSemantics(page);
+      return await page.getByText('Create your account').count();
+    }, { timeout: 10000 }).toBeGreaterThan(0);
+  });
+
+  for (const vp of [
+    { width: 1366, height: 768 },
+    { width: 1920, height: 1080 },
+    { width: 390, height: 844 },
+    { width: 2560, height: 1080 },
+  ]) {
+    for (const theme of ['dark', 'light']) {
+      test(`P44 demo notice at ${vp.width}x${vp.height} (${theme}) has centered card, 0 errors, no stray tab`, async ({ browser }) => {
+        const ctx = await browser.newContext({
+          viewport: vp,
+          reducedMotion: vp.width === 390 ? 'reduce' : 'no-preference',
+        });
+        const page = await ctx.newPage();
+        const errors = [];
+        page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+        page.on('pageerror', (e) => errors.push(e.message));
+        await page.addInitScript((t) => {
+          localStorage.setItem('flutter.settliv_theme_mode', JSON.stringify(t));
+          window.__p44LongTasks = [];
+          try {
+            new PerformanceObserver((list) => {
+              for (const entry of list.getEntries()) {
+                if (entry.duration > 50) window.__p44LongTasks.push(entry.duration);
+              }
+            }).observe({ entryTypes: ['longtask'] });
+          } catch (_) {}
+        }, theme);
+        await page.goto('/app/?go=explore', { waitUntil: 'networkidle' });
+        await enableFlutterSemantics(page);
+        const btn = page.locator('[aria-label="Enter the demo"], flt-semantics[role="button"]:has-text("Enter the demo")').first();
+        await expect(btn).toBeVisible({ timeout: 10000 });
+        const box = await btn.boundingBox();
+        expect(box).not.toBeNull();
+        expect(Math.abs((box.x + box.width / 2) - vp.width / 2)).toBeLessThanOrEqual(4);
+        expect(box.width).toBeLessThanOrEqual(520);
+        // No stray DOM elements on right edge outside flt-glass-pane/flutter-view
+        const strayRight = await page.evaluate((w) => {
+          return Array.from(document.body.children).filter((el) => {
+            if (['FLUTTER-VIEW', 'FLT-SEMANTICS-PLACEHOLDER', 'SCRIPT', 'NOSCRIPT', 'FLT-ANNOUNCEMENT-HOST', 'FLT-IMAGE-PICKER-INPUTS'].includes(el.tagName)) return false;
+            const r = el.getBoundingClientRect();
+            return r.width > 0 && r.height > 0 && r.right >= w - 5;
+          }).length;
+        }, vp.width);
+        expect(strayRight).toBe(0);
+        expect(errors).toEqual([]);
+        await ctx.close();
+      });
+    }
+  }
+});

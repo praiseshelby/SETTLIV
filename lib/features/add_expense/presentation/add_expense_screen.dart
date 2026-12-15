@@ -30,7 +30,6 @@ import '../../../data/models/expense.dart';
 import '../../../data/models/group.dart';
 import '../../../data/models/person.dart';
 import '../../../data/repositories/in_memory_app_repository.dart';
-import '../../../data/seed/seed_data.dart';
 import '../logic/quick_expense_parser.dart';
 import '../../onboarding/domain/tour_scope.dart';
 import 'widgets/scan_sheet.dart';
@@ -146,23 +145,23 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
         });
       }
     } else {
+      final repo = ref.read(appRepositoryProvider);
+      final groups = repo.getGroups();
+      final defaultGroup = groups.firstWhere(
+        (g) => !g.isPersonal,
+        orElse: () => groups.first,
+      );
       _amountController = TextEditingController();
       _descriptionController = TextEditingController();
       _selectedCategory = ExpenseCategory.other; // Default: Other per spec
-      _selectedGroupId = widget.preselectedGroupId ?? 'group_flatmates';
+      _selectedGroupId = widget.preselectedGroupId ?? defaultGroup.id;
       _selectedDate = DateTime.now();
-      _paidById = SeedData.currentUserId;
-      if (_selectedGroupId == 'group_personal') {
-        _selectedMemberIds = {SeedData.currentUserId};
-      } else if (_selectedGroupId == 'group_flatmates') {
-        _selectedMemberIds = {'person_arjun', 'person_meera', 'person_kabir'};
+      _paidById = repo.currentUserId;
+      final selectedGroup = repo.getGroup(_selectedGroupId) ?? defaultGroup;
+      if (selectedGroup.isPersonal) {
+        _selectedMemberIds = {repo.currentUserId};
       } else {
-        _selectedMemberIds = {
-          'person_arjun',
-          'person_nisha',
-          'person_rohan',
-          'person_tara',
-        };
+        _selectedMemberIds = selectedGroup.memberIds.toSet();
       }
       _splitMode = SplitMode.equal;
       _rebuildSplitControllers();
@@ -226,8 +225,8 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     if (group == null) return;
     if (group.isPersonal) {
       // Personal space: only the current user, no split
-      _selectedMemberIds = {SeedData.currentUserId};
-      _paidById = SeedData.currentUserId;
+      _selectedMemberIds = {repo.currentUserId};
+      _paidById = repo.currentUserId;
     } else {
       _selectedMemberIds = group.memberIds.toSet();
     }
@@ -972,12 +971,13 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     Group currentGroup, {
     required bool hideScanReceipt,
   }) {
+    final currentUserId = ref.read(appRepositoryProvider).currentUserId;
     final theme = context.settliv;
     final parser = QuickExpenseParser(
       availablePeople: people,
       availableGroups: groups,
       currentUser: people.firstWhere(
-        (p) => p.id == SeedData.currentUserId,
+        (p) => p.id == currentUserId,
         orElse: () => people.first,
       ),
     );
@@ -991,7 +991,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
 
     final repeatSuggestions = RepeatSuggestionEngine.getRepeatSuggestions(
       expenses: allExpenses,
-      currentUserId: SeedData.currentUserId,
+      currentUserId: currentUserId,
     );
 
     final currentExample = _placeholderExamples[_exampleIndex];
@@ -1421,7 +1421,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Text(
-                                    'Paid by ${payer.id == SeedData.currentUserId ? "you" : payer.name}',
+                                    'Paid by ${payer.id == ref.read(appRepositoryProvider).currentUserId ? "you" : payer.name}',
                                     style: AppTypography.bodySemiBold.copyWith(color: theme.ink),
                                   ),
                                 ),
@@ -1475,12 +1475,13 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     Group currentGroup, {
     required bool hideScanReceipt,
   }) {
+    final currentUserId = ref.read(appRepositoryProvider).currentUserId;
     final theme = context.settliv;
     final parser = QuickExpenseParser(
       availablePeople: people,
       availableGroups: groups,
       currentUser: people.firstWhere(
-        (p) => p.id == SeedData.currentUserId,
+        (p) => p.id == currentUserId,
         orElse: () => people.first,
       ),
     );
@@ -1496,7 +1497,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     // Repeat suggestions for descriptions logged 3+ times
     final repeatSuggestions = RepeatSuggestionEngine.getRepeatSuggestions(
       expenses: allExpenses,
-      currentUserId: SeedData.currentUserId,
+      currentUserId: currentUserId,
     );
 
     final currentExample = _placeholderExamples[_exampleIndex];
@@ -2998,7 +2999,9 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
             ListTile(
               leading: PersonAvatar(person: p, size: 32),
               title: Text(
-                p.id == SeedData.currentUserId ? '${p.name} (You)' : p.name,
+                p.id == ref.read(appRepositoryProvider).currentUserId
+                    ? '${p.name} (You)'
+                    : p.name,
                 style: TextStyle(
                   fontFamily: AppTypography.fontBody,
                   fontWeight: _paidById == p.id
