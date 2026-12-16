@@ -696,6 +696,9 @@ function renderFinalCtaAndWordmark({ reduced }) {
     } else {
       const gsap = window.gsap;
       gsap.registerPlugin(window.ScrollTrigger);
+      if (window.ScrollTrigger.config) {
+        window.ScrollTrigger.config({ ignoreMobileResize: true });
+      }
       const offsets = [
         [-42, -24, -14],
         [18, 28, 9],

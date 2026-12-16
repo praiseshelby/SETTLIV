@@ -202,8 +202,33 @@ function initHeroStage({ getIsLite, getReduced }) {
   let hovering = false;
   let idleUntil = 0;
   let stageToken = 0;
+  let userInteracting = false;
+  let userInteractTimer = 0;
+  const markUserInteracting = (ms) => {
+    userInteracting = true;
+    clearTimeout(userInteractTimer);
+    userInteractTimer = setTimeout(() => { userInteracting = false; }, ms);
+  };
+  window.addEventListener('touchstart', () => markUserInteracting(700), { passive: true });
+  window.addEventListener('touchmove', () => markUserInteracting(700), { passive: true });
+  window.addEventListener('scroll', () => markUserInteracting(250), { passive: true });
 
-  const mountKey = (key, wipe = true) => {
+  const scrollTabHorizontally = (container, el, isReduced, force = false) => {
+    if (!container || !el || (!force && userInteracting)) return;
+    if (!container.classList.contains('is-scroll')) return;
+    const rect = container.getBoundingClientRect();
+    if (rect.width <= 0 || rect.bottom <= 0 || rect.top >= window.innerHeight) return;
+    const maxLeft = Math.max(0, container.scrollWidth - container.clientWidth);
+    if (maxLeft <= 0) return;
+    const targetLeft = Math.max(0, Math.min(maxLeft, el.offsetLeft - (container.clientWidth - el.offsetWidth) / 2));
+    try {
+      container.scrollTo({ left: targetLeft, behavior: isReduced ? 'auto' : 'smooth' });
+    } catch (_) {
+      container.scrollLeft = targetLeft;
+    }
+  };
+
+  const mountKey = (key, wipe = true, fromUser = false) => {
     const def = SCENES[key];
     if (!def) return;
     const token = ++stageToken;
@@ -242,15 +267,7 @@ function initHeroStage({ getIsLite, getReduced }) {
       if (active) {
         activeIdx = i;
         activeSceneIdx = i;
-        if (tabsEl.classList.contains('is-scroll')) {
-          try {
-            t.scrollIntoView({
-              behavior: reduced ? 'auto' : 'smooth',
-              block: 'nearest',
-              inline: 'center',
-            });
-          } catch (_) {}
-        }
+        scrollTabHorizontally(tabsEl, t, reduced, fromUser);
       }
     });
   };
@@ -267,7 +284,7 @@ function initHeroStage({ getIsLite, getReduced }) {
   tabs.forEach((tab) => {
     tab.addEventListener('click', () => {
       idleUntil = Date.now() + 8000;
-      mountKey(tab.dataset.scene, true);
+      mountKey(tab.dataset.scene, true, true);
     });
   });
 

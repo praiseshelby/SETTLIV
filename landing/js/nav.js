@@ -83,10 +83,10 @@ export function initNav() {
     if (open) {
       prevOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
-      closeBtn.focus();
+      closeBtn.focus({ preventScroll: true });
     } else {
       document.body.style.overflow = prevOverflow;
-      burger.focus();
+      burger.focus({ preventScroll: true });
     }
   };
 
@@ -108,10 +108,10 @@ export function initNav() {
       const last = focusables[focusables.length - 1];
       if (e.shiftKey && document.activeElement === first) {
         e.preventDefault();
-        last.focus();
+        last.focus({ preventScroll: true });
       } else if (!e.shiftKey && document.activeElement === last) {
         e.preventDefault();
-        first.focus();
+        first.focus({ preventScroll: true });
       }
     }
   };

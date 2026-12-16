@@ -221,9 +221,36 @@ function renderSubnav() {
     </div>
   `;
 
+  const scroller = host.querySelector('.subnav__inner');
   const links = Array.from(host.querySelectorAll('.subnav__link'));
   const sections = FEATURE_CAPABILITIES.map((c) => document.getElementById(c.id)).filter(Boolean);
   let activeId = sections[0]?.id || '';
+  let userTouching = false;
+  let touchTimer = 0;
+  window.addEventListener('touchstart', () => {
+    userTouching = true;
+    clearTimeout(touchTimer);
+    touchTimer = setTimeout(() => { userTouching = false; }, 700);
+  }, { passive: true });
+  window.addEventListener('touchmove', () => {
+    userTouching = true;
+    clearTimeout(touchTimer);
+    touchTimer = setTimeout(() => { userTouching = false; }, 700);
+  }, { passive: true });
+
+  const scrollLinkHorizontally = (el) => {
+    if (!scroller || !el || userTouching) return;
+    const rect = scroller.getBoundingClientRect();
+    if (rect.width <= 0 || rect.bottom <= 0 || rect.top >= window.innerHeight) return;
+    const maxLeft = Math.max(0, scroller.scrollWidth - scroller.clientWidth);
+    if (maxLeft <= 0) return;
+    const targetLeft = Math.max(0, Math.min(maxLeft, el.offsetLeft - (scroller.clientWidth - el.offsetWidth) / 2));
+    try {
+      scroller.scrollTo({ left: targetLeft, behavior: 'smooth' });
+    } catch (_) {
+      scroller.scrollLeft = targetLeft;
+    }
+  };
 
   const setActive = (id) => {
     if (!id || id === activeId) return;
@@ -233,7 +260,7 @@ function renderSubnav() {
       l.classList.toggle('is-active', match);
       if (match) {
         l.setAttribute('aria-current', 'true');
-        l.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+        scrollLinkHorizontally(l);
       } else {
         l.removeAttribute('aria-current');
       }

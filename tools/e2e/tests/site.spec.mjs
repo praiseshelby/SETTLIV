@@ -1784,3 +1784,168 @@ test.describe('q) P44 DATA ISOLATION, DEMO WALK, NAMES & DEMO NOTICE', () => {
     }
   }
 });
+
+test.describe('r) P45 MOBILE SCROLL STABILITY', () => {
+  const scrollInstrumentInit = () => {
+    window.__p45ScrollCalls = [];
+    const rec = (fn, el) => {
+      window.__p45ScrollCalls.push({
+        fn,
+        tag: el ? `${el.tagName}#${el.id || ''}` : 'window',
+        y: Math.round(window.scrollY),
+      });
+    };
+    const origTo = window.scrollTo.bind(window);
+    const origScroll = window.scroll.bind(window);
+    const origBy = window.scrollBy.bind(window);
+    const origInto = Element.prototype.scrollIntoView;
+    const origFocus = HTMLElement.prototype.focus;
+    window.scrollTo = function (...a) {
+      if (!window.__p45AllowScroll) rec('window.scrollTo');
+      return origTo(...a);
+    };
+    window.scroll = function (...a) {
+      if (!window.__p45AllowScroll) rec('window.scroll');
+      return origScroll(...a);
+    };
+    window.scrollBy = function (...a) {
+      if (!window.__p45AllowScroll) rec('window.scrollBy');
+      return origBy(...a);
+    };
+    Element.prototype.scrollIntoView = function (...a) {
+      if (!window.__p45AllowScroll) rec('scrollIntoView', this);
+      return origInto.apply(this, a);
+    };
+    HTMLElement.prototype.focus = function (opts) {
+      if (!opts || !opts.preventScroll) rec('focus', this);
+      return origFocus.apply(this, arguments);
+    };
+  };
+
+  for (const dev of [
+    { name: 'Pixel 7', viewport: { width: 412, height: 915 }, deviceScaleFactor: 2.625 },
+    { name: 'Android 360x800', viewport: { width: 360, height: 800 }, deviceScaleFactor: 3 },
+  ]) {
+    for (const route of ['/', '/features', '/about']) {
+      test(`P45 ${dev.name} ${route}: 40%/70%/bottom stay stable over 40s + URL-bar resize pulses`, async ({ browser }) => {
+        test.setTimeout(90000);
+        const ctx = await browser.newContext({
+          viewport: dev.viewport,
+          deviceScaleFactor: dev.deviceScaleFactor,
+          isMobile: true,
+          hasTouch: true,
+        });
+        await ctx.addInitScript(scrollInstrumentInit);
+        const page = await ctx.newPage();
+        await page.goto(route, { waitUntil: 'networkidle' });
+
+        for (const frac of [0.4, 0.7, 1.0]) {
+          await page.evaluate((f) => {
+            window.__p45AllowScroll = true;
+            const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+            window.scrollTo(0, Math.round(maxY * f));
+            window.__p45AllowScroll = false;
+          }, frac);
+          await page.waitForTimeout(350);
+          const restY = await page.evaluate(() => window.scrollY);
+
+          // ~14s per stop (~42s total across 3 stops) with 500ms sampling & URL-bar resize pulse
+          for (let step = 0; step < 26; step++) {
+            if (step === 10) {
+              await page.setViewportSize({ width: dev.viewport.width, height: dev.viewport.height - 56 });
+            } else if (step === 14) {
+              await page.setViewportSize(dev.viewport);
+            }
+            await page.waitForTimeout(500);
+            const curY = await page.evaluate(() => window.scrollY);
+            expect(Math.abs(curY - restY)).toBeLessThanOrEqual(2);
+          }
+        }
+
+        const badCalls = await page.evaluate(() =>
+          (window.__p45ScrollCalls || []).filter(
+            (c) => c.fn === 'scrollIntoView' || c.fn === 'focus' || c.fn === 'window.scrollBy' || c.fn === 'window.scroll',
+          ),
+        );
+        expect(badCalls).toEqual([]);
+        await ctx.close();
+      });
+    }
+  }
+
+  test('P45 orientation change, hidden/visible round trip, reduced motion, and tab horizontal scroll without vertical jump', async ({ browser }) => {
+    test.setTimeout(60000);
+    const ctx = await browser.newContext({
+      viewport: { width: 412, height: 915 },
+      deviceScaleFactor: 2.625,
+      isMobile: true,
+      hasTouch: true,
+      reducedMotion: 'reduce',
+    });
+    await ctx.addInitScript(scrollInstrumentInit);
+    const page = await ctx.newPage();
+    await page.goto('/', { waitUntil: 'networkidle' });
+
+    // Scroll hero tabs into view, then click each tab and verify scrollY stays unchanged while scrollLeft updates
+    const tabs = page.locator('#hero-tabs .hero-tab');
+    const count = await tabs.count();
+    expect(count).toBe(7);
+    await page.evaluate(() => { window.__p45AllowScroll = true; });
+    await tabs.first().scrollIntoViewIfNeeded();
+    await page.evaluate(() => { window.__p45AllowScroll = false; });
+    const tabScrollY = await page.evaluate(() => window.scrollY);
+    for (let i = 0; i < count; i++) {
+      await tabs.nth(i).click();
+      await page.waitForTimeout(150);
+      expect(Math.abs((await page.evaluate(() => window.scrollY)) - tabScrollY)).toBeLessThanOrEqual(2);
+    }
+    const lastScrollLeft = await page.locator('#hero-tabs').evaluate((el) => el.scrollLeft);
+    expect(lastScrollLeft).toBeGreaterThan(0);
+
+    // Scroll to 60%, test visibilitychange round trip & orientation change
+    await page.evaluate(() => {
+      window.__p45AllowScroll = true;
+      const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      window.scrollTo(0, Math.round(maxY * 0.6));
+      window.__p45AllowScroll = false;
+    });
+    await page.waitForTimeout(300);
+    const restY = await page.evaluate(() => window.scrollY);
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await page.waitForTimeout(1500);
+    expect(Math.abs((await page.evaluate(() => window.scrollY)) - restY)).toBeLessThanOrEqual(2);
+
+    // Orientation flip & back
+    await page.setViewportSize({ width: 915, height: 412 });
+    await page.waitForTimeout(400);
+    await page.setViewportSize({ width: 412, height: 915 });
+    await page.waitForTimeout(400);
+    expect(Math.abs((await page.evaluate(() => window.scrollY)) - restY)).toBeLessThanOrEqual(2);
+
+    const badCalls = await page.evaluate(() =>
+      (window.__p45ScrollCalls || []).filter((c) => c.fn === 'scrollIntoView' || c.fn === 'focus'),
+    );
+    expect(badCalls).toEqual([]);
+    await ctx.close();
+  });
+
+  test('P45 desktop 1440x900 regression: scroll stays stable across /, /features, /about', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    for (const route of ['/', '/features', '/about']) {
+      await page.goto(route, { waitUntil: 'networkidle' });
+      await page.evaluate(() => {
+        const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        window.scrollTo(0, Math.round(maxY * 0.6));
+      });
+      await page.waitForTimeout(300);
+      const restY = await page.evaluate(() => window.scrollY);
+      await page.waitForTimeout(7000);
+      expect(Math.abs((await page.evaluate(() => window.scrollY)) - restY)).toBeLessThanOrEqual(2);
+    }
+  });
+});
